@@ -149,6 +149,16 @@ export async function getUserByToken(token) {
   return rows.length ? rows[0] : null;
 }
 
+// Poišči uporabnika po e-poštnem naslovu (za deljenje kompletov).
+export async function getUserByEmail(email) {
+  const normalized = normalizeEmail(email);
+  const { rows } = await getPool().query(
+    'SELECT id, email FROM users WHERE email = $1',
+    [normalized]
+  );
+  return rows.length ? rows[0] : null;
+}
+
 // Uporabnik s svežim stanjem kreditov (dnevno polnjenje se tudi shrani).
 export async function getUserWithTokens(userId) {
   const p = getPool();

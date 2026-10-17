@@ -7,6 +7,7 @@ import { DeckDetailPage } from './pages/DeckDetailPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { TutorPage } from './pages/TutorPage.jsx';
 import { PracticePage } from './pages/PracticePage.jsx';
+import { ShareRequestDialog } from './components/ShareRequestDialog.jsx';
 import { TOKEN_CAP } from './content.js';
 import { useAppState } from './useAppState.js';
 import { LoadingScreen } from './components/LoadingScreen.jsx';
@@ -47,6 +48,8 @@ export function AppShell({ user, onSignOut }) {
     tokens,
     nextTopUpHours,
     applyTokens,
+    shareRequests,
+    respondShare,
   } = useAppState({ user, onSignOut });
 
   if (loading) {
@@ -153,6 +156,9 @@ export function AppShell({ user, onSignOut }) {
           onSelect={(filter) => beginPractice(chooserDeck.id, filter)}
           onClose={closeChooser}
         />
+      )}
+      {shareRequests.length > 0 && (
+        <ShareRequestDialog request={shareRequests[0]} onRespond={respondShare} />
       )}
     </div>
   );

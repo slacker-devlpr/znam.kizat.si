@@ -26,6 +26,7 @@ export function useAppState({ user, onSignOut } = {}) {
   const [dbError, setDbError] = useState(null);
   const [tokens, setTokens] = useState(user?.tokens ?? 0);
   const [nextTopUpHours, setNextTopUpHours] = useState(user?.nextTopUpHours ?? null);
+  const [shareRequests, setShareRequests] = useState([]);
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -43,12 +44,16 @@ export function useAppState({ user, onSignOut } = {}) {
   const showToast = (message, undo) => setToast({ message, undo });
   const hideToast = () => setToast(null);
 
+  const fetchDecks = async () => {
+    const data = await api('GET', '/decks');
+    setDecks(Array.isArray(data.decks) ? data.decks : []);
+    setDbError(null);
+  };
+
   const reloadDecks = async () => {
     setLoading(true);
     try {
-      const data = await api('GET', '/decks');
-      setDecks(Array.isArray(data.decks) ? data.decks : []);
-      setDbError(null);
+      await fetchDecks();
       return true;
     } catch (err) {
       if (err.status === 401) onSignOut?.();
@@ -56,6 +61,15 @@ export function useAppState({ user, onSignOut } = {}) {
       return false;
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Tiho osveži komplete (brez polnega zaslona za nalaganje).
+  const refreshDecks = async () => {
+    try {
+      await fetchDecks();
+    } catch (err) {
+      if (err.status === 401) onSignOut?.();
     }
   };
 
@@ -76,9 +90,52 @@ export function useAppState({ user, onSignOut } = {}) {
     if (typeof n === 'number') setTokens(n);
   };
 
+  // Sprejme ali zavrne zahtevo za deljenje kompleta.
+  const respondShare = async (requestId, accept) => {
+    try {
+      const data = await api('POST', '/shares/respond', { requestId, accept });
+      setShareRequests((rs) => rs.filter((r) => r.id !== requestId));
+      if (accept) {
+        if (data.deck) {
+          await refreshDecks();
+          showToast(`Komplet »${data.deck.name}« je dodan.`);
+        } else if (data.gone) {
+          showToast('Komplet je bil medtem izbrisan.');
+        }
+      }
+      return true;
+    } catch (err) {
+      if (err.status === 401) {
+        onSignOut?.();
+        return false;
+      }
+      showToast(err.message || 'Prišlo je do napake.');
+      return false;
+    }
+  };
+
   useEffect(() => {
     reloadDecks();
     refreshTokens();
+  }, []);
+
+  // Občasno preveri, ali so prišle nove zahteve za deljenje.
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const data = await api('GET', '/shares');
+        if (!cancelled) setShareRequests(data.requests || []);
+      } catch {
+        /* ob napaki pusti trenutno stanje */
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, []);
 
   // Požene operacijo; ob napaki pokaže obvestilo in osveži podatke.
@@ -285,5 +342,7 @@ export function useAppState({ user, onSignOut } = {}) {
     nextTopUpHours,
     refreshTokens,
     applyTokens,
+    shareRequests,
+    respondShare,
   };
 }

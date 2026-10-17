@@ -1,11 +1,18 @@
 import { Pencil, Trash2, Share2 } from 'lucide-react';
 import { Sheet } from './Sheet.jsx';
 
-export function DeckOptionsSheet({ deck, onRename, onDelete, onClose }) {
+export function DeckOptionsSheet({ deck, onRename, onDelete, onShare, onClose }) {
   return (
     <Sheet title={deck.name} onClose={onClose}>
       <div className="optionsmenu">
-        <button type="button" className="optionsmenu__item" onClick={onClose}>
+        <button
+          type="button"
+          className="optionsmenu__item"
+          onClick={() => {
+            onClose();
+            onShare();
+          }}
+        >
           <Share2 size={24} strokeWidth={1.75} aria-hidden="true" />
           <span>Deli z sošolci</span>
         </button>

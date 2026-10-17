@@ -6,6 +6,7 @@ import { CardForm } from '../components/CardForm.jsx';
 import { AddCardSheet } from '../components/AddCardSheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
+import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 import { deckProgress } from '../content.js';
 
 export function DeckDetailPage({
@@ -27,6 +28,7 @@ export function DeckDetailPage({
 
   const [adding, setAdding] = useState(false);
   const [deckOptions, setDeckOptions] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [cardMenu, setCardMenu] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -171,7 +173,16 @@ export function DeckDetailPage({
           deck={deck}
           onRename={() => setRenaming(true)}
           onDelete={() => onDeleteDeck(deck.id)}
+          onShare={() => setSharing(true)}
           onClose={() => setDeckOptions(false)}
+        />
+      )}
+
+      {sharing && (
+        <ShareDeckSheet
+          deck={deck}
+          onToast={onToast}
+          onClose={() => setSharing(false)}
         />
       )}
 

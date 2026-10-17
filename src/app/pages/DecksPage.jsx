@@ -3,11 +3,13 @@ import { Plus, Layers } from 'lucide-react';
 import { DeckCard } from '../components/DeckCard.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
+import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 
 export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDeleteDeck, onPractice, onToast }) {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(null);
   const [options, setOptions] = useState(null);
+  const [sharing, setSharing] = useState(null);
 
   return (
     <div className="page page-decks">
@@ -74,7 +76,16 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
             onDeleteDeck(options.id);
             setOptions(null);
           }}
+          onShare={() => setSharing(options)}
           onClose={() => setOptions(null)}
+        />
+      )}
+
+      {sharing && (
+        <ShareDeckSheet
+          deck={sharing}
+          onToast={onToast}
+          onClose={() => setSharing(null)}
         />
       )}
     </div>

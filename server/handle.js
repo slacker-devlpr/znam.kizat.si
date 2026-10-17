@@ -17,10 +17,14 @@ import {
   deleteChat,
   listMessages,
   addMessage,
+  createShareRequest,
+  listPendingShares,
+  resolveShareRequest,
 } from './db.js';
 import {
   ApiError,
   getUserByToken,
+  getUserByEmail,
   getUserWithTokens,
   createVerificationCode,
   verifyCode,
@@ -521,6 +525,35 @@ export async function handleApi(req, res) {
         const card = await moveCard(user.id, seg[1], body.deckId);
         if (!card) return sendError(res, 404, 'Flashcard ali komplet ne obstaja.');
         return sendJson(res, 200, { card });
+      }
+    }
+
+    // --- Deljenje kompletov s sošolci ---
+    if (seg[0] === 'shares') {
+      if (seg.length === 1 && method === 'GET') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const requests = await listPendingShares(user.id);
+        return sendJson(res, 200, { requests });
+      }
+      if (seg.length === 1 && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const body = await readJson(req);
+        const deckId = cleanId(body.deckId);
+        const email = String(body.email || '').trim().toLowerCase();
+        if (!deckId || !email) return sendError(res, 400, 'Manjka komplet ali e-poštni naslov.');
+        const target = await getUserByEmail(email);
+        if (!target) return sendError(res, 404, 'Uporabnika s tem e-poštnim naslovom še ni v Znam.');
+        if (target.id === user.id) return sendError(res, 400, 'Kompleta ne moreš deliti s samim seboj.');
+        const result = await createShareRequest(user.id, deckId, target.id);
+        if (!result) return sendError(res, 404, 'Komplet ne obstaja.');
+        return sendJson(res, 201, result);
+      }
+      if (seg.length === 2 && seg[1] === 'respond' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const body = await readJson(req);
+        const result = await resolveShareRequest(cleanId(body.requestId), user.id, Boolean(body.accept));
+        if (!result) return sendError(res, 404, 'Zahteva ne obstaja.');
+        return sendJson(res, 200, result);
       }
     }
 
