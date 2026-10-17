@@ -72,6 +72,12 @@ function makeToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+// V bazo shranimo samo zgoščeno vrednost žetona (SHA-256), da ob morebitnem
+// uhajanju baze napadalec ne dobi uporabnih sejnih žetonov.
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
 // Dnevno polnjenje: za vsak pretekel polni dan prištej 6 kreditov, največ do 40.
 // Sidro (updatedAt) premaknemo samo za cele dneve, da ostane preostanek dneva ohranjen.
 function dailyTopUp(tokens, updatedAt) {
@@ -100,13 +106,13 @@ export async function createSession(userId) {
   const now = Date.now();
   await getPool().query(
     'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
-    [token, userId, now, now + SESSION_TTL_MS]
+    [hashToken(token), userId, now, now + SESSION_TTL_MS]
   );
   return token;
 }
 
 export async function deleteSession(token) {
-  await getPool().query('DELETE FROM sessions WHERE token = $1', [token]);
+  await getPool().query('DELETE FROM sessions WHERE token = $1', [hashToken(token)]);
 }
 
 // Omejevalnik pogostosti zahtev (rate limiting). Vezan je na bazo, da deluje
@@ -138,7 +144,7 @@ export async function getUserByToken(token) {
     `SELECT u.id, u.email, u.tokens, u.tokens_updated_at, u.created_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token = $1 AND s.expires_at > $2`,
-    [token, Date.now()]
+    [hashToken(token), Date.now()]
   );
   return rows.length ? rows[0] : null;
 }

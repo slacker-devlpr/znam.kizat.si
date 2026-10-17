@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Eye, EyeOff, ChevronLeft } from 'lucide-react';
 
 // Omejitve ponovnega pošiljanja kode (usklajeno s strežnikom).
 const RESEND_COOLDOWN_SEC = 20;
 const MAX_RESENDS = 2;
+const CLOSE_MS = 200; // trajanje animacije zapiranja
 
 // Pošlje JSON na API in vrne telo; ob napaki vrže Error z uporabniku prijaznim sporočilom.
 async function post(path, body) {
@@ -77,6 +78,11 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
   const [sentTo, setSentTo] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendCount, setResendCount] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const timeoutRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const resetError = () => setError('');
 
@@ -86,6 +92,31 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
     const t = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [resendCooldown]);
+
+  // Zapiranje z animacijo (X, klik zunaj, Escape, uspešna prijava/registracija).
+  const requestClose = (afterClose) => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    timeoutRef.current = window.setTimeout(() => {
+      if (afterClose) afterClose();
+      else onCloseRef.current();
+    }, CLOSE_MS);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+    };
+    // requestClose uporablja samo reference — varno ujeti prvo vrednost.
+  }, []);
 
   const requestCode = (targetEmail) => post('/auth/register', { email: targetEmail });
 
@@ -105,7 +136,7 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
       setStep('code');
     } catch (err) {
       if (err.code === 'school_not_allowed') {
-        onSchoolNotAllowed?.();
+        requestClose(() => onSchoolNotAllowed?.());
         return;
       }
       setError(err.message);
@@ -149,7 +180,7 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
         email: sentTo || email.trim(),
         password,
       });
-      onAuth(result);
+      requestClose(() => onAuth(result));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -167,7 +198,7 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
     setBusy(true);
     try {
       const result = await post('/auth/login', { email: email.trim(), password });
-      onAuth(result);
+      requestClose(() => onAuth(result));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -200,14 +231,19 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
           : 'Prijava';
 
   return (
-    <div className="auth-overlay">
+    <div className={`auth-overlay${closing ? ' auth-overlay--closing' : ''}`}>
       <div
-        className="auth-card"
+        className={`auth-card${closing ? ' auth-card--closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <button type="button" className="auth-card__close" onClick={onClose} aria-label="Zapri">
+        <button
+          type="button"
+          className="auth-card__close"
+          onClick={() => requestClose()}
+          aria-label="Zapri"
+        >
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
         </button>
 

@@ -122,7 +122,14 @@ function parseCookies(header) {
     const idx = part.indexOf('=');
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
-    if (key) out[key] = decodeURIComponent(part.slice(idx + 1).trim());
+    if (key) {
+      // Poškodovan piškotek (napačno URL kodiran) ne sme podreti zahteve.
+      try {
+        out[key] = decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        out[key] = part.slice(idx + 1).trim();
+      }
+    }
   }
   return out;
 }
@@ -176,6 +183,11 @@ function sendApiError(res, err) {
 // Normalizira in omeji niz vnosa na dovoljeno dolžino.
 function cleanText(value, maxLen) {
   return typeof value === 'string' ? value.slice(0, maxLen) : '';
+}
+
+// Omeji identifikatorje (id), ki jih pošlje odjemalec, na varno dolžino.
+function cleanId(value) {
+  return typeof value === 'string' ? value.slice(0, 64) : '';
 }
 
 // Sestavi vhod za model iz zgodovine pogovora, pri čemer omeji skupno dolžino
@@ -437,13 +449,13 @@ export async function handleApi(req, res) {
         const name = cleanText(body.name, MAX_DECK_NAME);
         if (!name) return sendError(res, 400, 'Komplet potrebuje ime.');
         const cards = (Array.isArray(body.cards) ? body.cards : []).map((c) => ({
-          id: String(c && c.id != null ? c.id : ''),
+          id: cleanId(c && c.id),
           front: cleanText(c && c.front, MAX_CARD_TEXT),
           back: cleanText(c && c.back, MAX_CARD_TEXT),
           score: c && c.score != null ? c.score : 0,
         }));
         const deck = await createDeck(user.id, {
-          id: String(body.id || ''),
+          id: cleanId(body.id),
           name,
           practised: Number(body.practised) || 0,
           cards,
@@ -466,7 +478,7 @@ export async function handleApi(req, res) {
         if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
         const cards = (Array.isArray(body.cards) ? body.cards : []).map((c) => ({
-          id: String(c && c.id != null ? c.id : ''),
+          id: cleanId(c && c.id),
           front: cleanText(c && c.front, MAX_CARD_TEXT),
           back: cleanText(c && c.back, MAX_CARD_TEXT),
           score: c && c.score != null ? c.score : 0,

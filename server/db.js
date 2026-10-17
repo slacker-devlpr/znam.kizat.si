@@ -189,17 +189,21 @@ export async function getDeck(userId, id) {
 export async function createDeck(userId, { id, name, practised = 0, cards = [] }) {
   const p = getPool();
   const client = await p.connect();
+  const deckId = id || crypto.randomUUID();
+  const safePractised = Math.max(0, Math.floor(Number(practised) || 0));
   try {
     await client.query('BEGIN');
     await client.query(
       'INSERT INTO decks (id, user_id, name, practised, created_at) VALUES ($1, $2, $3, $4, $5)',
-      [id, userId, name, practised, Date.now()]
+      [deckId, userId, name, safePractised, Date.now()]
     );
     let position = 0;
     for (const card of cards) {
+      const cardId = card.id || crypto.randomUUID();
+      const score = Math.max(0, Math.min(3, Number(card.score) || 0));
       await client.query(
         'INSERT INTO cards (id, deck_id, front, back, score, position) VALUES ($1, $2, $3, $4, $5, $6)',
-        [card.id, id, card.front, card.back, card.score ?? 0, position++]
+        [cardId, deckId, card.front, card.back, score, position++]
       );
     }
     await client.query('COMMIT');
@@ -209,7 +213,7 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [] }
   } finally {
     client.release();
   }
-  return getDeck(userId, id);
+  return getDeck(userId, deckId);
 }
 
 export async function renameDeck(userId, id, name) {
@@ -249,12 +253,13 @@ export async function addCards(userId, deckId, cards) {
     let position = posRows[0].next;
     const created = [];
     for (const card of cards) {
-      const score = card.score ?? 0;
+      const cardId = card.id || crypto.randomUUID();
+      const score = Math.max(0, Math.min(3, Number(card.score) || 0));
       await client.query(
         'INSERT INTO cards (id, deck_id, front, back, score, position) VALUES ($1, $2, $3, $4, $5, $6)',
-        [card.id, deckId, card.front, card.back, score, position++]
+        [cardId, deckId, card.front, card.back, score, position++]
       );
-      created.push({ id: card.id, front: card.front, back: card.back, score });
+      created.push({ id: cardId, front: card.front, back: card.back, score });
     }
     await client.query('COMMIT');
     return created;

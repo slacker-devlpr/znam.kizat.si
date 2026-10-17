@@ -1,12 +1,45 @@
 // Obvestilo, da uporabnikova šola še ni podprta.
 // Prikaže se po zaprtju registracije, ko e-poštni naslov ni iz dovoljene šole.
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
+const CLOSE_MS = 200;
+
 export function SchoolNotice({ onClose }) {
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const timeoutRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const requestClose = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    timeoutRef.current = window.setTimeout(() => onCloseRef.current(), CLOSE_MS);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+    };
+    // requestClose uporablja samo reference — varno ujeti prvo vrednost.
+  }, []);
+
   return (
-    <div className="auth-overlay" onClick={onClose}>
+    <div
+      className={`auth-overlay${closing ? ' auth-overlay--closing' : ''}`}
+      onClick={requestClose}
+    >
       <div
-        className="auth-card"
+        className={`auth-card${closing ? ' auth-card--closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label="Tvoje šole še ni v Znam"
@@ -15,7 +48,7 @@ export function SchoolNotice({ onClose }) {
         <button
           type="button"
           className="auth-card__close"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label="Zapri"
         >
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -40,7 +73,7 @@ export function SchoolNotice({ onClose }) {
         </p>
 
         <div className="form-actions">
-          <button type="button" className="btn btn--primary" onClick={onClose}>
+          <button type="button" className="btn btn--primary" onClick={requestClose}>
             V redu
           </button>
         </div>

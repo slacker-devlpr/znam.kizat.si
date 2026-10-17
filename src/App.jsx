@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LandingPage } from './landing/LandingPage.jsx';
 import { AppShell } from './app/AppShell.jsx';
+import { LoadingScreen } from './app/components/LoadingScreen.jsx';
 import { api } from './app/lib/api.js';
 
 export default function App() {
@@ -35,13 +36,7 @@ export default function App() {
   };
 
   if (booting) {
-    return (
-      <div className="app">
-        <div className="app-state">
-          <span className="app-state__spinner" aria-hidden="true" />
-        </div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (user) {

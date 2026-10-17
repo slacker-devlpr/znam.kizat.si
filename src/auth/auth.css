@@ -158,3 +158,31 @@
     transform: translateY(0);
   }
 }
+
+.auth-overlay--closing {
+  animation: auth-fade-out 200ms ease-out forwards;
+}
+
+.auth-card--closing {
+  animation: auth-pop-out 200ms ease-out forwards;
+}
+
+@keyframes auth-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes auth-pop-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

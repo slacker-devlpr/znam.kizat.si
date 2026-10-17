@@ -9,6 +9,7 @@ import { TutorPage } from './pages/TutorPage.jsx';
 import { PracticePage } from './pages/PracticePage.jsx';
 import { TOKEN_CAP } from './content.js';
 import { useAppState } from './useAppState.js';
+import { LoadingScreen } from './components/LoadingScreen.jsx';
 
 export function AppShell({ user, onSignOut }) {
   const {
@@ -49,14 +50,7 @@ export function AppShell({ user, onSignOut }) {
   } = useAppState({ user, onSignOut });
 
   if (loading) {
-    return (
-      <div className="app">
-        <div className="app-state">
-          <span className="app-state__spinner" aria-hidden="true" />
-          <p className="app-state__text">Nalagam …</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (dbError) {
