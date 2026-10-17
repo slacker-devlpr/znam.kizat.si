@@ -3,26 +3,18 @@ import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil }
 import { Markdown } from '../components/Markdown.jsx';
 import { Sheet } from '../components/Sheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
-import { streamChat, compressImage, fixMathDelimiters, MAX_CHATS, STORAGE_KEY } from '../lib/tutor.js';
+import {
+  listChats,
+  createChat,
+  getChat,
+  renameChat as apiRenameChat,
+  deleteChat as apiDeleteChat,
+  sendMessage,
+  compressImage,
+  fixMathDelimiters,
+  MAX_CHATS,
+} from '../lib/tutor.js';
 import { makeId } from '../lib/utils.js';
-
-function loadChats() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_CHATS) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveChats(chats) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats.slice(0, MAX_CHATS)));
-  } catch {
-    /* kvota je polna — ignoriraj */
-  }
-}
 
 function msgCountLabel(n) {
   const m = n % 100;
@@ -60,8 +52,8 @@ function Reasoning({ text, active }) {
 }
 
 export function TutorPage({ onToast, onTokensChange }) {
-  const [chats, setChats] = useState(loadChats);
-  const [activeChatId, setActiveChatId] = useState(null);
+  const [chats, setChats] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
   const [sending, setSending] = useState(false);
@@ -73,13 +65,24 @@ export function TutorPage({ onToast, onTokensChange }) {
   const fileRef = useRef(null);
   const scrollRef = useRef(null);
 
-  const activeChat = chats.find((c) => c.id === activeChatId) || null;
   const trimmed = text.trim();
   const canSend = (trimmed !== '' || image) && !sending;
 
+  // Naloži seznam pogovorov ob prvem prikazu (shranjeni so na strežniku).
   useEffect(() => {
-    saveChats(chats);
-  }, [chats]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await listChats();
+        if (!cancelled) setChats(list.slice(0, MAX_CHATS));
+      } catch {
+        /* prazno — napaka se pokaže ob interakciji */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Samodejno večanje polja za vnos.
   useEffect(() => {
@@ -98,12 +101,48 @@ export function TutorPage({ onToast, onTokensChange }) {
     if (sending || nearBottom) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [activeChatId, activeChat?.messages.length, lastMessage?.text, lastMessage?.reasoning, sending]);
+  }, [activeChat?.id, activeChat?.messages.length, lastMessage?.text, lastMessage?.reasoning, sending]);
 
-  const appendDelta = (chatId, messageId, field, delta) => {
+  const runSend = async () => {
+    if (!canSend) return;
+
+    let chat = activeChat;
+    if (!chat) {
+      const title = trimmed
+        ? trimmed.length > 48
+          ? `${trimmed.slice(0, 47)}…`
+          : trimmed
+        : 'Nov pogovor';
+      try {
+        const created = await createChat(title);
+        setChats((prev) => [created, ...prev].slice(0, MAX_CHATS));
+        chat = { id: created.id, title: created.title, messages: [] };
+        setActiveChat(chat);
+        setChatAnim('enter');
+      } catch (err) {
+        onToast?.(friendlyError(err));
+        return;
+      }
+    }
+
+    const chatId = chat.id;
+    const userMsg = { id: makeId('t'), role: 'user', text: trimmed, image: image || null };
+    const assistantMsg = { id: makeId('t'), role: 'assistant', text: '' };
+
+    setActiveChat((c) =>
+      c ? { ...c, messages: [...c.messages, userMsg, assistantMsg] } : c
+    );
     setChats((prev) =>
-      prev.map((c) =>
-        c.id === chatId
+      prev.map((c) => (c.id === chatId ? { ...c, updatedAt: Date.now() } : c))
+    );
+
+    setText('');
+    setImage(null);
+    setSending(true);
+
+    const applyDelta = (messageId, field, delta) => {
+      setActiveChat((c) =>
+        c
           ? {
               ...c,
               messages: c.messages.map((m) =>
@@ -111,43 +150,8 @@ export function TutorPage({ onToast, onTokensChange }) {
               ),
             }
           : c
-      )
-    );
-  };
-
-  const runSend = async () => {
-    if (!canSend) return;
-
-    const currentChat = activeChat;
-    const chatId = currentChat?.id || makeId('t');
-    const userMsg = { id: makeId('t'), role: 'user', text: trimmed, image: image || null };
-    const assistantMsg = { id: makeId('t'), role: 'assistant', text: '' };
-    const apiMessages = [...(currentChat?.messages || []), userMsg];
-
-    setChats((prev) => {
-      if (currentChat) {
-        return prev.map((c) =>
-          c.id === chatId ? { ...c, messages: [...c.messages, userMsg, assistantMsg] } : c
-        );
-      }
-      const title = trimmed
-        ? trimmed.length > 48
-          ? `${trimmed.slice(0, 47)}…`
-          : trimmed
-        : 'Nov pogovor';
-      const newChat = {
-        id: chatId,
-        title,
-        createdAt: Date.now(),
-        messages: [userMsg, assistantMsg],
-      };
-      return [newChat, ...prev].slice(0, MAX_CHATS);
-    });
-
-    setActiveChatId(chatId);
-    setText('');
-    setImage(null);
-    setSending(true);
+      );
+    };
 
     const buffer = { reasoning: '', text: '' };
     let timer = null;
@@ -155,12 +159,12 @@ export function TutorPage({ onToast, onTokensChange }) {
       if (buffer.reasoning) {
         const delta = buffer.reasoning;
         buffer.reasoning = '';
-        appendDelta(chatId, assistantMsg.id, 'reasoning', delta);
+        applyDelta(assistantMsg.id, 'reasoning', delta);
       }
       if (buffer.text) {
         const delta = buffer.text;
         buffer.text = '';
-        appendDelta(chatId, assistantMsg.id, 'text', delta);
+        applyDelta(assistantMsg.id, 'text', delta);
       }
     };
     const onDelta = (field, delta) => {
@@ -174,10 +178,10 @@ export function TutorPage({ onToast, onTokensChange }) {
     };
 
     try {
-      const result = await streamChat(apiMessages, onDelta);
+      const result = await sendMessage(chatId, { text: trimmed, image: image || null }, onDelta);
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
     } catch (err) {
-      appendDelta(chatId, assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
+      applyDelta(assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
     } finally {
       if (timer != null) clearTimeout(timer);
       flush();
@@ -210,29 +214,43 @@ export function TutorPage({ onToast, onTokensChange }) {
     }
   };
 
-  const deleteChat = (id) => {
-    const chat = chats.find((c) => c.id === id);
-    if (!chat) return;
+  const deleteChat = async (id) => {
+    const summary = chats.find((c) => c.id === id);
     setChats((prev) => prev.filter((c) => c.id !== id));
-    if (activeChatId === id) setActiveChatId(null);
-    onToast?.('Pogovor izbrisan.', () => {
-      setChats((prev) =>
-        [...prev, chat].sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_CHATS)
-      );
-    });
+    if (activeChat?.id === id) setActiveChat(null);
+    try {
+      await apiDeleteChat(id);
+      onToast?.('Pogovor izbrisan.');
+    } catch (err) {
+      if (summary) {
+        setChats((prev) => [summary, ...prev].sort((a, b) => b.updatedAt - a.updatedAt));
+      }
+      onToast?.(friendlyError(err));
+    }
   };
 
-  const renameChat = (id, name) => {
+  const renameChat = async (id, name) => {
     setChats((prev) => prev.map((c) => (c.id === id ? { ...c, title: name } : c)));
+    if (activeChat?.id === id) setActiveChat((c) => (c ? { ...c, title: name } : c));
+    try {
+      await apiRenameChat(id, name);
+    } catch (err) {
+      onToast?.(friendlyError(err));
+    }
   };
 
-  const openChat = (id) => {
+  const openChat = async (id) => {
     setChatAnim('enter');
-    setActiveChatId(id);
+    try {
+      const chat = await getChat(id);
+      setActiveChat(chat);
+    } catch (err) {
+      onToast?.(friendlyError(err));
+    }
   };
   const backToList = () => {
     setChatAnim('enter-back');
-    setActiveChatId(null);
+    setActiveChat(null);
   };
   return (
     <div className="tutor">
@@ -308,7 +326,7 @@ export function TutorPage({ onToast, onTokensChange }) {
                       >
                         <h3 className="chatitem__title">{c.title}</h3>
                         <p className="chatitem__meta">
-                          {c.messages.length} {msgCountLabel(c.messages.length)}
+                          {c.messageCount} {msgCountLabel(c.messageCount)}
                         </p>
                       </button>
                       <button

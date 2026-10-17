@@ -10,6 +10,13 @@ import {
   deleteCard,
   moveCard,
   applyScores,
+  listChats,
+  getChat,
+  createChat,
+  renameChat,
+  deleteChat,
+  listMessages,
+  addMessage,
 } from './db.js';
 import {
   ApiError,
@@ -23,11 +30,28 @@ import {
   deleteAccount,
   deleteSession,
   spendTokens,
+  rateLimit,
   TUTOR_COST,
   EXTRACT_COST,
 } from './users.js';
 import { sendVerificationEmail } from './mail.js';
 import { streamTutor, extractCards, friendlyAiError } from './ai.js';
+
+// Omejitve dolžin vnosov (preprečujejo prevelike ali zlonamerne podatke).
+const MAX_DECK_NAME = 100;
+const MAX_CARD_TEXT = 4000;
+const MAX_CHAT_TITLE = 100;
+const MAX_MESSAGE_TEXT = 20000;
+const MAX_IMAGE_CHARS = 8_000_000;
+
+// Omejitve pogostosti za prijavo in registracijo (15-minutno okno).
+const RATE = {
+  registerIp: { windowMs: 15 * 60 * 1000, max: 5 },
+  registerEmail: { windowMs: 15 * 60 * 1000, max: 3 },
+  verifyIp: { windowMs: 15 * 60 * 1000, max: 10 },
+  loginIp: { windowMs: 15 * 60 * 1000, max: 20 },
+  loginEmail: { windowMs: 15 * 60 * 1000, max: 5 },
+};
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -44,11 +68,20 @@ function readJson(req) {
       try {
         resolve(JSON.parse(data));
       } catch {
-        reject(new Error('Neveljaven JSON v zahtevi.'));
+        reject(new ApiError(400, 'Neveljaven JSON v zahtevi.'));
       }
     });
     req.on('error', reject);
   });
+}
+
+// Varnostne glave, ki jih dodamo vsem API odgovorom.
+function applySecurityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cache-Control', 'no-store');
 }
 
 function sendJson(res, status, body) {
@@ -56,11 +89,19 @@ function sendJson(res, status, body) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Length', Buffer.byteLength(payload));
+  applySecurityHeaders(res);
   res.end(payload);
 }
 
 function sendError(res, status, message) {
   sendJson(res, status, { error: message });
+}
+
+// Pravi naslov odjemalca (tudi za Vercel, ki ga pošlje v x-forwarded-for).
+function clientIp(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.length) return xff.split(',')[0].trim();
+  return req.socket?.remoteAddress || 'unknown';
 }
 
 async function getAuthUser(req) {
@@ -76,15 +117,30 @@ async function getAuthUser(req) {
 
 function sendApiError(res, err) {
   const status = err instanceof ApiError ? err.status : 500;
-  const message = err instanceof ApiError ? err.message : err.message || 'Prišlo je do napake.';
+  // Notranjih podrobnosti napak ne razkrivamo odjemalcu.
+  const message =
+    err instanceof ApiError ? err.message : 'Prišlo je do napake na strežniku.';
   if (status >= 500) console.error(err);
   sendError(res, status, message);
 }
 
-// Pretočni odgovor za Tutorja (NDJSON: en dogodek na vrstico).
-async function handleTutorStream(req, res, user) {
+// Normalizira in omeji niz vnosa na dovoljeno dolžino.
+function cleanText(value, maxLen) {
+  return typeof value === 'string' ? value.slice(0, maxLen) : '';
+}
+
+// Pretočni odgovor za Tutorja (NDJSON: en dogodek na vrstico) s shranjevanjem
+// sporočil v bazo, tako da ima vsak uporabnik svojo zgodovino pogovorov.
+async function handleChatMessage(req, res, user, chatId) {
   const body = await readJson(req);
-  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const text = cleanText(body.text, MAX_MESSAGE_TEXT);
+  const image =
+    typeof body.image === 'string' && body.image.startsWith('data:image/')
+      ? body.image.slice(0, MAX_IMAGE_CHARS)
+      : null;
+  if (!text && !image) {
+    return sendError(res, 400, 'Sporočilo je prazno.');
+  }
 
   let remaining;
   try {
@@ -93,8 +149,15 @@ async function handleTutorStream(req, res, user) {
     return sendApiError(res, err);
   }
 
+  const userMsg = await addMessage(user.id, chatId, { role: 'user', text, image });
+  if (!userMsg) return sendError(res, 404, 'Pogovor ne obstaja.');
+
+  const history = await listMessages(user.id, chatId);
+  const aiMessages = history.map((m) => ({ role: m.role, text: m.text, image: m.image }));
+
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  applySecurityHeaders(res);
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('X-Accel-Buffering', 'no');
   if (typeof res.flushHeaders === 'function') res.flushHeaders();
@@ -107,12 +170,28 @@ async function handleTutorStream(req, res, user) {
     }
   };
 
+  let reasoning = '';
+  let fullText = '';
   try {
-    for await (const chunk of streamTutor(messages)) {
-      write({ type: chunk.type, delta: chunk.delta });
+    for await (const chunk of streamTutor(aiMessages)) {
+      if (chunk.type === 'reasoning') {
+        reasoning += chunk.delta;
+        write({ type: 'reasoning', delta: chunk.delta });
+      } else if (chunk.type === 'text') {
+        fullText += chunk.delta;
+        write({ type: 'text', delta: chunk.delta });
+      }
     }
-    write({ type: 'done', tokens: remaining });
+    const assistantMsg = await addMessage(user.id, chatId, {
+      role: 'assistant',
+      text: fullText,
+      reasoning,
+    });
+    write({ type: 'done', tokens: remaining, userMessage: userMsg, assistantMessage: assistantMsg });
   } catch (err) {
+    if (fullText) {
+      await addMessage(user.id, chatId, { role: 'assistant', text: fullText, reasoning }).catch(() => {});
+    }
     write({ type: 'error', message: friendlyAiError(err) });
   }
   res.end();
@@ -122,7 +201,8 @@ export async function handleApi(req, res) {
   try {
     await initDb();
   } catch (err) {
-    return sendError(res, 500, err.message || 'Baza ni na voljo.');
+    console.error(err);
+    return sendError(res, 500, 'Baza ni na voljo.');
   }
 
   const url = new URL(req.url, 'http://localhost');
@@ -131,10 +211,14 @@ export async function handleApi(req, res) {
   const method = (req.method || 'GET').toUpperCase();
 
   try {
-    // --- Prijava in registracija ---
+    // --- Prijava in registracija (z omejitvijo pogostosti zahtev) ---
     if (seg[0] === 'auth') {
       if (seg.length === 2 && seg[1] === 'register' && method === 'POST') {
         const body = await readJson(req);
+        const ip = clientIp(req);
+        const normalized = String(body.email || '').trim().toLowerCase();
+        await rateLimit(`reg:ip:${ip}`, RATE.registerIp);
+        await rateLimit(`reg:em:${normalized}`, RATE.registerEmail);
         const { email, code } = await createVerificationCode(body.email);
         try {
           await sendVerificationEmail(email, code);
@@ -146,6 +230,7 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && seg[1] === 'verify' && method === 'POST') {
         const body = await readJson(req);
+        await rateLimit(`verify:ip:${clientIp(req)}`, RATE.verifyIp);
         const result = await verifyCode(body.email, body.code);
         return sendJson(res, 200, { ok: true, email: result.email });
       }
@@ -156,6 +241,9 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && seg[1] === 'login' && method === 'POST') {
         const body = await readJson(req);
+        const normalized = String(body.email || '').trim().toLowerCase();
+        await rateLimit(`login:ip:${clientIp(req)}`, RATE.loginIp);
+        await rateLimit(`login:em:${normalized}`, RATE.loginEmail);
         const result = await login(body.email, body.password);
         return sendJson(res, 200, result);
       }
@@ -195,16 +283,13 @@ export async function handleApi(req, res) {
       return sendJson(res, 200, { ok: true });
     }
 
+
     // --- Umetna inteligenca (poraba kreditov je na strežniku) ---
     if (seg[0] === 'ai') {
-      if (seg[1] === 'tutor' && method === 'POST') {
-        if (!user) return sendError(res, 401, 'Prijavi se.');
-        return handleTutorStream(req, res, user);
-      }
       if (seg[1] === 'extract' && method === 'POST') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        if (!body.image || typeof body.image !== 'string') {
+        if (!body.image || typeof body.image !== 'string' || !body.image.startsWith('data:image/')) {
           return sendError(res, 400, 'Manjka slika.');
         }
         let remaining;
@@ -222,49 +307,126 @@ export async function handleApi(req, res) {
       }
     }
 
-    if (seg[0] === 'decks') {
+    // --- Pogovori (Tutor) — vsi podatki so vezani na uporabnika ---
+    if (seg[0] === 'chats') {
       if (seg.length === 1 && method === 'GET') {
-        return sendJson(res, 200, { decks: await listDecks() });
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        return sendJson(res, 200, { chats: await listChats(user.id) });
       }
       if (seg.length === 1 && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const deck = await createDeck(body);
+        const chat = await createChat(user.id, { title: cleanText(body.title, MAX_CHAT_TITLE) });
+        return sendJson(res, 201, { chat });
+      }
+      if (seg.length === 2 && method === 'GET') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const chat = await getChat(user.id, seg[1]);
+        if (!chat) return sendError(res, 404, 'Pogovor ne obstaja.');
+        return sendJson(res, 200, { chat });
+      }
+      if (seg.length === 2 && method === 'PATCH') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const body = await readJson(req);
+        const chat = await renameChat(user.id, seg[1], cleanText(body.title, MAX_CHAT_TITLE));
+        if (!chat) return sendError(res, 404, 'Pogovor ne obstaja.');
+        return sendJson(res, 200, { chat });
+      }
+      if (seg.length === 2 && method === 'DELETE') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        await deleteChat(user.id, seg[1]);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (seg.length === 3 && seg[2] === 'messages' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        return handleChatMessage(req, res, user, seg[1]);
+      }
+    }
+
+
+    // --- Kompleti (vsi podatki so vezani na prijavljenega uporabnika) ---
+    if (seg[0] === 'decks') {
+      if (seg.length === 1 && method === 'GET') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        return sendJson(res, 200, { decks: await listDecks(user.id) });
+      }
+      if (seg.length === 1 && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const body = await readJson(req);
+        const name = cleanText(body.name, MAX_DECK_NAME);
+        if (!name) return sendError(res, 400, 'Komplet potrebuje ime.');
+        const cards = (Array.isArray(body.cards) ? body.cards : []).map((c) => ({
+          id: String(c && c.id != null ? c.id : ''),
+          front: cleanText(c && c.front, MAX_CARD_TEXT),
+          back: cleanText(c && c.back, MAX_CARD_TEXT),
+          score: c && c.score != null ? c.score : 0,
+        }));
+        const deck = await createDeck(user.id, {
+          id: String(body.id || ''),
+          name,
+          practised: Number(body.practised) || 0,
+          cards,
+        });
         return sendJson(res, 201, { deck });
       }
       if (seg.length === 2 && method === 'PATCH') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const deck = await renameDeck(seg[1], body.name);
+        const deck = await renameDeck(user.id, seg[1], cleanText(body.name, MAX_DECK_NAME));
+        if (!deck) return sendError(res, 404, 'Komplet ne obstaja.');
         return sendJson(res, 200, { deck });
       }
       if (seg.length === 2 && method === 'DELETE') {
-        await deleteDeck(seg[1]);
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        await deleteDeck(user.id, seg[1]);
         return sendJson(res, 200, { ok: true });
       }
       if (seg.length === 3 && seg[2] === 'cards' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const cards = await addCards(seg[1], body.cards || []);
-        return sendJson(res, 201, { cards });
+        const cards = (Array.isArray(body.cards) ? body.cards : []).map((c) => ({
+          id: String(c && c.id != null ? c.id : ''),
+          front: cleanText(c && c.front, MAX_CARD_TEXT),
+          back: cleanText(c && c.back, MAX_CARD_TEXT),
+          score: c && c.score != null ? c.score : 0,
+        }));
+        const created = await addCards(user.id, seg[1], cards);
+        if (created === null) return sendError(res, 404, 'Komplet ne obstaja.');
+        return sendJson(res, 201, { cards: created });
       }
       if (seg.length === 3 && seg[2] === 'complete' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const deck = await applyScores(seg[1], body.scores || {});
+        const deck = await applyScores(user.id, seg[1], body.scores || {});
+        if (!deck) return sendError(res, 404, 'Komplet ne obstaja.');
         return sendJson(res, 200, { deck });
       }
     }
 
+    // --- Flashcardi ---
     if (seg[0] === 'cards') {
       if (seg.length === 2 && method === 'PATCH') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const card = await updateCard(seg[1], body);
+        const patch = {};
+        if (body.front !== undefined) patch.front = cleanText(body.front, MAX_CARD_TEXT);
+        if (body.back !== undefined) patch.back = cleanText(body.back, MAX_CARD_TEXT);
+        if (body.score !== undefined) patch.score = body.score;
+        const card = await updateCard(user.id, seg[1], patch);
+        if (!card) return sendError(res, 404, 'Flashcard ne obstaja.');
         return sendJson(res, 200, { card });
       }
       if (seg.length === 2 && method === 'DELETE') {
-        await deleteCard(seg[1]);
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const ok = await deleteCard(user.id, seg[1]);
+        if (!ok) return sendError(res, 404, 'Flashcard ne obstaja.');
         return sendJson(res, 200, { ok: true });
       }
       if (seg.length === 3 && seg[2] === 'move' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const card = await moveCard(seg[1], body.deckId);
+        const card = await moveCard(user.id, seg[1], body.deckId);
+        if (!card) return sendError(res, 404, 'Flashcard ali komplet ne obstaja.');
         return sendJson(res, 200, { card });
       }
     }
@@ -274,3 +436,4 @@ export async function handleApi(req, res) {
     return sendApiError(res, err);
   }
 }
+

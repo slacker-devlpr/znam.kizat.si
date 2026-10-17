@@ -88,6 +88,29 @@ export async function deleteSession(token) {
   await getPool().query('DELETE FROM sessions WHERE token = $1', [token]);
 }
 
+// Omejevalnik pogostosti zahtev (rate limiting). Vezan je na bazo, da deluje
+// tudi v okolju Vercel (serverless), kjer proces nima trajnega pomnilnika.
+export async function rateLimit(key, { windowMs, max }) {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const { rows } = await getPool().query(
+    `INSERT INTO rate_limits (key, window_start, count)
+     VALUES ($1, $2, 1)
+     ON CONFLICT (key) DO UPDATE SET
+       window_start = CASE WHEN rate_limits.window_start <= $3 THEN $2 ELSE rate_limits.window_start END,
+       count = CASE WHEN rate_limits.window_start <= $3 THEN 1 ELSE rate_limits.count + 1 END
+     RETURNING count`,
+    [key, now, cutoff]
+  );
+  if (Number(rows[0].count) > max) {
+    throw new ApiError(429, 'Preveč zahtev. Poskusi znova čez nekaj časa.');
+  }
+  // Občasno počistimo pretekle vnose, da tabela ne raste neomejeno.
+  if (Math.random() < 0.02) {
+    await getPool().query('DELETE FROM rate_limits WHERE window_start <= $1', [cutoff]).catch(() => {});
+  }
+}
+
 export async function getUserByToken(token) {
   if (!token) return null;
   const { rows } = await getPool().query(

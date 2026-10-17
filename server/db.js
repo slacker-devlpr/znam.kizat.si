@@ -1,6 +1,6 @@
-// Podatkovna plast: PostgreSQL (pg) za komplete in flashcarde.
+// Podatkovna plast: PostgreSQL (pg) za komplete, flashcarde in pogovore.
+import crypto from 'node:crypto';
 import pg from 'pg';
-import { seedDecks } from './seed.js';
 
 const { Pool } = pg;
 
@@ -18,8 +18,9 @@ export function getPool() {
     }
     pool = new Pool({
       connectionString: url,
-      // Gostovane baze (Neon/Supabase/Vercel) zahtevajo SSL, lokalna pa običajno ne.
-      ssl: isLocalUrl(url) ? false : { rejectUnauthorized: false },
+      // Gostovane baze (Neon/Supabase/Vercel) zahtevajo SSL s preverjenim
+      // certifikatom; lokalna baza pa običajno ne.
+      ssl: isLocalUrl(url) ? false : { rejectUnauthorized: true },
     });
   }
   return pool;
@@ -31,26 +32,8 @@ export function initDb() {
   if (!readyPromise) {
     readyPromise = (async () => {
       const p = getPool();
-      await p.query(`
-        CREATE TABLE IF NOT EXISTS decks (
-          id TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          practised INTEGER NOT NULL DEFAULT 0,
-          created_at BIGINT NOT NULL
-        )
-      `);
-      await p.query(`
-        CREATE TABLE IF NOT EXISTS cards (
-          id TEXT PRIMARY KEY,
-          deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
-          front TEXT NOT NULL,
-          back TEXT NOT NULL,
-          score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0 AND score <= 3),
-          position INTEGER NOT NULL DEFAULT 0
-        )
-      `);
 
-      // Uporabniki, prijave, potrditvene kode in blokirani e-poštni naslovi.
+      // Uporabniki morajo obstajati pred tabelami, ki se nanje sklicujejo.
       await p.query(`
         CREATE TABLE IF NOT EXISTS users (
           id TEXT PRIMARY KEY,
@@ -71,9 +54,43 @@ export function initDb() {
         )
       `);
       await p.query(`
-        CREATE TABLE IF NOT EXISTS blacklisted_emails (
-          email TEXT PRIMARY KEY,
-          deleted_at BIGINT NOT NULL
+        CREATE TABLE IF NOT EXISTS decks (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          practised INTEGER NOT NULL DEFAULT 0,
+          created_at BIGINT NOT NULL
+        )
+      `);
+      await p.query(`
+        CREATE TABLE IF NOT EXISTS cards (
+          id TEXT PRIMARY KEY,
+          deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+          front TEXT NOT NULL,
+          back TEXT NOT NULL,
+          score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0 AND score <= 3),
+          position INTEGER NOT NULL DEFAULT 0
+        )
+      `);
+      await p.query(`
+        CREATE TABLE IF NOT EXISTS chats (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          created_at BIGINT NOT NULL,
+          updated_at BIGINT NOT NULL
+        )
+      `);
+      await p.query(`
+        CREATE TABLE IF NOT EXISTS messages (
+          id TEXT PRIMARY KEY,
+          chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+          role TEXT NOT NULL,
+          text TEXT NOT NULL DEFAULT '',
+          image TEXT,
+          reasoning TEXT,
+          position INTEGER NOT NULL DEFAULT 0,
+          created_at BIGINT NOT NULL
         )
       `);
       await p.query(`
@@ -86,34 +103,25 @@ export function initDb() {
           created_at BIGINT NOT NULL
         )
       `);
+      await p.query(`
+        CREATE TABLE IF NOT EXISTS blacklisted_emails (
+          email TEXT PRIMARY KEY,
+          deleted_at BIGINT NOT NULL
+        )
+      `);
+      await p.query(`
+        CREATE TABLE IF NOT EXISTS rate_limits (
+          key TEXT PRIMARY KEY,
+          window_start BIGINT NOT NULL,
+          count INTEGER NOT NULL DEFAULT 0
+        )
+      `);
 
-      const { rows } = await p.query('SELECT COUNT(*)::int AS n FROM decks');
-      if (rows[0].n === 0) {
-        const client = await p.connect();
-        try {
-          await client.query('BEGIN');
-          let createdAt = 1;
-          for (const deck of seedDecks) {
-            await client.query(
-              'INSERT INTO decks (id, name, practised, created_at) VALUES ($1, $2, $3, $4)',
-              [deck.id, deck.name, deck.practised, createdAt++]
-            );
-            let position = 0;
-            for (const card of deck.cards) {
-              await client.query(
-                'INSERT INTO cards (id, deck_id, front, back, score, position) VALUES ($1, $2, $3, $4, $5, $6)',
-                [card.id, deck.id, card.front, card.back, card.score ?? 0, position++]
-              );
-            }
-          }
-          await client.query('COMMIT');
-        } catch (err) {
-          await client.query('ROLLBACK');
-          throw err;
-        } finally {
-          client.release();
-        }
-      }
+      await p.query('CREATE INDEX IF NOT EXISTS idx_decks_user ON decks(user_id)');
+      await p.query('CREATE INDEX IF NOT EXISTS idx_cards_deck ON cards(deck_id)');
+      await p.query('CREATE INDEX IF NOT EXISTS idx_chats_user ON chats(user_id)');
+      await p.query('CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id)');
+      await p.query('CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)');
     })().catch((err) => {
       readyPromise = null;
       throw err;
@@ -134,9 +142,30 @@ function mapDeck(row, cards) {
   return { id: row.id, name: row.name, practised: row.practised, cards };
 }
 
-export async function listDecks() {
+// Komplet pripada uporabniku; sicer vrne null (prepreči dostop do tujih podatkov).
+async function ownedDeck(userId, deckId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised FROM decks ORDER BY created_at, id'
+    'SELECT id, name, practised FROM decks WHERE id = $1 AND user_id = $2',
+    [deckId, userId]
+  );
+  return rows.length ? rows[0] : null;
+}
+
+// Flashcard pripada uporabniku prek njegovega kompleta.
+async function ownedCard(userId, cardId) {
+  const { rows } = await getPool().query(
+    `SELECT c.id, c.deck_id, c.front, c.back, c.score
+       FROM cards c JOIN decks d ON d.id = c.deck_id
+      WHERE c.id = $1 AND d.user_id = $2`,
+    [cardId, userId]
+  );
+  return rows.length ? rows[0] : null;
+}
+
+export async function listDecks(userId) {
+  const { rows } = await getPool().query(
+    'SELECT id, name, practised FROM decks WHERE user_id = $1 ORDER BY created_at, id',
+    [userId]
   );
   const decks = [];
   for (const row of rows) {
@@ -145,23 +174,20 @@ export async function listDecks() {
   return decks;
 }
 
-export async function getDeck(id) {
-  const { rows } = await getPool().query(
-    'SELECT id, name, practised FROM decks WHERE id = $1',
-    [id]
-  );
-  if (rows.length === 0) return null;
-  return mapDeck(rows[0], await fetchCards(id));
+export async function getDeck(userId, id) {
+  const row = await ownedDeck(userId, id);
+  if (!row) return null;
+  return mapDeck(row, await fetchCards(id));
 }
 
-export async function createDeck({ id, name, practised = 0, cards = [] }) {
+export async function createDeck(userId, { id, name, practised = 0, cards = [] }) {
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
     await client.query(
-      'INSERT INTO decks (id, name, practised, created_at) VALUES ($1, $2, $3, $4)',
-      [id, name, practised, Date.now()]
+      'INSERT INTO decks (id, user_id, name, practised, created_at) VALUES ($1, $2, $3, $4, $5)',
+      [id, userId, name, practised, Date.now()]
     );
     let position = 0;
     for (const card of cards) {
@@ -177,28 +203,39 @@ export async function createDeck({ id, name, practised = 0, cards = [] }) {
   } finally {
     client.release();
   }
-  return getDeck(id);
+  return getDeck(userId, id);
 }
 
-export async function renameDeck(id, name) {
+export async function renameDeck(userId, id, name) {
   const { rows } = await getPool().query(
-    'UPDATE decks SET name = $2 WHERE id = $1 RETURNING id, name, practised',
-    [id, name]
+    'UPDATE decks SET name = $3 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised',
+    [id, userId, name]
   );
   if (rows.length === 0) return null;
   return mapDeck(rows[0], await fetchCards(id));
 }
 
-export async function deleteDeck(id) {
-  await getPool().query('DELETE FROM decks WHERE id = $1', [id]);
-  return true;
+export async function deleteDeck(userId, id) {
+  const { rowCount } = await getPool().query(
+    'DELETE FROM decks WHERE id = $1 AND user_id = $2',
+    [id, userId]
+  );
+  return rowCount > 0;
 }
 
-export async function addCards(deckId, cards) {
+export async function addCards(userId, deckId, cards) {
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
+    const owned = await client.query(
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      [deckId, userId]
+    );
+    if (owned.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
     const { rows: posRows } = await client.query(
       'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM cards WHERE deck_id = $1',
       [deckId]
@@ -223,15 +260,15 @@ export async function addCards(deckId, cards) {
   }
 }
 
-export async function getCard(id) {
-  const { rows } = await getPool().query(
-    'SELECT id, front, back, score FROM cards WHERE id = $1',
-    [id]
-  );
-  return rows.length ? rows[0] : null;
+export async function getCard(userId, id) {
+  const row = await ownedCard(userId, id);
+  if (!row) return null;
+  return { id: row.id, front: row.front, back: row.back, score: row.score };
 }
 
-export async function updateCard(id, patch) {
+export async function updateCard(userId, id, patch) {
+  const owned = await ownedCard(userId, id);
+  if (!owned) return null;
   const sets = [];
   const values = [];
   let i = 1;
@@ -247,7 +284,7 @@ export async function updateCard(id, patch) {
     sets.push(`score = $${i++}`);
     values.push(Math.max(0, Math.min(3, Number(patch.score) || 0)));
   }
-  if (sets.length === 0) return getCard(id);
+  if (sets.length === 0) return getCard(userId, id);
   values.push(id);
   const { rows } = await getPool().query(
     `UPDATE cards SET ${sets.join(', ')} WHERE id = $${i} RETURNING id, front, back, score`,
@@ -256,16 +293,35 @@ export async function updateCard(id, patch) {
   return rows.length ? rows[0] : null;
 }
 
-export async function deleteCard(id) {
+export async function deleteCard(userId, id) {
+  const owned = await ownedCard(userId, id);
+  if (!owned) return false;
   await getPool().query('DELETE FROM cards WHERE id = $1', [id]);
   return true;
 }
 
-export async function moveCard(id, toDeckId) {
+export async function moveCard(userId, id, toDeckId) {
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
+    const owned = await client.query(
+      `SELECT 1 FROM cards c JOIN decks d ON d.id = c.deck_id
+        WHERE c.id = $1 AND d.user_id = $2`,
+      [id, userId]
+    );
+    if (owned.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const target = await client.query(
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      [toDeckId, userId]
+    );
+    if (target.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
     const { rows: posRows } = await client.query(
       'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM cards WHERE deck_id = $1',
       [toDeckId]
@@ -284,11 +340,19 @@ export async function moveCard(id, toDeckId) {
   }
 }
 
-export async function applyScores(deckId, scores) {
+export async function applyScores(userId, deckId, scores) {
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
+    const owned = await client.query(
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      [deckId, userId]
+    );
+    if (owned.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
     for (const [cardId, score] of Object.entries(scores || {})) {
       const clamped = Math.max(0, Math.min(3, Number(score) || 0));
       await client.query(
@@ -304,6 +368,144 @@ export async function applyScores(deckId, scores) {
   } finally {
     client.release();
   }
-  return getDeck(deckId);
+  return getDeck(userId, deckId);
+}
+
+// --- Pogovori (Tutor) — vsak uporabnik ima svoje pogovore in sporočila ---
+
+export async function listChats(userId) {
+  const { rows } = await getPool().query(
+    `SELECT c.id, c.title, c.created_at, c.updated_at,
+            COUNT(m.id)::int AS message_count
+       FROM chats c
+       LEFT JOIN messages m ON m.chat_id = c.id
+      WHERE c.user_id = $1
+      GROUP BY c.id
+      ORDER BY c.updated_at DESC, c.id`,
+    [userId]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    createdAt: Number(r.created_at),
+    updatedAt: Number(r.updated_at),
+    messageCount: r.message_count,
+  }));
+}
+
+export async function getChat(userId, id) {
+  const { rows } = await getPool().query(
+    'SELECT id, title, created_at, updated_at FROM chats WHERE id = $1 AND user_id = $2',
+    [id, userId]
+  );
+  if (rows.length === 0) return null;
+  const messages = await listMessages(userId, id);
+  return {
+    id: rows[0].id,
+    title: rows[0].title,
+    createdAt: Number(rows[0].created_at),
+    updatedAt: Number(rows[0].updated_at),
+    messages,
+  };
+}
+
+export async function createChat(userId, { id, title }) {
+  const chatId = id || crypto.randomUUID();
+  const name = String(title || 'Nov pogovor').trim().slice(0, 100) || 'Nov pogovor';
+  const now = Date.now();
+  await getPool().query(
+    'INSERT INTO chats (id, user_id, title, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)',
+    [chatId, userId, name, now]
+  );
+  return { id: chatId, title: name, createdAt: now, updatedAt: now, messageCount: 0 };
+}
+
+export async function renameChat(userId, id, title) {
+  const name = String(title || '').trim().slice(0, 100);
+  const { rows } = await getPool().query(
+    'UPDATE chats SET title = $3 WHERE id = $1 AND user_id = $2 RETURNING id, title, created_at, updated_at',
+    [id, userId, name]
+  );
+  if (rows.length === 0) return null;
+  return {
+    id: rows[0].id,
+    title: rows[0].title,
+    createdAt: Number(rows[0].created_at),
+    updatedAt: Number(rows[0].updated_at),
+  };
+}
+
+export async function deleteChat(userId, id) {
+  const { rowCount } = await getPool().query(
+    'DELETE FROM chats WHERE id = $1 AND user_id = $2',
+    [id, userId]
+  );
+  return rowCount > 0;
+}
+
+export async function listMessages(userId, chatId) {
+  const { rows } = await getPool().query(
+    `SELECT m.id, m.role, m.text, m.image, m.reasoning
+       FROM messages m JOIN chats c ON c.id = m.chat_id
+      WHERE m.chat_id = $1 AND c.user_id = $2
+      ORDER BY m.position, m.id`,
+    [chatId, userId]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    role: r.role,
+    text: r.text,
+    image: r.image,
+    reasoning: r.reasoning,
+  }));
+}
+
+export async function addMessage(userId, chatId, message) {
+  const p = getPool();
+  const client = await p.connect();
+  try {
+    await client.query('BEGIN');
+    const owned = await client.query(
+      'SELECT 1 FROM chats WHERE id = $1 AND user_id = $2',
+      [chatId, userId]
+    );
+    if (owned.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const { rows: posRows } = await client.query(
+      'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM messages WHERE chat_id = $1',
+      [chatId]
+    );
+    const id = message.id || crypto.randomUUID();
+    await client.query(
+      `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id,
+        chatId,
+        message.role,
+        message.text || '',
+        message.image || null,
+        message.reasoning || null,
+        posRows[0].next,
+        Date.now(),
+      ]
+    );
+    await client.query('UPDATE chats SET updated_at = $2 WHERE id = $1', [chatId, Date.now()]);
+    await client.query('COMMIT');
+    return {
+      id,
+      role: message.role,
+      text: message.text || '',
+      image: message.image || null,
+      reasoning: message.reasoning || null,
+    };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 

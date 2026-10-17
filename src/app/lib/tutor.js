@@ -1,18 +1,81 @@
-// Pomožne funkcije za Tutorja. Generiranje poteka na strežniku (DeepSeek),
-// odjemalec pa odgovor prejema kot pretočni NDJSON.
+// Pomožne funkcije za Tutorja. Pogovori in sporočila se zdaj shranjujejo na
+// strežniku (po uporabnikih), odjemalec pa odgovore prejema kot pretočni NDJSON.
 import { getToken } from '../../lib/session.js';
 
-export const MAX_CHATS = 5;
-export const STORAGE_KEY = 'znam.tutor.chats';
+// Največje število prikazanih pogovorov na odjemalcu (strežnik hrani vse).
+export const MAX_CHATS = 20;
 
-// Pošlje pogovor na strežnik in sproti kliče onDelta z vsakim novim koščkom.
-// Vrne { tokens } (novo stanje kreditov) ali null.
-export async function streamChat(messages, onDelta) {
+function authHeaders() {
   const token = getToken();
-  const res = await fetch('/api/ai/tutor', {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function apiError(res) {
+  let message = 'Prišlo je do napake na strežniku.';
+  try {
+    const data = await res.json();
+    if (data && data.error) message = data.error;
+  } catch {
+    /* telo ni JSON */
+  }
+  const err = new Error(message);
+  err.status = res.status;
+  return err;
+}
+
+export async function listChats() {
+  const res = await fetch('/api/chats', { headers: authHeaders() });
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return Array.isArray(data.chats) ? data.chats : [];
+}
+
+export async function createChat(title) {
+  const res = await fetch('/api/chats', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ messages }),
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ title }),
+  });
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return data.chat;
+}
+
+export async function getChat(id) {
+  const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return data.chat;
+}
+
+export async function renameChat(id, title) {
+  const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ title }),
+  });
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return data.chat;
+}
+
+export async function deleteChat(id) {
+  const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw await apiError(res);
+}
+
+// Pošlje novo sporočilo v pogovor in sproti kliče onDelta z vsakim koščkom.
+// Vrne { tokens } (novo stanje kreditov) ali null.
+export async function sendMessage(chatId, { text, image }, onDelta) {
+  const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ text, image }),
   });
 
   if (!res.ok) {
@@ -50,19 +113,6 @@ export async function streamChat(messages, onDelta) {
   }
 
   return { tokens };
-}
-
-async function apiError(res) {
-  let message = 'Prišlo je do napake na strežniku.';
-  try {
-    const data = await res.json();
-    if (data && data.error) message = data.error;
-  } catch {
-    /* telo ni JSON */
-  }
-  const err = new Error(message);
-  err.status = res.status;
-  return err;
 }
 
 // Če model vrne LaTeX oklepaje \[ ... \] ali \( ... \) namesto dolarskih,
