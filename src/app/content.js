@@ -1,0 +1,24 @@
+// Besedilo in vzorčni podatki aplikacije (vse na enem mestu).
+// Vzorčni kompleti za prvo polnjenje baze živijo v server/seed.js.
+
+export const nav = [
+  { id: 'decks', label: 'Flashcards', icon: 'layers' },
+  { id: 'tutor', label: 'Tutor', icon: 'bot' },
+  { id: 'settings', label: 'Nastavitve', icon: 'settings' },
+];
+
+// Pravila sistema AI kreditov (usklajeno s strežnikom v server/users.js).
+export const TOKEN_CAP = 40;
+export const TOKEN_START = 40;
+export const TOKEN_DAILY = 6;
+export const TUTOR_COST = 1;
+export const EXTRACT_COST = 2;
+
+export function deckProgress(deck) {
+  const total = deck.cards.length;
+  const well = deck.cards.filter((c) => c.score === 3).length;
+  const ok = deck.cards.filter((c) => c.score === 1 || c.score === 2).length;
+  const poor = deck.cards.filter((c) => c.score === 0).length;
+  const percent = total ? Math.round((well / total) * 100) : 0;
+  return { total, well, ok, poor, percent };
+}

@@ -1,0 +1,29 @@
+/* ==========================================================================
+   Ciljna stran — pripeta vrstica za prijavo / registracijo
+   ========================================================================== */
+
+.authbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background-color: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.authbar__inner {
+  max-width: var(--max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: flex;
+  gap: var(--space-3);
+}
+
+.authbar .btn {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,165 @@
+import { AppTopBar } from './components/AppTopBar.jsx';
+import { BottomPillNav } from './components/BottomPillNav.jsx';
+import { Toast } from './components/Toast.jsx';
+import { PracticeChooser } from './components/PracticeChooser.jsx';
+import { DecksPage } from './pages/DecksPage.jsx';
+import { DeckDetailPage } from './pages/DeckDetailPage.jsx';
+import { SettingsPage } from './pages/SettingsPage.jsx';
+import { TutorPage } from './pages/TutorPage.jsx';
+import { PracticePage } from './pages/PracticePage.jsx';
+import { TOKEN_CAP } from './content.js';
+import { useAppState } from './useAppState.js';
+
+export function AppShell({ user, onSignOut }) {
+  const {
+    page,
+    activeDeck,
+    deckAnim,
+    practiceDeck,
+    practiceCards,
+    chooserDeck,
+    decks,
+    toast,
+    theme,
+    toggleTheme,
+    showToast,
+    hideToast,
+    startPractice,
+    beginPractice,
+    completePractice,
+    createDeck,
+    renameDeck,
+    deleteDeck,
+    addCard,
+    addCards,
+    editCard,
+    deleteCard,
+    moveCard,
+    navigate,
+    openDeck,
+    closeDeck,
+    exitPractice,
+    closeChooser,
+    loading,
+    dbError,
+    retryLoad,
+    tokens,
+    nextTopUpHours,
+    applyTokens,
+  } = useAppState({ user, onSignOut });
+
+  if (loading) {
+    return (
+      <div className="app">
+        <div className="app-state">
+          <span className="app-state__spinner" aria-hidden="true" />
+          <p className="app-state__text">Nalagam …</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (dbError) {
+    return (
+      <div className="app">
+        <div className="app-state">
+          <p className="app-state__text">{dbError}</p>
+          <button type="button" className="btn btn--primary" onClick={retryLoad}>
+            Poskusi znova
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  let content;
+  if (page === 'settings') {
+    content = (
+      <SettingsPage
+        email={user.email}
+        tokens={tokens}
+        nextTopUpHours={nextTopUpHours}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onToast={showToast}
+        onSignOut={onSignOut}
+      />
+    );
+  } else if (page === 'tutor') {
+    content = <TutorPage onToast={showToast} onTokensChange={applyTokens} />;
+  } else if (page === 'decks' && activeDeck) {
+    content = (
+      <div
+        className={`deck-view${deckAnim === 'enter-detail' ? ' deck-view--enter' : ''}`}
+        key={`detail-${activeDeck.id}`}
+      >
+        <DeckDetailPage
+          deck={activeDeck}
+          decks={decks}
+          onBack={closeDeck}
+          onRenameDeck={renameDeck}
+          onDeleteDeck={(id) => {
+            deleteDeck(id);
+            closeDeck();
+          }}
+          onAddCard={(c) => addCard(activeDeck.id, c)}
+          onAddCards={(cs) => addCards(activeDeck.id, cs)}
+          onEditCard={(cid, patch) => editCard(activeDeck.id, cid, patch)}
+          onDeleteCard={(cid) => deleteCard(activeDeck.id, cid)}
+          onMoveCard={(cid, toId) => moveCard(activeDeck.id, cid, toId)}
+          onPractice={startPractice}
+          onToast={showToast}
+          onTokensChange={applyTokens}
+        />
+      </div>
+    );
+  } else {
+    content = (
+      <div
+        className={`deck-view${deckAnim === 'enter-list' ? ' deck-view--enter-back' : ''}`}
+        key="list"
+      >
+        <DecksPage
+          decks={decks}
+          onOpenDeck={openDeck}
+          onCreateDeck={createDeck}
+          onRenameDeck={renameDeck}
+          onDeleteDeck={deleteDeck}
+          onPractice={startPractice}
+          onToast={showToast}
+        />
+      </div>
+    );
+  }
+
+  if (practiceDeck && practiceCards) {
+    return (
+      <PracticePage
+        deck={{ ...practiceDeck, cards: practiceCards }}
+        onExit={exitPractice}
+        onComplete={(scores) => completePractice(practiceDeck.id, scores)}
+      />
+    );
+  }
+
+  return (
+    <div className="app">
+      <AppTopBar
+        title="znam.kizat.si"
+        remaining={tokens}
+        total={TOKEN_CAP}
+        onTokenClick={() => navigate('settings')}
+      />
+      <main className="app__main">{content}</main>
+      <BottomPillNav page={page} onNavigate={navigate} />
+      {toast && <Toast message={toast.message} undo={toast.undo} onClose={hideToast} />}
+      {chooserDeck && (
+        <PracticeChooser
+          deck={chooserDeck}
+          onSelect={(filter) => beginPractice(chooserDeck.id, filter)}
+          onClose={closeChooser}
+        />
+      )}
+    </div>
+  );
+}

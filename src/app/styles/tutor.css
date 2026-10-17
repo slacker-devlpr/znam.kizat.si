@@ -1,0 +1,552 @@
+/* Tutor: zgodovina pogovorov, klepet in vnosno polje. */
+
+.tutor {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: calc(100dvh - 176px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.tutor-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tutor-view--enter {
+  animation: tutor-enter 250ms ease-out;
+}
+
+.tutor-view--enter-back {
+  animation: tutor-enter-back 250ms ease-out;
+}
+
+@keyframes tutor-enter {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tutor-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.tutor__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  padding-bottom: var(--space-6);
+}
+
+.tutor__intro-icon {
+  color: var(--text-secondary);
+}
+
+.tutor__intro-text {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+  max-width: 260px;
+}
+
+.tutor__history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-4) 0 var(--space-8);
+}
+
+/* Zgodovina pogovorov */
+.chatlist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chatitem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .chatitem:hover {
+    border-color: var(--accent);
+  }
+}
+
+.chatitem__hit {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  padding-right: var(--space-2);
+  border: none;
+  background: none;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chatitem__title {
+  font-size: var(--fs-body);
+  line-height: var(--lh-small);
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chatitem__meta {
+  margin-top: 2px;
+  font-size: var(--fs-note);
+  color: var(--text-secondary);
+}
+
+.chatitem__options {
+  flex-shrink: 0;
+  margin-right: var(--space-2);
+}
+
+/* Klepet */
+.tutor__chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tutor__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tutor__back {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.tutor__title {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) 0 var(--space-12);
+}
+
+.msg {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.msg--user {
+  justify-content: flex-end;
+}
+
+.msg__bubble {
+  max-width: 85%;
+  background-color: var(--accent-soft);
+  border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+}
+
+.msg__text {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.msg__image {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: var(--radius-input);
+  margin-bottom: var(--space-2);
+}
+
+.msg--assistant {
+  align-items: flex-start;
+}
+
+.msg__avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.msg__body {
+  flex: 1;
+  min-width: 0;
+  padding-top: var(--space-1);
+}
+
+.msg__reasoning {
+  margin-bottom: var(--space-3);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  overflow: hidden;
+}
+
+.msg__reasoning-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.msg__reasoning-label {
+  font-size: var(--fs-note);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.msg__reasoning-spinner {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: msg-spin 800ms linear infinite;
+}
+
+.msg__reasoning-body {
+  max-height: 220px;
+  overflow: hidden;
+  padding: var(--space-2) var(--space-3);
+}
+
+.msg__reasoning-text {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+@keyframes msg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Kazalnik pisanja */
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+}
+
+.typing__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--text-secondary);
+  animation: typing-bounce 1s ease-in-out infinite;
+}
+
+.typing__dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing__dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typing-bounce {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* Markdown in matematika */
+.markdown {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p {
+  margin: 0 0 var(--space-3);
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: var(--lh-h3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.markdown h1 { font-size: var(--fs-h2); }
+.markdown h2 { font-size: var(--fs-h3); }
+.markdown h3,
+.markdown h4 { font-size: var(--fs-body); }
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-6);
+}
+
+.markdown li {
+  margin-bottom: var(--space-1);
+}
+
+.markdown a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.markdown blockquote {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-left: 3px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.markdown code {
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.markdown pre {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  overflow-x: auto;
+}
+
+.markdown pre code {
+  background: none;
+  color: var(--text);
+  padding: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.markdown table {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+
+.markdown th,
+.markdown td {
+  border: 1px solid var(--border);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.markdown th {
+  background-color: var(--bg);
+  font-weight: 600;
+}
+
+.markdown hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: var(--space-4) 0;
+}
+
+.markdown .katex {
+  font-size: 1.05em;
+}
+
+.markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-1) 0;
+}
+
+/* Vnosno polje */
+.tutor-composer {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-1 * var(--space-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: var(--space-2);
+}
+
+.tutor-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.tutor-composer__attach {
+  flex-shrink: 0;
+}
+
+.tutor-composer__input {
+  flex: 1;
+  min-width: 0;
+  max-height: 160px;
+  padding: var(--space-3) var(--space-1);
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  resize: none;
+}
+
+.tutor-composer__input::placeholder {
+  color: var(--text-secondary);
+}
+
+.tutor-composer__preview {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.tutor-composer__preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 140px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border);
+}
+
+.tutor-composer__remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-full);
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.tutor-send {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border: none;
+  border-radius: var(--radius-full);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.tutor-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .tutor-send:not(:disabled):hover {
+    background-color: var(--accent-hover);
+  }
+}
+
+.tutor-send:not(:disabled):active {
+  background-color: var(--accent-pressed);
+  transform: scale(0.96);
+}
+
+

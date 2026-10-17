@@ -1,0 +1,353 @@
+import { useState } from 'react';
+import { X, Eye, EyeOff, ChevronLeft } from 'lucide-react';
+
+// Pošlje JSON na API in vrne telo; ob napaki vrže Error z uporabniku prijaznim sporočilom.
+async function post(path, body) {
+  const res = await fetch(`/api${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let message = 'Prišlo je do napake. Poskusi znova.';
+    try {
+      const data = await res.json();
+      if (data && data.error) message = data.error;
+    } catch {
+      /* telo ni JSON */
+    }
+    throw new Error(message);
+  }
+  return res.json();
+}
+
+function PasswordInput({ id, label, value, onChange, autoFocus }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="auth-password">
+        <input
+          id={id}
+          type={show ? 'text' : 'password'}
+          className="field__input"
+          value={value}
+          onChange={onChange}
+          autoComplete="off"
+          autoFocus={autoFocus}
+        />
+        <button
+          type="button"
+          className="auth-password__toggle"
+          onClick={() => setShow((s) => !s)}
+          aria-label={show ? 'Skrij geslo' : 'Pokaži geslo'}
+        >
+          {show ? (
+            <EyeOff size={20} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Eye size={20} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function AuthOverlay({ mode, onClose, onAuth }) {
+  const isRegister = mode === 'register';
+
+  const [step, setStep] = useState(isRegister ? 'email' : 'login');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState('');
+
+  const resetError = () => setError('');
+
+  const requestCode = (targetEmail) => post('/auth/register', { email: targetEmail });
+
+  const submitEmail = async (e) => {
+    e.preventDefault();
+    resetError();
+    if (!email.trim()) {
+      setError('Vnesi svoj e-poštni naslov.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await requestCode(email.trim());
+      setSentTo(email.trim());
+      setStep('code');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    resetError();
+    if (code.trim().length !== 6) {
+      setError('Vnesi 6-mestno kodo.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await post('/auth/verify', { email: sentTo || email.trim(), code: code.trim() });
+      setStep('password');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitPassword = async (e) => {
+    e.preventDefault();
+    resetError();
+    if (password.length < 8) {
+      setError('Geslo mora imeti vsaj 8 znakov.');
+      return;
+    }
+    if (password !== repeat) {
+      setError('Gesli se ne ujemata.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await post('/auth/complete', {
+        email: sentTo || email.trim(),
+        password,
+      });
+      onAuth(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitLogin = async (e) => {
+    e.preventDefault();
+    resetError();
+    if (!email.trim() || !password) {
+      setError('Vnesi e-poštni naslov in geslo.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await post('/auth/login', { email: email.trim(), password });
+      onAuth(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendCode = async () => {
+    resetError();
+    setBusy(true);
+    try {
+      await requestCode(sentTo || email.trim());
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const title =
+    step === 'email'
+      ? 'Registracija'
+      : step === 'code'
+        ? 'Preveri svojo e-pošto'
+        : step === 'password'
+          ? 'Nastavi geslo'
+          : 'Prijava';
+
+  return (
+    <div className="auth-overlay">
+      <div
+        className="auth-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <button type="button" className="auth-card__close" onClick={onClose} aria-label="Zapri">
+          <X size={24} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+
+        <h1 className="auth-card__title">{title}</h1>
+
+        {step === 'email' && (
+          <form onSubmit={submitEmail} noValidate>
+            <p className="auth-card__desc">
+              Vnesi svoj šolski e-poštni naslov. Poslali ti bomo kodo za potrditev.
+            </p>
+            <div className="field">
+              <label className="field__label" htmlFor="auth-email">
+                Šolski e-poštni naslov
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className="field__input"
+                placeholder="ime.priimek@gimb.org"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+            </div>
+            {error && <p className="auth-card__error">{error}</p>}
+            <div className="form-actions">
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy ? 'Pošiljam …' : 'Pošlji kodo'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 'code' && (
+          <form onSubmit={submitCode} noValidate>
+            <p className="auth-card__desc">
+              Kodo smo poslali na <strong>{sentTo || email}</strong>. Vnesi jo spodaj.
+            </p>
+            <div className="field">
+              <label className="field__label" htmlFor="auth-code">
+                Koda
+              </label>
+              <input
+                id="auth-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                className="field__input auth-card__code"
+                placeholder="••••••"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+                autoFocus
+              />
+            </div>
+            {error && <p className="auth-card__error">{error}</p>}
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => {
+                  resetError();
+                  setCode('');
+                  setStep('email');
+                }}
+              >
+                Nazaj
+              </button>
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy ? 'Preverjam …' : 'Potrdi kodo'}
+              </button>
+            </div>
+            <button type="button" className="auth-card__link" onClick={resendCode} disabled={busy}>
+              Pošlji novo kodo
+            </button>
+          </form>
+        )}
+
+        {step === 'password' && (
+          <form onSubmit={submitPassword} noValidate>
+            <p className="auth-card__desc">
+              Izberi geslo za svoj račun. Potrebuješ vsaj 8 znakov.
+            </p>
+            <PasswordInput
+              id="auth-pw"
+              label="Geslo"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoFocus
+            />
+            <PasswordInput
+              id="auth-pw-repeat"
+              label="Ponovi geslo"
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value)}
+            />
+            {error && <p className="auth-card__error">{error}</p>}
+            <div className="form-actions">
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy ? 'Ustvarjam …' : 'Ustvari račun'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 'login' && (
+          <form onSubmit={submitLogin} noValidate>
+            <p className="auth-card__desc">Prijavi se s svojim e-poštnim naslovom in geslom.</p>
+            <div className="field">
+              <label className="field__label" htmlFor="auth-login-email">
+                E-poštni naslov
+              </label>
+              <input
+                id="auth-login-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className="field__input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <PasswordInput
+              id="auth-login-pw"
+              label="Geslo"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {error && <p className="auth-card__error">{error}</p>}
+            <div className="form-actions">
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy ? 'Prijavljam …' : 'Prijavi se'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {(step === 'login' || step === 'email') &&
+          (step === 'login' ? (
+            <button
+              type="button"
+              className="auth-card__switch"
+              onClick={() => {
+                resetError();
+                setStep('email');
+              }}
+            >
+              Nimaš še računa? Registriraj se
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="auth-card__switch"
+              onClick={() => {
+                resetError();
+                setStep('login');
+              }}
+            >
+              <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+              Že imaš račun? Prijavi se
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+}

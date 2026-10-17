@@ -1,0 +1,182 @@
+import { useRef, useState } from 'react';
+import { Camera, Upload, Sparkles, Check, Pencil, ScanLine } from 'lucide-react';
+import { Sheet } from './Sheet.jsx';
+import { CardForm } from './CardForm.jsx';
+import { makeId } from '../lib/utils.js';
+import { compressImage } from '../lib/tutor.js';
+import { extractCardsFromImage } from '../lib/extract.js';
+
+const titles = {
+  choose: 'Dodaj flashcard',
+  manual: 'Nov flashcard',
+  source: 'Poslikaj ali naloži',
+  scanning: 'Prebiram zapiske',
+  review: 'Preveri flashcarde',
+};
+
+export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange }) {
+  const [step, setStep] = useState('choose');
+  const [cards, setCards] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [error, setError] = useState('');
+
+  const fileRef = useRef(null);
+  const cameraRef = useRef(null);
+
+  const onFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Izberi slikovno datoteko.');
+      setStep('source');
+      return;
+    }
+    setError('');
+    setStep('scanning');
+    try {
+      const dataUrl = await compressImage(file);
+      const { cards: extracted, tokens } = await extractCardsFromImage(dataUrl);
+      if (typeof tokens === 'number') onTokensChange?.(tokens);
+      if (extracted.length === 0) {
+        setError('Na sliki ni bilo prepoznane snovi za flashcarde. Poskusi z drugo sliko.');
+        setStep('source');
+        return;
+      }
+      const withIds = extracted.map((c) => ({ id: makeId('c'), ...c }));
+      setCards(withIds);
+      setSelected(withIds.map((c) => c.id));
+      setStep('review');
+    } catch (err) {
+      setError(err.message || 'Branja zapiskov ni uspelo. Poskusi znova.');
+      setStep('source');
+    }
+  };
+
+  const toggle = (id) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const chosen = cards.filter((c) => selected.includes(c.id));
+
+  return (
+    <Sheet title={titles[step]} onClose={onClose} dismissable={step !== 'scanning'}>
+      {step === 'choose' && (
+        <div className="addchoose">
+          <button type="button" className="addchoose__option" onClick={() => setStep('manual')}>
+            <span className="addchoose__icon">
+              <Pencil size={24} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span>
+              <strong>Napiši ročno</strong>
+              <small>Dodaj flashcard po enega.</small>
+            </span>
+          </button>
+          <button type="button" className="addchoose__option" onClick={() => setStep('source')}>
+            <span className="addchoose__icon">
+              <ScanLine size={24} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span>
+              <strong>Poslikaj ali naloži</strong>
+              <small>Znam prebere zapiske in predlaga flashcarde.</small>
+            </span>
+          </button>
+        </div>
+      )}
+
+      {step === 'manual' && (
+        <CardForm
+          submitLabel="Dodaj flashcard"
+          onSubmit={(card) => {
+            onAddCard(card);
+            onClose();
+          }}
+          onCancel={onClose}
+        />
+      )}
+
+      {step === 'source' && (
+        <div className="addsource">
+          <button
+            type="button"
+            className="addsource__option"
+            onClick={() => cameraRef.current?.click()}
+          >
+            <Camera size={28} strokeWidth={1.75} aria-hidden="true" />
+            <span>Poslikaj zapiske</span>
+          </button>
+          <button
+            type="button"
+            className="addsource__option"
+            onClick={() => fileRef.current?.click()}
+          >
+            <Upload size={28} strokeWidth={1.75} aria-hidden="true" />
+            <span>Naloži sliko</span>
+          </button>
+          {error && <p className="addsource__error">{error}</p>}
+        </div>
+      )}
+
+      {step === 'scanning' && (
+        <div className="scanning" role="status">
+          <Sparkles className="scanning__icon" size={32} strokeWidth={1.75} aria-hidden="true" />
+          <p>Prebiram zapiske …</p>
+        </div>
+      )}
+
+      {step === 'review' && (
+        <div className="review">
+          <p className="review__hint">Izberi flashcarde, ki jih želiš dodati.</p>
+          <ul className="review__list">
+            {cards.map((c) => {
+              const on = selected.includes(c.id);
+              return (
+                <li key={c.id} className="review__item">
+                  <button
+                    type="button"
+                    className={`review__toggle${on ? ' review__toggle--on' : ''}`}
+                    onClick={() => toggle(c.id)}
+                    aria-pressed={on}
+                    aria-label={on ? 'Odstrani flashcard' : 'Obdrži flashcard'}
+                  >
+                    {on && <Check size={18} strokeWidth={2} aria-hidden="true" />}
+                  </button>
+                  <div className="review__text">
+                    <p className="review__front">{c.front}</p>
+                    <p className="review__back">{c.back}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="form-actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setStep('source')}>
+              Nazaj
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={chosen.length === 0}
+              onClick={() => {
+                onAddCards(chosen.map(({ front, back }) => ({ front, back })));
+                onClose();
+              }}
+            >
+              Dodaj {chosen.length}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={onFile}
+      />
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+    </Sheet>
+  );
+}
+
