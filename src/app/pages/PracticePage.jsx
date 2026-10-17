@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
+import { Dialog } from '../components/Dialog.jsx';
 
 // Gumbi za odgovor: 'know' (Obvladam), 'kinda' (Delno znam), 'dont' (Ne znam).
 const ANSWERS = {
@@ -54,6 +55,8 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const [leaving, setLeaving] = useState(false);
   const [finished, setFinished] = useState(false);
   const [praise, setPraise] = useState('');
+  const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
+  const [confirmExit, setConfirmExit] = useState(false);
 
   const current = queue[0];
   const totalShowings = answered + queue.length;
@@ -87,6 +90,17 @@ export function PracticePage({ deck, onExit, onComplete }) {
     window.setTimeout(() => {
       setAnswered((n) => n + 1);
       if (willFinish) {
+        let up = 0;
+        let down = 0;
+        let same = 0;
+        for (const c of deck.cards) {
+          const before = c.score ?? 0;
+          const after = nextScores[c.id] ?? before;
+          if (after > before) up += 1;
+          else if (after < before) down += 1;
+          else same += 1;
+        }
+        setStats({ up, down, same });
         setPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
         setFinished(true);
         onComplete(nextScores);
@@ -98,6 +112,12 @@ export function PracticePage({ deck, onExit, onComplete }) {
     }, 220);
   };
 
+  const confirmEarlyExit = () => {
+    setConfirmExit(false);
+    if (answered > 0) onComplete(scores);
+    onExit();
+  };
+
   if (finished) {
     return (
       <div className="practice">
@@ -107,6 +127,20 @@ export function PracticePage({ deck, onExit, onComplete }) {
           </span>
           <h1 className="practice-done__title">{praise}</h1>
           <p className="practice-done__sub">Vadba je končana.</p>
+          <div className="practice-done__stats">
+            <div className="practice-stat practice-stat--up">
+              <span className="practice-stat__value">{stats.up}</span>
+              <span className="practice-stat__label">Napredovalo</span>
+            </div>
+            <div className="practice-stat practice-stat--down">
+              <span className="practice-stat__value">{stats.down}</span>
+              <span className="practice-stat__label">Nazadovalo</span>
+            </div>
+            <div className="practice-stat practice-stat--same">
+              <span className="practice-stat__value">{stats.same}</span>
+              <span className="practice-stat__label">Nespremenjeno</span>
+            </div>
+          </div>
           <button type="button" className="btn btn--primary btn--full" onClick={onExit}>
             Nadaljuj
           </button>
@@ -120,7 +154,12 @@ export function PracticePage({ deck, onExit, onComplete }) {
   return (
     <div className="practice">
       <header className="practice__top">
-        <button type="button" className="icon-btn" onClick={onExit} aria-label="Končaj vadbo">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setConfirmExit(true)}
+          aria-label="Končaj vadbo"
+        >
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
         </button>
         <div className="practice__progress">
@@ -176,6 +215,17 @@ export function PracticePage({ deck, onExit, onComplete }) {
           );
         })}
       </footer>
+
+      {confirmExit && (
+        <Dialog
+          title="Končaj vadbo?"
+          description="Tvoj napredek do zdaj se shrani, flashcardi pa dobijo nov nivo."
+          confirmLabel="Končaj"
+          cancelLabel="Nadaljuj z vadbo"
+          onConfirm={confirmEarlyExit}
+          onCancel={() => setConfirmExit(false)}
+        />
+      )}
     </div>
   );
 }

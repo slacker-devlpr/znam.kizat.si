@@ -1,7 +1,6 @@
 // Obvestilo, da uporabnikova šola še ni podprta.
 // Prikaže se po zaprtju registracije, ko e-poštni naslov ni iz dovoljene šole.
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 
 const CLOSE_MS = 200;
 
@@ -45,16 +44,7 @@ export function SchoolNotice({ onClose }) {
         aria-label="Tvoje šole še ni v Znam"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          className="auth-card__close"
-          onClick={requestClose}
-          aria-label="Zapri"
-        >
-          <X size={24} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-
-        <h2 className="auth-card__title">Tvoje šole še ni v Znam</h2>
+        <h2 className="auth-card__title auth-card__title--no-close">Tvoje šole še ni v Znam</h2>
 
         <p className="auth-card__desc">
           Znam je trenutno na voljo le za nekatere šole, tvoje pa še ni na seznamu.

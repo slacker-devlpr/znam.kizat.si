@@ -72,6 +72,43 @@
   padding: var(--space-4) 0 var(--space-8);
 }
 
+/* Skeletni prikaz pogovorov med nalaganjem zgodovine. */
+.chatitem--skeleton {
+  pointer-events: none;
+}
+
+.chatitem--skeleton:hover {
+  border-color: var(--border);
+}
+
+.skeleton {
+  display: block;
+  background-color: var(--border);
+  border-radius: var(--radius-full);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton--title {
+  width: 62%;
+  height: 18px;
+}
+
+.skeleton--meta {
+  width: 34%;
+  height: 12px;
+  margin-top: var(--space-2);
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* Zgodovina pogovorov */
 .chatlist {
   list-style: none;
@@ -107,6 +144,10 @@
   text-align: left;
   color: inherit;
   cursor: pointer;
+}
+
+.chatitem__hit:disabled {
+  cursor: default;
 }
 
 .chatitem__title {
@@ -252,16 +293,6 @@
   color: var(--text-secondary);
 }
 
-.msg__reasoning-spinner {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: msg-spin 800ms linear infinite;
-}
-
 .msg__reasoning-body {
   max-height: 220px;
   overflow: hidden;
@@ -275,12 +306,6 @@
   color: var(--text-secondary);
   white-space: pre-wrap;
   overflow-wrap: break-word;
-}
-
-@keyframes msg-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Kazalnik pisanja */

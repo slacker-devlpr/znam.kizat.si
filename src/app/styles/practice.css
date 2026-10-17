@@ -260,6 +260,51 @@
   color: var(--text-secondary);
 }
 
+.practice-done__stats {
+  width: 100%;
+  max-width: 320px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.practice-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-3) var(--space-2);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.practice-stat__value {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: var(--fs-h3);
+  line-height: 1;
+  color: var(--text);
+}
+
+.practice-stat__label {
+  font-size: var(--fs-note);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.practice-stat--up .practice-stat__value {
+  color: var(--success);
+}
+
+.practice-stat--down .practice-stat__value {
+  color: var(--error);
+}
+
+.practice-stat--same .practice-stat__value {
+  color: var(--text-secondary);
+}
+
 /* Izbira obsega vadbe. */
 
 .practice-options {

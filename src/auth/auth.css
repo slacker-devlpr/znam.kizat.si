@@ -55,6 +55,10 @@
   padding-right: var(--space-8);
 }
 
+.auth-card__title--no-close {
+  padding-right: 0;
+}
+
 .auth-card__desc {
   font-size: var(--fs-small);
   line-height: var(--lh-small);

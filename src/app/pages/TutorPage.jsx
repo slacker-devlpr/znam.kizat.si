@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil } from 'lucide-react';
 import { Markdown } from '../components/Markdown.jsx';
+import { Spinner } from '../components/Spinner.jsx';
 import { Sheet } from '../components/Sheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import {
@@ -42,7 +43,7 @@ function Reasoning({ text, active }) {
     <div className="msg__reasoning">
       <div className="msg__reasoning-header">
         <span className="msg__reasoning-label">Razmišljam</span>
-        {active && <span className="msg__reasoning-spinner" aria-hidden="true" />}
+        {active && <Spinner size="sm" decorative />}
       </div>
       <div className="msg__reasoning-body" ref={bodyRef}>
         <p className="msg__reasoning-text">{text}</p>
@@ -60,6 +61,8 @@ export function TutorPage({ onToast, onTokensChange }) {
   const [chatAnim, setChatAnim] = useState('');
   const [chatOptions, setChatOptions] = useState(null);
   const [renaming, setRenaming] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [openingChatId, setOpeningChatId] = useState(null);
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
@@ -77,6 +80,8 @@ export function TutorPage({ onToast, onTokensChange }) {
         if (!cancelled) setChats(list.slice(0, MAX_CHATS));
       } catch {
         /* prazno — napaka se pokaže ob interakciji */
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
       }
     })();
     return () => {
@@ -240,12 +245,16 @@ export function TutorPage({ onToast, onTokensChange }) {
   };
 
   const openChat = async (id) => {
-    setChatAnim('enter');
+    setOpeningChatId(id);
     try {
       const chat = await getChat(id);
+      // Animacija in zamenjava pogleda se zgodita skupaj, da prehod zaigra enkrat.
+      setChatAnim('enter');
       setActiveChat(chat);
     } catch (err) {
       onToast?.(friendlyError(err));
+    } finally {
+      setOpeningChatId(null);
     }
   };
   const backToList = () => {
@@ -314,7 +323,18 @@ export function TutorPage({ onToast, onTokensChange }) {
               <p className="tutor__intro-text">Tukaj se lahko pogovarjaš s svojim inštruktorjem.</p>
             </div>
 
-            {chats.length > 0 && (
+            {historyLoading ? (
+              <ul className="chatlist" role="status" aria-label="Nalagam pogovore">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <li key={i} className="chatitem chatitem--skeleton">
+                    <div className="chatitem__hit">
+                      <span className="skeleton skeleton--title" />
+                      <span className="skeleton skeleton--meta" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : chats.length > 0 ? (
               <ul className="chatlist">
                 {chats.map((c) => (
                   <li key={c.id}>
@@ -323,11 +343,18 @@ export function TutorPage({ onToast, onTokensChange }) {
                         type="button"
                         className="chatitem__hit"
                         onClick={() => openChat(c.id)}
+                        disabled={openingChatId === c.id}
                       >
                         <h3 className="chatitem__title">{c.title}</h3>
-                        <p className="chatitem__meta">
-                          {c.messageCount} {msgCountLabel(c.messageCount)}
-                        </p>
+                        {openingChatId === c.id ? (
+                          <p className="chatitem__meta">
+                            <Spinner size="sm" decorative />
+                          </p>
+                        ) : (
+                          <p className="chatitem__meta">
+                            {c.messageCount} {msgCountLabel(c.messageCount)}
+                          </p>
+                        )}
                       </button>
                       <button
                         type="button"
@@ -341,7 +368,7 @@ export function TutorPage({ onToast, onTokensChange }) {
                   </li>
                 ))}
               </ul>
-            )}
+            ) : null}
           </div>
         )}
       </div>

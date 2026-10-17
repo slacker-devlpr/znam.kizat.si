@@ -139,7 +139,7 @@ export function DeckDetailPage({
                 </div>
                 <button
                   type="button"
-                  className="icon-btn icon-btn--small"
+                  className="icon-btn icon-btn--small flashcard__options"
                   onClick={() => setCardMenu(card)}
                   aria-label="Možnosti flashcarda"
                 >
