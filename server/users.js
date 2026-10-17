@@ -13,15 +13,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minut
 const MAX_CODE_ATTEMPTS = 5;
-const SESSION_TTL_MS = 30 * DAY_MS;
+const RESEND_COOLDOWN_MS = 20 * 1000; // 20 sekund med ponovnimi pošiljanji
+const MAX_RESENDS = 2; // največ 2 ponovni pošiljanji (skupaj 3 kode)
+const SESSION_TTL_MS = 14 * DAY_MS; // kratkoživa seja (14 dni)
 const MIN_PASSWORD_LENGTH = 8;
-const ALLOWED_EMAIL_SUFFIX = '@gimb.org';
+// Privzeta dovoljena domena, če ALLOWED_EMAIL_DOMAINS ni nastavljena.
+const DEFAULT_ALLOWED_EMAIL_DOMAINS = '@gimb.org';
 
 // Napaka s statusno kodo, ki jo usmerjevalnik vrne uporabniku.
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -29,12 +33,29 @@ export function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
 }
 
-export function isValidSchoolEmail(email) {
-  return normalizeEmail(email).endsWith(ALLOWED_EMAIL_SUFFIX);
+// Seznam dovoljenih e-poštnih domen za ustvarjanje računa. Bere se iz okoljske
+// spremenljivke ALLOWED_EMAIL_DOMAINS (ena domena ali seznam, ločen z vejico).
+export function getAllowedEmailDomains() {
+  const raw = process.env.ALLOWED_EMAIL_DOMAINS || DEFAULT_ALLOWED_EMAIL_DOMAINS;
+  return raw
+    .split(',')
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean)
+    .map((d) => (d.startsWith('@') ? d : `@${d}`));
 }
 
+export function isValidSchoolEmail(email) {
+  const normalized = normalizeEmail(email);
+  return getAllowedEmailDomains().some((domain) => normalized.endsWith(domain));
+}
+
+// scrypt je pomnilniško zahtevna KDF, ki jo priporoča OWASP (enak varnostni
+// razred kot argon2/bcrypt). Uporablja naključno sol in 64-bajtni izhod,
+// primerjava pa poteka s timingSafeEqual.
 function hashPassword(password, salt) {
-  return crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return crypto
+    .scryptSync(String(password), salt, 64, { N: 16384, r: 8, p: 1 })
+    .toString('hex');
 }
 
 function verifyPassword(password, salt, expectedHash) {
@@ -152,7 +173,11 @@ export async function getUserWithTokens(userId) {
 export async function ensureEmailAvailable(email) {
   const normalized = normalizeEmail(email);
   if (!isValidSchoolEmail(normalized)) {
-    throw new ApiError(400, 'Uporabi svoj šolski e-poštni naslov, ki se konča z @gimb.org.');
+    throw new ApiError(
+      400,
+      'Ta e-poštni naslov ni iz podprte šole.',
+      'school_not_allowed'
+    );
   }
   const black = await getPool().query(
     'SELECT 1 FROM blacklisted_emails WHERE email = $1',
@@ -172,21 +197,65 @@ export async function ensureEmailAvailable(email) {
 }
 
 // 1. Registracija: ustvari kodo in jo vrne (pošiljanje opravi usmerjevalnik).
+// Ponovno pošiljanje je omejeno: največ MAX_RESENDS-krat in z vsaj
+// RESEND_COOLDOWN_MS premora med pošiljanji.
 export async function createVerificationCode(email) {
   const normalized = await ensureEmailAvailable(email);
   const code = makeCode();
   const now = Date.now();
-  await getPool().query(
-    `INSERT INTO verification_codes (email, code, expires_at, attempts, verified, created_at)
-     VALUES ($1, $2, $3, 0, FALSE, $4)
-     ON CONFLICT (email) DO UPDATE
-       SET code = EXCLUDED.code,
-           expires_at = EXCLUDED.expires_at,
-           attempts = 0,
-           verified = FALSE,
-           created_at = EXCLUDED.created_at`,
-    [normalized, code, now + CODE_TTL_MS, now]
-  );
+
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      'SELECT send_count, created_at, expires_at FROM verification_codes WHERE email = $1 FOR UPDATE',
+      [normalized]
+    );
+
+    if (rows.length > 0) {
+      const sent = Number(rows[0].send_count);
+      const lastSent = Number(rows[0].created_at);
+      const expired = now > Number(rows[0].expires_at);
+
+      // Omejitve veljajo le, dokler koda še velja.
+      if (!expired) {
+        if (sent >= 1 + MAX_RESENDS) {
+          throw new ApiError(
+            429,
+            'Dosegli ste največje število ponovnih pošiljanj kode. Počakaj, da koda poteče, in poskusi znova.'
+          );
+        }
+        if (now - lastSent < RESEND_COOLDOWN_MS) {
+          const wait = Math.ceil((RESEND_COOLDOWN_MS - (now - lastSent)) / 1000);
+          throw new ApiError(429, `Počakaj še ${wait} s, preden ponovno pošlješ kodo.`);
+        }
+      }
+
+      // Če je koda že potekla, se števec ponastavi; sicer se poveča.
+      const nextCount = expired ? 1 : sent + 1;
+      await client.query(
+        `UPDATE verification_codes
+            SET code = $2, expires_at = $3, attempts = 0, verified = FALSE,
+                created_at = $4, send_count = $5
+          WHERE email = $1`,
+        [normalized, code, now + CODE_TTL_MS, now, nextCount]
+      );
+    } else {
+      await client.query(
+        `INSERT INTO verification_codes (email, code, expires_at, attempts, verified, created_at, send_count)
+         VALUES ($1, $2, $3, 0, FALSE, $4, 1)`,
+        [normalized, code, now + CODE_TTL_MS, now]
+      );
+    }
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+
   return { email: normalized, code };
 }
 

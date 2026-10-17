@@ -2,25 +2,19 @@ import { useEffect, useState } from 'react';
 import { LandingPage } from './landing/LandingPage.jsx';
 import { AppShell } from './app/AppShell.jsx';
 import { api } from './app/lib/api.js';
-import { getToken, setToken, clearToken } from './lib/session.js';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
 
-  // Ob zagonu preveri, ali je shranjena seja še veljavna.
+  // Ob zagonu preveri, ali seja (HttpOnly piškotek) še velja.
   useEffect(() => {
     (async () => {
-      const token = getToken();
-      if (!token) {
-        setBooting(false);
-        return;
-      }
       try {
         const data = await api('GET', '/me');
-        setUser(data.user);
+        setUser(data.user || null);
       } catch {
-        clearToken();
+        setUser(null);
       } finally {
         setBooting(false);
       }
@@ -28,7 +22,6 @@ export default function App() {
   }, []);
 
   const handleAuth = (result) => {
-    if (result?.token) setToken(result.token);
     setUser(result?.user || null);
   };
 
@@ -38,7 +31,6 @@ export default function App() {
     } catch {
       /* seja je lahko že potekla — nadaljuj z odjavo */
     }
-    clearToken();
     setUser(null);
   };
 

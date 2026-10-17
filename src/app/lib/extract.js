@@ -1,14 +1,12 @@
 // Pomožne funkcije za samodejno ustvarjanje flashcardov iz slik.
 // Pretvorbo opravi strežnik (DeepSeek), ki ob tem porabi 2 kredita.
-import { getToken } from '../../lib/session.js';
-
 // Pošlje sliko na strežnik in vrne { cards, tokens }.
 export async function extractCardsFromImage(imageDataUrl) {
-  const token = getToken();
   const res = await fetch('/api/ai/extract', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ image: imageDataUrl }),
+    credentials: 'include',
   });
 
   if (!res.ok) {

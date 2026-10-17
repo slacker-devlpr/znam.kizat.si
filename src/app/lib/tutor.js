@@ -1,14 +1,7 @@
 // Pomožne funkcije za Tutorja. Pogovori in sporočila se zdaj shranjujejo na
 // strežniku (po uporabnikih), odjemalec pa odgovore prejema kot pretočni NDJSON.
-import { getToken } from '../../lib/session.js';
-
 // Največje število prikazanih pogovorov na odjemalcu (strežnik hrani vse).
 export const MAX_CHATS = 20;
-
-function authHeaders() {
-  const token = getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 async function apiError(res) {
   let message = 'Prišlo je do napake na strežniku.';
@@ -24,7 +17,7 @@ async function apiError(res) {
 }
 
 export async function listChats() {
-  const res = await fetch('/api/chats', { headers: authHeaders() });
+  const res = await fetch('/api/chats', { credentials: 'include' });
   if (!res.ok) throw await apiError(res);
   const data = await res.json();
   return Array.isArray(data.chats) ? data.chats : [];
@@ -33,8 +26,9 @@ export async function listChats() {
 export async function createChat(title) {
   const res = await fetch('/api/chats', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title }),
+    credentials: 'include',
   });
   if (!res.ok) throw await apiError(res);
   const data = await res.json();
@@ -43,7 +37,7 @@ export async function createChat(title) {
 
 export async function getChat(id) {
   const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
-    headers: authHeaders(),
+    credentials: 'include',
   });
   if (!res.ok) throw await apiError(res);
   const data = await res.json();
@@ -53,8 +47,9 @@ export async function getChat(id) {
 export async function renameChat(id, title) {
   const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title }),
+    credentials: 'include',
   });
   if (!res.ok) throw await apiError(res);
   const data = await res.json();
@@ -64,7 +59,7 @@ export async function renameChat(id, title) {
 export async function deleteChat(id) {
   const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    credentials: 'include',
   });
   if (!res.ok) throw await apiError(res);
 }
@@ -74,8 +69,9 @@ export async function deleteChat(id) {
 export async function sendMessage(chatId, { text, image }, onDelta) {
   const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, image }),
+    credentials: 'include',
   });
 
   if (!res.ok) {

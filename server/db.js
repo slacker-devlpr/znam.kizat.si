@@ -100,7 +100,8 @@ export function initDb() {
           expires_at BIGINT NOT NULL,
           attempts INTEGER NOT NULL DEFAULT 0,
           verified BOOLEAN NOT NULL DEFAULT FALSE,
-          created_at BIGINT NOT NULL
+          created_at BIGINT NOT NULL,
+          send_count INTEGER NOT NULL DEFAULT 1
         )
       `);
       await p.query(`
@@ -122,6 +123,11 @@ export function initDb() {
       await p.query('CREATE INDEX IF NOT EXISTS idx_chats_user ON chats(user_id)');
       await p.query('CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id)');
       await p.query('CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)');
+
+      // Za obstoječe baze: doda stolpec send_count, če še ne obstaja.
+      await p.query(
+        'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS send_count INTEGER NOT NULL DEFAULT 1'
+      );
     })().catch((err) => {
       readyPromise = null;
       throw err;

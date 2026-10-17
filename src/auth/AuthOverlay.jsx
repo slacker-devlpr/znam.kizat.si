@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Eye, EyeOff, ChevronLeft } from 'lucide-react';
+
+// Omejitve ponovnega pošiljanja kode (usklajeno s strežnikom).
+const RESEND_COOLDOWN_SEC = 20;
+const MAX_RESENDS = 2;
 
 // Pošlje JSON na API in vrne telo; ob napaki vrže Error z uporabniku prijaznim sporočilom.
 async function post(path, body) {
@@ -7,16 +11,21 @@ async function post(path, body) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    credentials: 'include',
   });
   if (!res.ok) {
     let message = 'Prišlo je do napake. Poskusi znova.';
+    let code = null;
     try {
       const data = await res.json();
       if (data && data.error) message = data.error;
+      if (data && data.code) code = data.code;
     } catch {
       /* telo ni JSON */
     }
-    throw new Error(message);
+    const err = new Error(message);
+    err.code = code;
+    throw err;
   }
   return res.json();
 }
@@ -55,7 +64,7 @@ function PasswordInput({ id, label, value, onChange, autoFocus }) {
   );
 }
 
-export function AuthOverlay({ mode, onClose, onAuth }) {
+export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
   const isRegister = mode === 'register';
 
   const [step, setStep] = useState(isRegister ? 'email' : 'login');
@@ -66,8 +75,17 @@ export function AuthOverlay({ mode, onClose, onAuth }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendCount, setResendCount] = useState(0);
 
   const resetError = () => setError('');
+
+  // Odštevalnik 20 s za ponovno pošiljanje kode.
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
 
   const requestCode = (targetEmail) => post('/auth/register', { email: targetEmail });
 
@@ -82,8 +100,14 @@ export function AuthOverlay({ mode, onClose, onAuth }) {
     try {
       await requestCode(email.trim());
       setSentTo(email.trim());
+      setResendCount(0);
+      setResendCooldown(RESEND_COOLDOWN_SEC);
       setStep('code');
     } catch (err) {
+      if (err.code === 'school_not_allowed') {
+        onSchoolNotAllowed?.();
+        return;
+      }
       setError(err.message);
     } finally {
       setBusy(false);
@@ -157,6 +181,8 @@ export function AuthOverlay({ mode, onClose, onAuth }) {
     try {
       await requestCode(sentTo || email.trim());
       setError('');
+      setResendCount((c) => c + 1);
+      setResendCooldown(RESEND_COOLDOWN_SEC);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -202,7 +228,7 @@ export function AuthOverlay({ mode, onClose, onAuth }) {
                 inputMode="email"
                 autoComplete="email"
                 className="field__input"
-                placeholder="ime.priimek@gimb.org"
+                placeholder="ime.priimek@primer.si"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoFocus
@@ -256,8 +282,17 @@ export function AuthOverlay({ mode, onClose, onAuth }) {
                 {busy ? 'Preverjam …' : 'Potrdi kodo'}
               </button>
             </div>
-            <button type="button" className="auth-card__link" onClick={resendCode} disabled={busy}>
-              Pošlji novo kodo
+            <button
+              type="button"
+              className="auth-card__link"
+              onClick={resendCode}
+              disabled={busy || resendCooldown > 0 || resendCount >= MAX_RESENDS}
+            >
+              {resendCount >= MAX_RESENDS
+                ? 'Doseženo največje število pošiljanj'
+                : resendCooldown > 0
+                  ? `Pošlji novo kodo (${resendCooldown} s)`
+                  : 'Pošlji novo kodo'}
             </button>
           </form>
         )}
@@ -332,6 +367,7 @@ export function AuthOverlay({ mode, onClose, onAuth }) {
                 setStep('email');
               }}
             >
+              <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
               Nimaš še računa? Registriraj se
             </button>
           ) : (

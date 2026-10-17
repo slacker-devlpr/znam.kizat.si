@@ -43,14 +43,20 @@ const MAX_CARD_TEXT = 4000;
 const MAX_CHAT_TITLE = 100;
 const MAX_MESSAGE_TEXT = 20000;
 const MAX_IMAGE_CHARS = 8_000_000;
+const MAX_AI_INPUT_CHARS = 16000; // skupna dolžina vhoda v model (zgodovina)
 
-// Omejitve pogostosti za prijavo in registracijo (15-minutno okno).
+// Omejitve pogostosti (15-minutno okno) za prijavo, registracijo in AI.
 const RATE = {
   registerIp: { windowMs: 15 * 60 * 1000, max: 5 },
   registerEmail: { windowMs: 15 * 60 * 1000, max: 3 },
   verifyIp: { windowMs: 15 * 60 * 1000, max: 10 },
+  verifyEmail: { windowMs: 15 * 60 * 1000, max: 10 },
   loginIp: { windowMs: 15 * 60 * 1000, max: 20 },
   loginEmail: { windowMs: 15 * 60 * 1000, max: 5 },
+  tutorUser: { windowMs: 15 * 60 * 1000, max: 40 },
+  tutorIp: { windowMs: 15 * 60 * 1000, max: 120 },
+  extractUser: { windowMs: 15 * 60 * 1000, max: 20 },
+  extractIp: { windowMs: 15 * 60 * 1000, max: 60 },
 };
 
 function readJson(req) {
@@ -93,8 +99,10 @@ function sendJson(res, status, body) {
   res.end(payload);
 }
 
-function sendError(res, status, message) {
-  sendJson(res, status, { error: message });
+function sendError(res, status, message, code) {
+  const body = { error: message };
+  if (code) body.code = code;
+  sendJson(res, status, body);
 }
 
 // Pravi naslov odjemalca (tudi za Vercel, ki ga pošlje v x-forwarded-for).
@@ -104,12 +112,53 @@ function clientIp(req) {
   return req.socket?.remoteAddress || 'unknown';
 }
 
-async function getAuthUser(req) {
+// Sejni piškotek (HttpOnly, Secure, SameSite) — žeton ni dostopen JavaScriptu.
+const SESSION_COOKIE = 'znam_session';
+const SESSION_COOKIE_MAX_AGE = 14 * 24 * 60 * 60; // 14 dni v sekundah
+
+function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || '').split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key) out[key] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+function requestIsSecure(req) {
+  return req.headers['x-forwarded-proto'] === 'https' || req.socket?.encrypted === true;
+}
+
+function setSessionCookie(req, res, token) {
+  const secure = requestIsSecure(req);
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=${SESSION_COOKIE_MAX_AGE}; SameSite=Lax${secure ? '; Secure' : ''}`
+  );
+}
+
+function clearSessionCookie(req, res) {
+  const secure = requestIsSecure(req);
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure ? '; Secure' : ''}`
+  );
+}
+
+function getSessionToken(req) {
   const header = req.headers['authorization'] || '';
   const match = header.match(/^Bearer\s+(.+)$/i);
-  if (!match) return null;
+  if (match) return match[1];
+  return parseCookies(req.headers['cookie'])[SESSION_COOKIE] || null;
+}
+
+async function getAuthUser(req) {
+  const token = getSessionToken(req);
+  if (!token) return null;
   try {
-    return await getUserByToken(match[1]);
+    return await getUserByToken(token);
   } catch {
     return null;
   }
@@ -121,7 +170,7 @@ function sendApiError(res, err) {
   const message =
     err instanceof ApiError ? err.message : 'Prišlo je do napake na strežniku.';
   if (status >= 500) console.error(err);
-  sendError(res, status, message);
+  sendError(res, status, message, err instanceof ApiError ? err.code : undefined);
 }
 
 // Normalizira in omeji niz vnosa na dovoljeno dolžino.
@@ -129,9 +178,31 @@ function cleanText(value, maxLen) {
   return typeof value === 'string' ? value.slice(0, maxLen) : '';
 }
 
+// Sestavi vhod za model iz zgodovine pogovora, pri čemer omeji skupno dolžino
+// (novejša sporočila imajo prednost), da ne presežemo konteksta modela.
+function buildAiInput(messages) {
+  const mapped = messages.map((m) => ({
+    role: m.role,
+    text: m.text || '',
+    image: m.image || null,
+  }));
+  let total = 0;
+  const kept = [];
+  for (let i = mapped.length - 1; i >= 0; i--) {
+    const m = mapped[i];
+    const len = m.text.length + (m.image ? m.image.length : 0);
+    if (kept.length > 0 && total + len > MAX_AI_INPUT_CHARS) break;
+    kept.unshift(m);
+    total += len;
+  }
+  return kept;
+}
+
 // Pretočni odgovor za Tutorja (NDJSON: en dogodek na vrstico) s shranjevanjem
 // sporočil v bazo, tako da ima vsak uporabnik svojo zgodovino pogovorov.
 async function handleChatMessage(req, res, user, chatId) {
+  await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
+  await rateLimit(`ai:tutor:ip:${clientIp(req)}`, RATE.tutorIp);
   const body = await readJson(req);
   const text = cleanText(body.text, MAX_MESSAGE_TEXT);
   const image =
@@ -153,7 +224,7 @@ async function handleChatMessage(req, res, user, chatId) {
   if (!userMsg) return sendError(res, 404, 'Pogovor ne obstaja.');
 
   const history = await listMessages(user.id, chatId);
-  const aiMessages = history.map((m) => ({ role: m.role, text: m.text, image: m.image }));
+  const aiMessages = buildAiInput(history);
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
@@ -230,14 +301,17 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && seg[1] === 'verify' && method === 'POST') {
         const body = await readJson(req);
+        const normalized = String(body.email || '').trim().toLowerCase();
         await rateLimit(`verify:ip:${clientIp(req)}`, RATE.verifyIp);
+        await rateLimit(`verify:em:${normalized}`, RATE.verifyEmail);
         const result = await verifyCode(body.email, body.code);
         return sendJson(res, 200, { ok: true, email: result.email });
       }
       if (seg.length === 2 && seg[1] === 'complete' && method === 'POST') {
         const body = await readJson(req);
         const result = await completeRegistration(body.email, body.password);
-        return sendJson(res, 200, result);
+        setSessionCookie(req, res, result.token);
+        return sendJson(res, 200, { user: result.user });
       }
       if (seg.length === 2 && seg[1] === 'login' && method === 'POST') {
         const body = await readJson(req);
@@ -245,12 +319,13 @@ export async function handleApi(req, res) {
         await rateLimit(`login:ip:${clientIp(req)}`, RATE.loginIp);
         await rateLimit(`login:em:${normalized}`, RATE.loginEmail);
         const result = await login(body.email, body.password);
-        return sendJson(res, 200, result);
+        setSessionCookie(req, res, result.token);
+        return sendJson(res, 200, { user: result.user });
       }
       if (seg.length === 2 && seg[1] === 'logout' && method === 'POST') {
-        const header = req.headers['authorization'] || '';
-        const match = header.match(/^Bearer\s+(.+)$/i);
-        if (match) await deleteSession(match[1]);
+        const token = getSessionToken(req);
+        if (token) await deleteSession(token);
+        clearSessionCookie(req, res);
         return sendJson(res, 200, { ok: true });
       }
     }
@@ -288,8 +363,14 @@ export async function handleApi(req, res) {
     if (seg[0] === 'ai') {
       if (seg[1] === 'extract' && method === 'POST') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
+        await rateLimit(`ai:extract:user:${user.id}`, RATE.extractUser);
+        await rateLimit(`ai:extract:ip:${clientIp(req)}`, RATE.extractIp);
         const body = await readJson(req);
-        if (!body.image || typeof body.image !== 'string' || !body.image.startsWith('data:image/')) {
+        const image =
+          typeof body.image === 'string' && body.image.startsWith('data:image/')
+            ? body.image.slice(0, MAX_IMAGE_CHARS)
+            : null;
+        if (!image) {
           return sendError(res, 400, 'Manjka slika.');
         }
         let remaining;
@@ -299,7 +380,7 @@ export async function handleApi(req, res) {
           return sendApiError(res, err);
         }
         try {
-          const cards = await extractCards(body.image);
+          const cards = await extractCards(image);
           return sendJson(res, 200, { cards, tokens: remaining });
         } catch (err) {
           return sendApiError(res, new ApiError(502, friendlyAiError(err)));
