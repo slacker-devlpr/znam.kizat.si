@@ -9,6 +9,8 @@ export function Dialog({
   onConfirm,
   onCancel,
   children,
+  className = '',
+  role = 'alertdialog',
 }) {
   useEffect(() => {
     const onKey = (e) => {
@@ -25,8 +27,8 @@ export function Dialog({
   return (
     <div className="dialog-overlay" onClick={onCancel}>
       <div
-        className="dialog"
-        role="alertdialog"
+        className={`dialog${className ? ` ${className}` : ''}`}
+        role={role}
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
@@ -38,13 +40,15 @@ export function Dialog({
           <button type="button" className="btn btn--secondary" onClick={onCancel}>
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            className={`btn ${danger ? 'btn--danger' : 'btn--primary'}`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
+          {confirmLabel && (
+            <button
+              type="button"
+              className={`btn ${danger ? 'btn--danger' : 'btn--primary'}`}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </div>
