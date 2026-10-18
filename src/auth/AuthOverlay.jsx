@@ -65,10 +65,11 @@ function PasswordInput({ id, label, value, onChange, autoFocus }) {
   );
 }
 
-export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
+export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllowed }) {
   const isRegister = mode === 'register';
+  const isReset = mode === 'reset';
 
-  const [step, setStep] = useState(isRegister ? 'email' : 'login');
+  const [step, setStep] = useState(isReset ? 'reset' : isRegister ? 'email' : 'login');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -208,6 +209,47 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
     }
   };
 
+  const submitForgot = async (e) => {
+    e.preventDefault();
+    resetError();
+    if (!email.trim()) {
+      setError('Vnesi svoj e-poštni naslov.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await post('/auth/forgot-password', { email: email.trim() });
+      setSentTo(email.trim());
+      setStep('forgot-sent');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitReset = async (e) => {
+    e.preventDefault();
+    resetError();
+    if (password.length < 8) {
+      setError('Geslo mora imeti vsaj 8 znakov.');
+      return;
+    }
+    if (password !== repeat) {
+      setError('Gesli se ne ujemata.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await post('/auth/reset-password', { token: resetToken, password });
+      requestClose(() => onAuth(result));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const resendCode = async () => {
     resetError();
     setBusy(true);
@@ -230,7 +272,13 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
         ? 'Preveri svojo e-pošto'
         : step === 'password'
           ? 'Nastavi geslo'
-          : 'Prijava';
+          : step === 'forgot'
+            ? 'Pozabljeno geslo'
+            : step === 'forgot-sent'
+              ? 'Preveri svojo e-pošto'
+              : step === 'reset'
+                ? 'Nastavi novo geslo'
+                : 'Prijava';
 
   return (
     <div className={`auth-overlay${closing ? ' auth-overlay--closing' : ''}`}>
@@ -390,6 +438,107 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
             <div className="form-actions">
               <button type="submit" className="btn btn--primary" disabled={busy}>
                 {busy ? 'Prijavljam …' : 'Prijavi se'}
+              </button>
+            </div>
+            <button
+              type="button"
+              className="auth-card__link"
+              onClick={() => {
+                resetError();
+                setPassword('');
+                setStep('forgot');
+              }}
+            >
+              Pozabljeno geslo?
+            </button>
+          </form>
+        )}
+
+        {step === 'forgot' && (
+          <form onSubmit={submitForgot} noValidate>
+            <p className="auth-card__desc">
+              Vnesi svoj e-poštni naslov in poslali ti bomo povezavo za ponastavitev gesla.
+            </p>
+            <div className="field">
+              <label className="field__label" htmlFor="auth-forgot-email">
+                E-poštni naslov
+              </label>
+              <input
+                id="auth-forgot-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className="field__input"
+                placeholder="ime.priimek@primer.si"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+            </div>
+            {error && <p className="auth-card__error">{error}</p>}
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => {
+                  resetError();
+                  setEmail('');
+                  setStep('login');
+                }}
+              >
+                Nazaj
+              </button>
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy ? 'Pošiljam …' : 'Pošlji povezavo'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 'forgot-sent' && (
+          <div>
+            <p className="auth-card__desc">
+              Če račun s tem e-poštnim naslovom obstaja, smo nanj poslali povezavo za
+              ponastavitev gesla. Povezava velja 30 minut.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  resetError();
+                  setEmail('');
+                  setStep('login');
+                }}
+              >
+                Nazaj na prijavo
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'reset' && (
+          <form onSubmit={submitReset} noValidate>
+            <p className="auth-card__desc">
+              Izberi novo geslo za svoj račun. Potrebuješ vsaj 8 znakov.
+            </p>
+            <PasswordInput
+              id="auth-reset-pw"
+              label="Novo geslo"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoFocus
+            />
+            <PasswordInput
+              id="auth-reset-pw-repeat"
+              label="Ponovi geslo"
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value)}
+            />
+            {error && <p className="auth-card__error">{error}</p>}
+            <div className="form-actions">
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy ? 'Shranjujem …' : 'Shrani novo geslo'}
               </button>
             </div>
           </form>

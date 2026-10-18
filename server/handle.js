@@ -31,6 +31,8 @@ import {
   completeRegistration,
   login,
   changePassword,
+  requestPasswordReset,
+  resetPassword,
   deleteAccount,
   deleteSession,
   spendTokens,
@@ -38,7 +40,7 @@ import {
   rateLimit,
   EXTRACT_COST,
 } from './users.js';
-import { sendVerificationEmail } from './mail.js';
+import { sendVerificationEmail, sendPasswordResetEmail } from './mail.js';
 import { streamTutor, extractCards, friendlyAiError } from './ai.js';
 
 // Omejitve dolžin vnosov (preprečujejo prevelike ali zlonamerne podatke).
@@ -57,6 +59,9 @@ const RATE = {
   verifyEmail: { windowMs: 15 * 60 * 1000, max: 10 },
   loginIp: { windowMs: 15 * 60 * 1000, max: 20 },
   loginEmail: { windowMs: 15 * 60 * 1000, max: 5 },
+  forgotIp: { windowMs: 15 * 60 * 1000, max: 5 },
+  forgotEmail: { windowMs: 15 * 60 * 1000, max: 3 },
+  resetIp: { windowMs: 15 * 60 * 1000, max: 10 },
   tutorUser: { windowMs: 15 * 60 * 1000, max: 40 },
   tutorIp: { windowMs: 15 * 60 * 1000, max: 120 },
   extractUser: { windowMs: 15 * 60 * 1000, max: 20 },
@@ -140,6 +145,24 @@ function parseCookies(header) {
 
 function requestIsSecure(req) {
   return req.headers['x-forwarded-proto'] === 'https' || req.socket?.encrypted === true;
+}
+
+// Osnovni naslov spletne aplikacije za povezave v e-pošti (npr. ponastavitev gesla).
+// Prednost ima APP_URL. V razvoju (http) glava Origin pravilno pokaže na Vite dev
+// strežnik (localhost:5173), ker glava Host kaže na API strežnik (localhost:8787).
+// V produkciji (https) posrednik nastavi pravi gostitelj, zato uporabimo to glavo.
+function appBaseUrl(req) {
+  const configured = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+
+  const secure = requestIsSecure(req);
+  if (!secure) {
+    const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
+    if (origin) return origin;
+  }
+
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  return `${secure ? 'https' : 'http'}://${host}`;
 }
 
 function setSessionCookie(req, res, token) {
@@ -346,6 +369,30 @@ export async function handleApi(req, res) {
         if (token) await deleteSession(token);
         clearSessionCookie(req, res);
         return sendJson(res, 200, { ok: true });
+      }
+      if (seg.length === 2 && seg[1] === 'forgot-password' && method === 'POST') {
+        const body = await readJson(req);
+        const normalized = String(body.email || '').trim().toLowerCase();
+        await rateLimit(`forgot:ip:${clientIp(req)}`, RATE.forgotIp);
+        await rateLimit(`forgot:em:${normalized}`, RATE.forgotEmail);
+        const result = await requestPasswordReset(body.email);
+        if (result) {
+          try {
+            const resetUrl = `${appBaseUrl(req)}/?reset=${encodeURIComponent(result.token)}`;
+            await sendPasswordResetEmail(result.email, resetUrl);
+          } catch (err) {
+            console.error('E-pošte za ponastavitev gesla ni bilo mogoče poslati:', err);
+          }
+        }
+        // Ne razkrijemo, ali e-poštni naslov obstaja.
+        return sendJson(res, 200, { ok: true });
+      }
+      if (seg.length === 2 && seg[1] === 'reset-password' && method === 'POST') {
+        const body = await readJson(req);
+        await rateLimit(`reset:ip:${clientIp(req)}`, RATE.resetIp);
+        const result = await resetPassword(body.token, body.password);
+        setSessionCookie(req, res, result.token);
+        return sendJson(res, 200, { user: result.user });
       }
     }
 
