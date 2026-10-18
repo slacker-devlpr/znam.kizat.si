@@ -79,8 +79,10 @@ export async function* streamTutor(messages) {
 }
 
 // Iz besedila modela varno izlušči seznam flashcardov.
+// Ob neveljavnem izpisu modela vrnemo enotno, uporabniku prijazno sporočilo.
 export function parseCardsJson(text) {
-  if (typeof text !== 'string') throw new Error('Model ni vrnil besedila.');
+  const INVALID = 'Prišlo je do napake. Poskusi znova.';
+  if (typeof text !== 'string') throw new Error(INVALID);
 
   let cleaned = text.trim();
   cleaned = cleaned.replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
@@ -88,14 +90,14 @@ export function parseCardsJson(text) {
   const start = cleaned.indexOf('[');
   const end = cleaned.lastIndexOf(']');
   if (start === -1 || end === -1 || end <= start) {
-    throw new Error('Model ni vrnil veljavnega JSON-a.');
+    throw new Error(INVALID);
   }
 
   let parsed;
   try {
     parsed = JSON.parse(cleaned.slice(start, end + 1));
   } catch {
-    throw new Error('Model ni vrnil veljavnega JSON-a.');
+    throw new Error(INVALID);
   }
 
   const list = Array.isArray(parsed)
@@ -104,7 +106,7 @@ export function parseCardsJson(text) {
       ? parsed.cards
       : null;
 
-  if (!list) throw new Error('Model ni vrnil seznama kartic.');
+  if (!list) throw new Error(INVALID);
 
   return list
     .map((c) => ({
@@ -119,7 +121,7 @@ export async function extractCards(imageDataUrl) {
   const client = getClient();
   const completion = await client.chat.completions.create({
     model: MODEL,
-    max_tokens: 4096,
+    max_tokens: 8192,
     messages: [
       { role: 'system', content: EXTRACT_SYSTEM_PROMPT },
       {
