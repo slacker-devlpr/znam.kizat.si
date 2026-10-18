@@ -19,6 +19,9 @@ export function deckProgress(deck) {
   const well = deck.cards.filter((c) => c.score === 3).length;
   const ok = deck.cards.filter((c) => c.score === 1 || c.score === 2).length;
   const poor = deck.cards.filter((c) => c.score === 0).length;
-  const percent = total ? Math.round((well / total) * 100) : 0;
+  // Napredek = povprečni nivo obvladanja (0–3) v odstotkih:
+  // Obvladam (3) šteje 100 %, Delno znam (1–2) pa sorazmerni delež.
+  const sum = deck.cards.reduce((acc, c) => acc + (c.score ?? 0), 0);
+  const percent = total ? Math.round((sum / (total * 3)) * 100) : 0;
   return { total, well, ok, poor, percent };
 }

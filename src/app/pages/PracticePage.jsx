@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Dialog } from '../components/Dialog.jsx';
+import { shuffle } from '../lib/utils.js';
 
 // Gumbi za odgovor: 'know' (Obvladam), 'kinda' (Delno znam), 'dont' (Ne znam).
 const ANSWERS = {
@@ -44,7 +45,7 @@ const PRAISES = [
 ];
 
 export function PracticePage({ deck, onExit, onComplete }) {
-  const [queue, setQueue] = useState(() => deck.cards.map((c) => ({ card: c, showing: 1 })));
+  const [queue, setQueue] = useState(() => shuffle(deck.cards).map((c) => ({ card: c, showing: 1 })));
   const [scores, setScores] = useState(() => {
     const s = {};
     for (const c of deck.cards) s[c.id] = c.score ?? 0;
