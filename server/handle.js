@@ -315,7 +315,13 @@ export async function handleApi(req, res) {
   }
 
   const url = new URL(req.url, 'http://localhost');
-  const parts = url.pathname.split('/').filter(Boolean); // npr. ['api','decks','abc']
+  // Na Vercelu rewrites preusmerijo /api/* na api/index.js in pravo pot
+  // posredujejo prek ?__path=... (catch-all [...path] je Next.js konvencija,
+  // ki pri navadnih Vercel funkcijah ne ujame gnezdenih poti). Lokalno in
+  // kadar parametra ni, se pot prebere neposredno iz naslova.
+  const forwarded = url.searchParams.get('__path');
+  const path = forwarded !== null ? forwarded : url.pathname;
+  const parts = path.split('/').filter(Boolean); // npr. ['api','decks','abc']
   const seg = parts[0] === 'api' ? parts.slice(1) : parts;
   const method = (req.method || 'GET').toUpperCase();
 
