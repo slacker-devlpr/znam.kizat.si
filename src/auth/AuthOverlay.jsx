@@ -78,6 +78,7 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
   const [sentTo, setSentTo] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendCount, setResendCount] = useState(0);
+  const [registrationToken, setRegistrationToken] = useState('');
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
@@ -154,7 +155,8 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
     }
     setBusy(true);
     try {
-      await post('/auth/verify', { email: sentTo || email.trim(), code: code.trim() });
+      const result = await post('/auth/verify', { email: sentTo || email.trim(), code: code.trim() });
+      setRegistrationToken(result.registrationToken);
       setStep('password');
     } catch (err) {
       setError(err.message);
@@ -177,7 +179,7 @@ export function AuthOverlay({ mode, onClose, onAuth, onSchoolNotAllowed }) {
     setBusy(true);
     try {
       const result = await post('/auth/complete', {
-        email: sentTo || email.trim(),
+        registrationToken,
         password,
       });
       requestClose(() => onAuth(result));

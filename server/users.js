@@ -252,7 +252,8 @@ export async function createVerificationCode(email) {
       await client.query(
         `UPDATE verification_codes
             SET code = $2, expires_at = $3, attempts = 0, verified = FALSE,
-                created_at = $4, send_count = $5
+                created_at = $4, send_count = $5,
+                registration_token_hash = NULL, registration_token_expires_at = NULL
           WHERE email = $1`,
         [normalized, code, now + CODE_TTL_MS, now, nextCount]
       );
@@ -278,73 +279,125 @@ export async function createVerificationCode(email) {
 // 2. Potrdi kodo.
 export async function verifyCode(email, code) {
   const normalized = normalizeEmail(email);
-  const { rows } = await getPool().query(
-    'SELECT code, expires_at, attempts FROM verification_codes WHERE email = $1',
-    [normalized]
-  );
-  if (rows.length === 0) {
-    throw new ApiError(404, 'Najprej zahtevaj kodo za registracijo.');
-  }
-  const row = rows[0];
-  if (Date.now() > Number(row.expires_at)) {
-    await getPool().query('DELETE FROM verification_codes WHERE email = $1', [normalized]);
-    throw new ApiError(410, 'Koda je potekla. Zahtevaj novo kodo.');
-  }
-  if (Number(row.attempts) >= MAX_CODE_ATTEMPTS) {
-    await getPool().query('DELETE FROM verification_codes WHERE email = $1', [normalized]);
-    throw new ApiError(429, 'Preveč napačnih poskusov. Zahtevaj novo kodo.');
-  }
-  const given = Buffer.from(String(code || '').padStart(6, '0'));
-  const expected = Buffer.from(String(row.code));
-  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
-    await getPool().query(
-      'UPDATE verification_codes SET attempts = attempts + 1 WHERE email = $1',
+  const client = await getPool().connect();
+  let error;
+  let registrationToken;
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      'SELECT code, expires_at, attempts FROM verification_codes WHERE email = $1 FOR UPDATE',
       [normalized]
     );
-    throw new ApiError(401, 'Napačna koda. Poskusi znova.');
+    if (rows.length === 0) {
+      error = new ApiError(404, 'Najprej zahtevaj kodo za registracijo.');
+    } else {
+      const row = rows[0];
+      if (Date.now() > Number(row.expires_at)) {
+        await client.query('DELETE FROM verification_codes WHERE email = $1', [normalized]);
+        error = new ApiError(410, 'Koda je potekla. Zahtevaj novo kodo.');
+      } else if (Number(row.attempts) >= MAX_CODE_ATTEMPTS) {
+        await client.query('DELETE FROM verification_codes WHERE email = $1', [normalized]);
+        error = new ApiError(429, 'Preveč napačnih poskusov. Zahtevaj novo kodo.');
+      } else {
+        const given = Buffer.from(String(code || '').padStart(6, '0'));
+        const expected = Buffer.from(String(row.code));
+        if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+          await client.query(
+            'UPDATE verification_codes SET attempts = attempts + 1 WHERE email = $1',
+            [normalized]
+          );
+          error = new ApiError(401, 'Napačna koda. Poskusi znova.');
+        } else {
+          registrationToken = makeToken();
+          await client.query(
+            `UPDATE verification_codes
+                SET verified = TRUE, attempts = 0, registration_token_hash = $2,
+                    registration_token_expires_at = expires_at
+              WHERE email = $1`,
+            [normalized, hashToken(registrationToken)]
+          );
+        }
+      }
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
   }
-  await getPool().query(
-    'UPDATE verification_codes SET verified = TRUE, attempts = 0 WHERE email = $1',
-    [normalized]
-  );
-  return { email: normalized };
+  if (error) throw error;
+  return { email: normalized, registrationToken };
 }
 
 // 3. Nastavi geslo in dokončaj registracijo.
-export async function completeRegistration(email, password) {
-  const normalized = normalizeEmail(email);
-  validatePassword(password);
-  const { rows } = await getPool().query(
-    'SELECT verified, expires_at FROM verification_codes WHERE email = $1',
-    [normalized]
-  );
-  if (rows.length === 0 || !rows[0].verified) {
+export async function completeRegistration(registrationToken, password) {
+  if (typeof registrationToken !== 'string' || registrationToken.length !== 64) {
     throw new ApiError(400, 'Najprej potrdi svoj e-poštni naslov s kodo.');
   }
-  if (Date.now() > Number(rows[0].expires_at)) {
-    throw new ApiError(410, 'Koda je potekla. Začni registracijo znova.');
-  }
-
-  // Še enkrat preveri, da med čakanjem ni nastal račun z istim naslovom.
-  const existing = await getPool().query('SELECT 1 FROM users WHERE email = $1', [normalized]);
-  if (existing.rows.length > 0) {
-    throw new ApiError(409, 'Račun s tem e-poštnim naslovom že obstaja. Prijavi se.');
-  }
-
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = hashPassword(password, salt);
-  const id = crypto.randomUUID();
+  validatePassword(password);
+  const p = getPool();
+  const client = await p.connect();
+  const token = makeToken();
   const now = Date.now();
-  await getPool().query(
-    `INSERT INTO users (id, email, password_hash, password_salt, tokens, tokens_updated_at, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [id, normalized, hash, salt, TOKEN_START, now, now]
-  );
-  await getPool().query('DELETE FROM verification_codes WHERE email = $1', [normalized]);
-  const token = await createSession(id);
+  let user;
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `SELECT email, verified, registration_token_expires_at
+         FROM verification_codes
+        WHERE registration_token_hash = $1
+        FOR UPDATE`,
+      [hashToken(registrationToken)]
+    );
+    if (rows.length === 0 || !rows[0].verified) {
+      throw new ApiError(400, 'Najprej potrdi svoj e-poštni naslov s kodo.');
+    }
+    if (Date.now() > Number(rows[0].registration_token_expires_at)) {
+      await client.query('DELETE FROM verification_codes WHERE email = $1', [rows[0].email]);
+      throw new ApiError(410, 'Koda je potekla. Začni registracijo znova.');
+    }
+    const normalized = rows[0].email;
+    const existing = await client.query('SELECT 1 FROM users WHERE email = $1', [normalized]);
+    if (existing.rows.length > 0) {
+      throw new ApiError(409, 'Račun s tem e-poštnim naslovom že obstaja. Prijavi se.');
+    }
+    const blacklisted = await client.query(
+      'SELECT 1 FROM blacklisted_emails WHERE email = $1',
+      [normalized]
+    );
+    if (blacklisted.rows.length > 0) {
+      throw new ApiError(403, 'S tem e-poštnim naslovom ni več mogoče ustvariti novega računa.');
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPassword(password, salt);
+    const id = crypto.randomUUID();
+    await client.query(
+      `INSERT INTO users (id, email, password_hash, password_salt, tokens, tokens_updated_at, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, normalized, hash, salt, TOKEN_START, now, now]
+    );
+    await client.query('DELETE FROM verification_codes WHERE email = $1', [normalized]);
+    await client.query(
+      'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
+      [hashToken(token), id, now, now + SESSION_TTL_MS]
+    );
+    await client.query('COMMIT');
+    user = {
+      email: normalized,
+      tokens: TOKEN_START,
+      nextTopUpHours: hoursUntilNextTopUp(now),
+    };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
   return {
     token,
-    user: { email: normalized, tokens: TOKEN_START, nextTopUpHours: hoursUntilNextTopUp(now) },
+    user,
   };
 }
 
@@ -388,22 +441,39 @@ export async function login(email, password) {
 
 export async function changePassword(userId, currentPassword, newPassword) {
   validatePassword(newPassword);
-  const { rows } = await getPool().query(
-    'SELECT password_hash, password_salt FROM users WHERE id = $1',
-    [userId]
-  );
-  if (rows.length === 0) throw new ApiError(404, 'Račun ne obstaja.');
-  if (!verifyPassword(currentPassword || '', rows[0].password_salt, rows[0].password_hash)) {
-    throw new ApiError(401, 'Trenutno geslo ni pravilno.');
+  const client = await getPool().connect();
+  const token = makeToken();
+  const now = Date.now();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      'SELECT password_hash, password_salt FROM users WHERE id = $1 FOR UPDATE',
+      [userId]
+    );
+    if (rows.length === 0) throw new ApiError(404, 'Račun ne obstaja.');
+    if (!verifyPassword(currentPassword || '', rows[0].password_salt, rows[0].password_hash)) {
+      throw new ApiError(401, 'Trenutno geslo ni pravilno.');
+    }
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPassword(newPassword, salt);
+    await client.query('UPDATE users SET password_hash = $1, password_salt = $2 WHERE id = $3', [
+      hash,
+      salt,
+      userId,
+    ]);
+    await client.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+    await client.query(
+      'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
+      [hashToken(token), userId, now, now + SESSION_TTL_MS]
+    );
+    await client.query('COMMIT');
+    return { token };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
   }
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = hashPassword(newPassword, salt);
-  await getPool().query('UPDATE users SET password_hash = $1, password_salt = $2 WHERE id = $3', [
-    hash,
-    salt,
-    userId,
-  ]);
-  return true;
 }
 
 // Izbriše račun in e-poštni naslov doda na črno listo (novega računa ni mogoče ustvariti).
@@ -472,4 +542,74 @@ export async function spendTokens(userId, amount) {
   }
 }
 
+export async function spendTokensForTutorMessage(userId, chatId, message) {
+  const p = getPool();
+  const client = await p.connect();
+  try {
+    await client.query('BEGIN');
+    const chat = await client.query(
+      'SELECT 1 FROM chats WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      [chatId, userId]
+    );
+    if (chat.rows.length === 0) {
+      await client.query('COMMIT');
+      return null;
+    }
 
+    const { rows } = await client.query(
+      'SELECT tokens, tokens_updated_at FROM users WHERE id = $1 FOR UPDATE',
+      [userId]
+    );
+    if (rows.length === 0) throw new ApiError(404, 'Račun ne obstaja.');
+    const topped = dailyTopUp(rows[0].tokens, rows[0].tokens_updated_at);
+    if (topped.tokens < TUTOR_COST) {
+      throw new ApiError(
+        402,
+        `Nimaš dovolj kreditov (potrebuješ ${TUTOR_COST}, na voljo ${topped.tokens}).`
+      );
+    }
+
+    const remaining = topped.tokens - TUTOR_COST;
+    await client.query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3', [
+      remaining,
+      topped.updatedAt,
+      userId,
+    ]);
+    const { rows: posRows } = await client.query(
+      'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM messages WHERE chat_id = $1',
+      [chatId]
+    );
+    const id = message.id || crypto.randomUUID();
+    await client.query(
+      `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id,
+        chatId,
+        message.role,
+        message.text || '',
+        message.image || null,
+        message.reasoning || null,
+        posRows[0].next,
+        Date.now(),
+      ]
+    );
+    await client.query('UPDATE chats SET updated_at = $2 WHERE id = $1', [chatId, Date.now()]);
+    await client.query('COMMIT');
+    return {
+      remaining,
+      message: {
+        id,
+        role: message.role,
+        text: message.text || '',
+        image: message.image || null,
+        reasoning: message.reasoning || null,
+      },
+    };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}

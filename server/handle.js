@@ -34,8 +34,8 @@ import {
   deleteAccount,
   deleteSession,
   spendTokens,
+  spendTokensForTutorMessage,
   rateLimit,
-  TUTOR_COST,
   EXTRACT_COST,
 } from './users.js';
 import { sendVerificationEmail } from './mail.js';
@@ -229,15 +229,14 @@ async function handleChatMessage(req, res, user, chatId) {
     return sendError(res, 400, 'Sporočilo je prazno.');
   }
 
-  let remaining;
+  let charged;
   try {
-    remaining = await spendTokens(user.id, TUTOR_COST);
+    charged = await spendTokensForTutorMessage(user.id, chatId, { role: 'user', text, image });
   } catch (err) {
     return sendApiError(res, err);
   }
-
-  const userMsg = await addMessage(user.id, chatId, { role: 'user', text, image });
-  if (!userMsg) return sendError(res, 404, 'Pogovor ne obstaja.');
+  if (!charged) return sendError(res, 404, 'Pogovor ne obstaja.');
+  const { message: userMsg, remaining } = charged;
 
   const history = await listMessages(user.id, chatId);
   const aiMessages = buildAiInput(history);
@@ -321,11 +320,15 @@ export async function handleApi(req, res) {
         await rateLimit(`verify:ip:${clientIp(req)}`, RATE.verifyIp);
         await rateLimit(`verify:em:${normalized}`, RATE.verifyEmail);
         const result = await verifyCode(body.email, body.code);
-        return sendJson(res, 200, { ok: true, email: result.email });
+        return sendJson(res, 200, {
+          ok: true,
+          email: result.email,
+          registrationToken: result.registrationToken,
+        });
       }
       if (seg.length === 2 && seg[1] === 'complete' && method === 'POST') {
         const body = await readJson(req);
-        const result = await completeRegistration(body.email, body.password);
+        const result = await completeRegistration(body.registrationToken, body.password);
         setSessionCookie(req, res, result.token);
         return sendJson(res, 200, { user: result.user });
       }
@@ -364,7 +367,8 @@ export async function handleApi(req, res) {
     if (seg[0] === 'auth' && seg[1] === 'change-password' && method === 'POST') {
       if (!user) return sendError(res, 401, 'Prijavi se.');
       const body = await readJson(req);
-      await changePassword(user.id, body.currentPassword, body.newPassword);
+      const result = await changePassword(user.id, body.currentPassword, body.newPassword);
+      setSessionCookie(req, res, result.token);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -562,4 +566,3 @@ export async function handleApi(req, res) {
     return sendApiError(res, err);
   }
 }
-

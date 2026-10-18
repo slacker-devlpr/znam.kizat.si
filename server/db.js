@@ -139,6 +139,12 @@ export function initDb() {
       await p.query(
         'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS send_count INTEGER NOT NULL DEFAULT 1'
       );
+      await p.query(
+        'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS registration_token_hash TEXT'
+      );
+      await p.query(
+        'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS registration_token_expires_at BIGINT'
+      );
     })().catch((err) => {
       readyPromise = null;
       throw err;
@@ -651,4 +657,3 @@ export async function addMessage(userId, chatId, message) {
     client.release();
   }
 }
-
