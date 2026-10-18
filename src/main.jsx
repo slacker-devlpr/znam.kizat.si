@@ -9,6 +9,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/buttons.css';
 import './styles/landing.css';
+import './landing/landing.css';
 import './auth/auth.css';
 import './app/styles/layout.css';
 import './app/styles/nav.css';
