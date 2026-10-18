@@ -4,6 +4,9 @@ import { AppShell } from './app/AppShell.jsx';
 import { LoadingScreen } from './app/components/LoadingScreen.jsx';
 import { api } from './app/lib/api.js';
 
+const TITLE_LANDING = 'Znam: brezplačno učenje s flashcardi';
+const TITLE_APP = 'znam.kizat.si';
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
@@ -21,6 +24,11 @@ export default function App() {
       }
     })();
   }, []);
+
+  // Naslov zavihka: marketinški naslov na ciljni strani, ime aplikacije v notranjosti.
+  useEffect(() => {
+    document.title = user ? TITLE_APP : TITLE_LANDING;
+  }, [user]);
 
   const handleAuth = (result) => {
     setUser(result?.user || null);
