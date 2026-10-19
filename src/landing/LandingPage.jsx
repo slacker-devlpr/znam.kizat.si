@@ -308,7 +308,13 @@ export function LandingPage({ onAuth }) {
             <div className="closing__card">
               <span className="closing__orb closing__orb--a" aria-hidden="true" />
               <span className="closing__orb closing__orb--b" aria-hidden="true" />
-              <span className="closing__coin" aria-hidden="true" />
+              <span className="closing__pyramid" aria-hidden="true">
+                <span className="closing__pyramid-face closing__pyramid-face--front" />
+                <span className="closing__pyramid-face closing__pyramid-face--right" />
+                <span className="closing__pyramid-face closing__pyramid-face--back" />
+                <span className="closing__pyramid-face closing__pyramid-face--left" />
+                <span className="closing__pyramid-base" />
+              </span>
               <h2 className="closing__title">{content.footer.title}</h2>
               <p className="closing__text">{content.footer.text}</p>
               <div className="closing__cta-wrap">

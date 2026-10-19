@@ -746,17 +746,42 @@
   animation: float 7s ease-in-out 1.2s infinite;
 }
 
-.closing__coin {
+.closing__pyramid {
   position: absolute;
   top: 20px;
   left: 24px;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-input);
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  animation: cube-spin 12s linear infinite;
+}
+
+.closing__pyramid-face {
+  position: absolute;
+  left: 0;
+  bottom: 28px;
+  width: 56px;
+  height: 39.6px;
+  background-color: var(--surface);
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  opacity: 0.9;
+  transform-origin: 50% 100%;
+}
+
+.closing__pyramid-face--front { transform: translateZ(28px) rotateX(45deg); }
+.closing__pyramid-face--right { transform: rotateY(90deg) translateZ(28px) rotateX(45deg); }
+.closing__pyramid-face--back { transform: rotateY(180deg) translateZ(28px) rotateX(45deg); }
+.closing__pyramid-face--left { transform: rotateY(-90deg) translateZ(28px) rotateX(45deg); }
+
+.closing__pyramid-base {
+  position: absolute;
+  inset: 0;
   background-color: var(--surface);
   border: 1px solid var(--accent);
-  opacity: 0.8;
-  animation: cube-spin 12s linear infinite;
+  border-radius: var(--radius-input);
+  opacity: 0.9;
+  transform: rotateX(90deg);
 }
 
 @keyframes cta-float {
