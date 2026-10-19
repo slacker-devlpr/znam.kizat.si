@@ -4,7 +4,7 @@ const CLOSE_MS = 200;
 
 const SheetCloseContext = createContext(null);
 
-function useSheetClose() {
+export function useSheetClose() {
   return useContext(SheetCloseContext);
 }
 

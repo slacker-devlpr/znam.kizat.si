@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, RefreshCw, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, Check, Minus, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Dialog } from '../components/Dialog.jsx';
 import { shuffle } from '../lib/utils.js';
@@ -44,6 +44,51 @@ const PRAISES = [
   'Gremo naprej!',
 ];
 
+const CONFETTI_COLORS = ['var(--accent)', 'var(--success)', '#f6c343', 'var(--accent-hover)'];
+
+const CONFETTI = Array.from({ length: 18 }, (_, i) => {
+  const angle = (Math.PI * 2 * i) / 18 + (i % 3) * 0.28;
+  const dist = 64 + ((i * 17) % 48);
+  const round = i % 4 === 0;
+  const w = round ? 8 : 6 + (i % 3);
+  const h = round ? 8 : 11 + (i % 5);
+  return {
+    id: i,
+    tx: `${(Math.cos(angle) * dist).toFixed(1)}px`,
+    ty: `${(Math.sin(angle) * dist - 16).toFixed(1)}px`,
+    rot: `${(i * 53 + 40) % 360}deg`,
+    delay: `${(i % 4) * 40}ms`,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+    width: `${w}px`,
+    height: `${h}px`,
+    round,
+  };
+});
+
+function CountUp({ value }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    let raf;
+    const start = performance.now();
+    const duration = 650;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(eased * value));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return display;
+}
+
+function cardCountWord(n) {
+  if (n === 1) return 'kartica';
+  if (n === 2) return 'kartici';
+  return 'kartic';
+}
+
 export function PracticePage({ deck, onExit, onComplete }) {
   const [queue, setQueue] = useState(() => shuffle(deck.cards).map((c) => ({ card: c, showing: 1 })));
   const [scores, setScores] = useState(() => {
@@ -57,6 +102,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const [finished, setFinished] = useState(false);
   const [praise, setPraise] = useState('');
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
+  const [completedCount, setCompletedCount] = useState(0);
   const [confirmExit, setConfirmExit] = useState(false);
 
   const current = queue[0];
@@ -66,6 +112,24 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const flip = () => {
     if (leaving || finished || flipped) return;
     setFlipped(true);
+  };
+
+  const finish = (nextScores, count, shouldPersist = true) => {
+    let up = 0;
+    let down = 0;
+    let same = 0;
+    for (const c of deck.cards) {
+      const before = c.score ?? 0;
+      const after = nextScores[c.id] ?? before;
+      if (after > before) up += 1;
+      else if (after < before) down += 1;
+      else same += 1;
+    }
+    setStats({ up, down, same });
+    setPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
+    setCompletedCount(count);
+    setFinished(true);
+    if (shouldPersist) onComplete(nextScores);
   };
 
   const answer = (kind) => {
@@ -91,20 +155,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
     window.setTimeout(() => {
       setAnswered((n) => n + 1);
       if (willFinish) {
-        let up = 0;
-        let down = 0;
-        let same = 0;
-        for (const c of deck.cards) {
-          const before = c.score ?? 0;
-          const after = nextScores[c.id] ?? before;
-          if (after > before) up += 1;
-          else if (after < before) down += 1;
-          else same += 1;
-        }
-        setStats({ up, down, same });
-        setPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
-        setFinished(true);
-        onComplete(nextScores);
+        finish(nextScores, deck.cards.length);
       } else {
         setQueue(requeue ? [...rest, { card, showing: 2 }] : rest);
         setFlipped(false);
@@ -115,36 +166,67 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const confirmEarlyExit = () => {
     setConfirmExit(false);
-    if (answered > 0) onComplete(scores);
-    onExit();
+    finish(scores, answered, answered > 0);
   };
 
   if (finished) {
     return (
       <div className="practice">
         <div className="practice-done">
-          <span className="practice-done__icon" aria-hidden="true">
-            <Check size={40} strokeWidth={2} />
-          </span>
+          <div className="practice-done__burst" aria-hidden="true">
+            {CONFETTI.map((c) => (
+              <span
+                key={c.id}
+                className={`practice-confetti${c.round ? ' practice-confetti--round' : ''}`}
+                style={{
+                  '--tx': c.tx,
+                  '--ty': c.ty,
+                  '--rot': c.rot,
+                  '--delay': c.delay,
+                  '--color': c.color,
+                  width: c.width,
+                  height: c.height,
+                }}
+              />
+            ))}
+            <svg className="practice-done__ring" viewBox="0 0 96 96" focusable="false">
+              <circle className="practice-done__ring-bg" cx="48" cy="48" r="42" />
+              <circle className="practice-done__ring-arc" cx="48" cy="48" r="42" />
+              <path className="practice-done__ring-check" d="M31 49 L43 61 L65 35" />
+            </svg>
+          </div>
           <h1 className="practice-done__title">{praise}</h1>
-          <p className="practice-done__sub">Vadba je končana.</p>
+          <p className="practice-done__sub">
+            Vadba je končana · {completedCount} {cardCountWord(completedCount)}
+          </p>
           <div className="practice-done__stats">
             <div className="practice-stat practice-stat--up">
-              <span className="practice-stat__value">{stats.up}</span>
+              <span className="practice-stat__value">
+                <ArrowUp size={18} strokeWidth={2.2} aria-hidden="true" />
+                <CountUp value={stats.up} />
+              </span>
               <span className="practice-stat__label">Napredovalo</span>
             </div>
             <div className="practice-stat practice-stat--down">
-              <span className="practice-stat__value">{stats.down}</span>
+              <span className="practice-stat__value">
+                <ArrowDown size={18} strokeWidth={2.2} aria-hidden="true" />
+                <CountUp value={stats.down} />
+              </span>
               <span className="practice-stat__label">Nazadovalo</span>
             </div>
             <div className="practice-stat practice-stat--same">
-              <span className="practice-stat__value">{stats.same}</span>
+              <span className="practice-stat__value">
+                <Minus size={18} strokeWidth={2.2} aria-hidden="true" />
+                <CountUp value={stats.same} />
+              </span>
               <span className="practice-stat__label">Nespremenjeno</span>
             </div>
           </div>
-          <button type="button" className="btn btn--primary btn--full" onClick={onExit}>
-            Nadaljuj
-          </button>
+          <div className="practice-done__cta">
+            <button type="button" className="btn btn--primary btn--full" onClick={onExit}>
+              Nadaljuj
+            </button>
+          </div>
         </div>
       </div>
     );

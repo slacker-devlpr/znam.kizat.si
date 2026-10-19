@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Camera, Upload, Sparkles, Check, Pencil, ScanLine } from 'lucide-react';
-import { Sheet } from './Sheet.jsx';
+import { Sheet, useSheetClose } from './Sheet.jsx';
 import { CardForm } from './CardForm.jsx';
 import { makeId } from '../lib/utils.js';
 import { compressImage } from '../lib/tutor.js';
@@ -22,6 +22,11 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
 
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
+  const close = useSheetClose();
+  const closeSheet = () => {
+    if (close) close();
+    else onClose();
+  };
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -88,7 +93,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
           submitLabel="Dodaj flashcard"
           onSubmit={(card) => {
             onAddCard(card);
-            onClose();
+            closeSheet();
           }}
           onCancel={onClose}
         />
@@ -176,7 +181,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
               disabled={chosen.length === 0}
               onClick={() => {
                 onAddCards(chosen.map(({ front, back }) => ({ front, back })));
-                onClose();
+                closeSheet();
               }}
             >
               Dodaj {chosen.length}
