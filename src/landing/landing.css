@@ -746,32 +746,18 @@
   animation: float 7s ease-in-out 1.2s infinite;
 }
 
-.closing__cube {
+.closing__blob {
   position: absolute;
   top: 20px;
   left: 24px;
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  box-shadow: inset -9px -9px 0 rgba(0, 0, 0, 0.12);
   pointer-events: none;
-  transform-style: preserve-3d;
-  animation: cube-spin 16s linear infinite;
+  animation: float 7s ease-in-out infinite;
 }
-
-.closing__cube-face {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-input);
-  background-color: var(--surface);
-  border: 1px solid var(--accent);
-  opacity: 0.95;
-}
-
-.closing__cube-face--front { transform: translateZ(28px); }
-.closing__cube-face--back { transform: rotateY(180deg) translateZ(28px); }
-.closing__cube-face--right { transform: rotateY(90deg) translateZ(28px); }
-.closing__cube-face--left { transform: rotateY(-90deg) translateZ(28px); }
-.closing__cube-face--top { transform: rotateX(90deg) translateZ(28px); }
-.closing__cube-face--bottom { transform: rotateX(-90deg) translateZ(28px); }
 
 @keyframes cta-float {
   0%,
