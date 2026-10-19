@@ -16,10 +16,6 @@
     --landing-gutter: 32px;
     padding-bottom: 0;
   }
-
-  .landing-topbar__actions {
-    display: flex;
-  }
 }
 
 /* Zgornja vrstica */
@@ -48,6 +44,12 @@
   display: none;
   align-items: center;
   gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .landing-topbar__actions {
+    display: flex;
+  }
 }
 
 .landing-logo {
