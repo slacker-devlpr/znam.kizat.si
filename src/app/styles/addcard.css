@@ -313,3 +313,9 @@
   color: var(--error);
   text-align: center;
 }
+
+.addchoose__option:disabled,
+.addsource__option:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

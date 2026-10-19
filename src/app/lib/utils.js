@@ -9,6 +9,15 @@ export function cardCountLabel(count) {
   return `${count} ${word}`;
 }
 
+export function hoursLabel(n) {
+  if (typeof n !== 'number' || n <= 0) return 'čez manj kot 1 uro';
+  const d = n % 100;
+  if (d === 1) return 'čez 1 uro';
+  if (d === 2) return `čez ${n} uri`;
+  if (d === 3 || d === 4) return `čez ${n} ure`;
+  return `čez ${n} ur`;
+}
+
 // Naključno premeša seznam (Fisher–Yates) in vrne novo polje.
 export function shuffle(arr) {
   const a = [...arr];

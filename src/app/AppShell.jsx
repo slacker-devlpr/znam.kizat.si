@@ -83,7 +83,7 @@ export function AppShell({ user, onSignOut }) {
       />
     );
   } else if (page === 'tutor') {
-    content = <TutorPage onToast={showToast} onTokensChange={applyTokens} />;
+    content = <TutorPage onToast={showToast} onTokensChange={applyTokens} tokens={tokens} nextTopUpHours={nextTopUpHours} />;
   } else if (page === 'decks' && activeDeck) {
     content = (
       <div
@@ -107,6 +107,8 @@ export function AppShell({ user, onSignOut }) {
           onPractice={startPractice}
           onToast={showToast}
           onTokensChange={applyTokens}
+          tokens={tokens}
+          nextTopUpHours={nextTopUpHours}
         />
       </div>
     );

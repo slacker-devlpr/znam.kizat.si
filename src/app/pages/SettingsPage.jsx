@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, KeyRound, LogOut, Trash2 } from 'lucide-react';
-import { Sheet, SheetCloseButton } from '../components/Sheet.jsx';
+import { Sheet, SheetCloseButton, useSheetClose } from '../components/Sheet.jsx';
 import { Field } from '../components/Field.jsx';
 import { Dialog } from '../components/Dialog.jsx';
 import { api } from '../lib/api.js';
+import { hoursLabel } from '../lib/utils.js';
 import {
   TOKEN_CAP,
   TOKEN_START,
@@ -11,15 +12,6 @@ import {
   TUTOR_COST,
   EXTRACT_COST,
 } from '../content.js';
-
-function hoursLabel(n) {
-  if (typeof n !== 'number' || n <= 0) return 'čez manj kot 1 uro';
-  const d = n % 100;
-  if (d === 1) return 'čez 1 uro';
-  if (d === 2) return `čez ${n} uri`;
-  if (d === 3 || d === 4) return `čez ${n} ure`;
-  return `čez ${n} ur`;
-}
 
 const MODAL_CLOSE_MS = 200;
 
@@ -147,52 +139,93 @@ function PrivacyModal({ onClose }) {
   );
 }
 
-export function SettingsPage({ email, tokens, nextTopUpHours, theme, onToggleTheme, onToast, onSignOut }) {
-  const [pwOpen, setPwOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+function PasswordSheet({ onClose, onToast }) {
+  return (
+    <Sheet title="Spremeni geslo" onClose={onClose}>
+      <PasswordForm onClose={onClose} onToast={onToast} />
+    </Sheet>
+  );
+}
+
+function PasswordForm({ onClose, onToast }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [repeat, setRepeat] = useState('');
-  const [pwError, setPwError] = useState('');
-  const [pwSaving, setPwSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const close = useSheetClose();
 
-  const canSave = current.trim() !== '' && next.trim() !== '' && next === repeat && !pwSaving;
+  const canSave = current.trim() !== '' && next.trim() !== '' && next === repeat && !saving;
 
-  const closePw = () => {
-    setPwOpen(false);
-    setCurrent('');
-    setNext('');
-    setRepeat('');
-    setPwError('');
-  };
-
-  const submitPassword = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setPwError('');
+    setError('');
     if (next.length < 8) {
-      setPwError('Novo geslo mora imeti vsaj 8 znakov.');
+      setError('Novo geslo mora imeti vsaj 8 znakov.');
       return;
     }
     if (next !== repeat) {
-      setPwError('Gesli se ne ujemata.');
+      setError('Gesli se ne ujemata.');
       return;
     }
-    setPwSaving(true);
+    setSaving(true);
     try {
       await api('POST', '/auth/change-password', {
         currentPassword: current,
         newPassword: next,
       });
-      closePw();
       onToast('Geslo spremenjeno.');
+      if (close) close();
+      else onClose();
     } catch (err) {
-      setPwError(err.message || 'Gesla ni bilo mogoče spremeniti.');
+      setError(err.message || 'Gesla ni bilo mogoče spremeniti.');
     } finally {
-      setPwSaving(false);
+      setSaving(false);
     }
   };
+
+  return (
+    <form className="pwsheet" onSubmit={submit}>
+      <Field
+        id="pw-current"
+        label="Trenutno geslo"
+        type="password"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        autoFocus
+      />
+      <Field
+        id="pw-new"
+        label="Novo geslo"
+        type="password"
+        value={next}
+        onChange={(e) => setNext(e.target.value)}
+      />
+      <Field
+        id="pw-repeat"
+        label="Ponovi novo geslo"
+        type="password"
+        value={repeat}
+        onChange={(e) => setRepeat(e.target.value)}
+      />
+      {error && <p className="pwsheet__error">{error}</p>}
+      <div className="form-actions">
+        <SheetCloseButton className="btn btn--secondary" onClose={onClose}>
+          Prekliči
+        </SheetCloseButton>
+        <button type="submit" className="btn btn--primary" disabled={!canSave}>
+          {saving ? 'Shranjujem …' : 'Shrani'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function SettingsPage({ email, tokens, nextTopUpHours, theme, onToggleTheme, onToast, onSignOut }) {
+  const [pwOpen, setPwOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -299,43 +332,7 @@ export function SettingsPage({ email, tokens, nextTopUpHours, theme, onToggleThe
         </button>
       </section>
 
-      {pwOpen && (
-        <Sheet title="Spremeni geslo" onClose={closePw}>
-          <form className="pwsheet" onSubmit={submitPassword}>
-            <Field
-              id="pw-current"
-              label="Trenutno geslo"
-              type="password"
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-              autoFocus
-            />
-            <Field
-              id="pw-new"
-              label="Novo geslo"
-              type="password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-            />
-            <Field
-              id="pw-repeat"
-              label="Ponovi novo geslo"
-              type="password"
-              value={repeat}
-              onChange={(e) => setRepeat(e.target.value)}
-            />
-            {pwError && <p className="pwsheet__error">{pwError}</p>}
-            <div className="form-actions">
-              <SheetCloseButton className="btn btn--secondary" onClose={closePw}>
-                Prekliči
-              </SheetCloseButton>
-              <button type="submit" className="btn btn--primary" disabled={!canSave}>
-                {pwSaving ? 'Shranjujem …' : 'Shrani'}
-              </button>
-            </div>
-          </form>
-        </Sheet>
-      )}
+      {pwOpen && <PasswordSheet onClose={() => setPwOpen(false)} onToast={onToast} />}
 
       {privacyOpen && <PrivacyModal onClose={() => setPrivacyOpen(false)} />}
 

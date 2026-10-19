@@ -1,43 +1,31 @@
 import { Pencil, Trash2, Share2 } from 'lucide-react';
-import { Sheet } from './Sheet.jsx';
+import { Sheet, SheetAction } from './Sheet.jsx';
 
 export function DeckOptionsSheet({ deck, onRename, onDelete, onShare, onClose }) {
   return (
     <Sheet title={deck.name} onClose={onClose}>
       <div className="optionsmenu">
-        <button
-          type="button"
+        <SheetAction
           className="optionsmenu__item"
-          onClick={() => {
-            onClose();
-            onShare();
-          }}
+          onAction={onShare}
         >
           <Share2 size={24} strokeWidth={1.75} aria-hidden="true" />
           <span>Deli z sošolci</span>
-        </button>
-        <button
-          type="button"
+        </SheetAction>
+        <SheetAction
           className="optionsmenu__item"
-          onClick={() => {
-            onClose();
-            onRename();
-          }}
+          onAction={onRename}
         >
           <Pencil size={24} strokeWidth={1.75} aria-hidden="true" />
           <span>Preimenuj</span>
-        </button>
-        <button
-          type="button"
+        </SheetAction>
+        <SheetAction
           className="optionsmenu__item optionsmenu__item--danger"
-          onClick={() => {
-            onClose();
-            onDelete();
-          }}
+          onAction={onDelete}
         >
           <Trash2 size={24} strokeWidth={1.75} aria-hidden="true" />
           <span>Izbriši komplet</span>
-        </button>
+        </SheetAction>
       </div>
     </Sheet>
   );

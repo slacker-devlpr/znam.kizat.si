@@ -1,5 +1,5 @@
 import { Target, Layers, Check, X } from 'lucide-react';
-import { Sheet } from './Sheet.jsx';
+import { Sheet, useSheetClose, SHEET_CLOSE_MS } from './Sheet.jsx';
 import { cardCountLabel } from '../lib/utils.js';
 
 export function PracticeChooser({ deck, onSelect, onClose }) {
@@ -19,31 +19,48 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
 
   return (
     <Sheet title="Kako želiš vaditi?" onClose={onClose}>
-      <div className="practice-options">
-        {options.map((opt) => {
-          const Icon = opt.icon;
-          const n = count(opt.filter);
-          return (
-            <button
-              key={opt.filter}
-              type="button"
-              className="practice-option"
-              disabled={n === 0}
-              onClick={() => onSelect(opt.filter)}
-            >
-              <span className="practice-option__icon">
-                <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>{opt.label}</strong>
-                <small>
-                  {cardCountLabel(n)} · {opt.desc}
-                </small>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <PracticeOptions options={options} count={count} onSelect={onSelect} />
     </Sheet>
+  );
+}
+
+function PracticeOptions({ options, count, onSelect }) {
+  const close = useSheetClose();
+
+  const handleSelect = (filter) => {
+    if (close) {
+      close();
+      window.setTimeout(() => onSelect(filter), SHEET_CLOSE_MS);
+    } else {
+      onSelect(filter);
+    }
+  };
+
+  return (
+    <div className="practice-options">
+      {options.map((opt) => {
+        const Icon = opt.icon;
+        const n = count(opt.filter);
+        return (
+          <button
+            key={opt.filter}
+            type="button"
+            className="practice-option"
+            disabled={n === 0}
+            onClick={() => handleSelect(opt.filter)}
+          >
+            <span className="practice-option__icon">
+              <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span>
+              <strong>{opt.label}</strong>
+              <small>
+                {cardCountLabel(n)} · {opt.desc}
+              </small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

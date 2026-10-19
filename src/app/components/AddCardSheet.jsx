@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Camera, Upload, Sparkles, Check, Pencil, ScanLine } from 'lucide-react';
-import { Sheet, useSheetClose } from './Sheet.jsx';
+import { Sheet, SheetAction } from './Sheet.jsx';
 import { CardForm } from './CardForm.jsx';
-import { makeId } from '../lib/utils.js';
+import { makeId, hoursLabel } from '../lib/utils.js';
 import { compressImage } from '../lib/tutor.js';
 import { extractCardsFromImage } from '../lib/extract.js';
 
@@ -14,7 +14,7 @@ const titles = {
   review: 'Preveri flashcarde',
 };
 
-export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange }) {
+export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
   const [step, setStep] = useState('choose');
   const [cards, setCards] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -22,11 +22,8 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
 
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
-  const close = useSheetClose();
-  const closeSheet = () => {
-    if (close) close();
-    else onClose();
-  };
+
+  const outOfTokens = (tokens ?? 0) <= 0;
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -76,7 +73,12 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
               <small>Dodaj flashcard po enega.</small>
             </span>
           </button>
-          <button type="button" className="addchoose__option" onClick={() => setStep('source')}>
+          <button
+            type="button"
+            className="addchoose__option"
+            onClick={() => setStep('source')}
+            disabled={outOfTokens}
+          >
             <span className="addchoose__icon">
               <ScanLine size={24} strokeWidth={1.75} aria-hidden="true" />
             </span>
@@ -85,6 +87,12 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
               <small>Znam prebere zapiske in predlaga flashcarde.</small>
             </span>
           </button>
+          {outOfTokens && (
+            <p className="credit-note">
+              <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>Zmanjkalo ti je kreditov. +6 kreditov dobiš {hoursLabel(nextTopUpHours)}.</span>
+            </p>
+          )}
         </div>
       )}
 
@@ -93,7 +101,6 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
           submitLabel="Dodaj flashcard"
           onSubmit={(card) => {
             onAddCard(card);
-            closeSheet();
           }}
           onCancel={onClose}
         />
@@ -105,6 +112,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
             type="button"
             className="addsource__option"
             onClick={() => cameraRef.current?.click()}
+            disabled={outOfTokens}
           >
             <Camera size={28} strokeWidth={1.75} aria-hidden="true" />
             <span>Poslikaj zapiske</span>
@@ -113,10 +121,17 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
             type="button"
             className="addsource__option"
             onClick={() => fileRef.current?.click()}
+            disabled={outOfTokens}
           >
             <Upload size={28} strokeWidth={1.75} aria-hidden="true" />
             <span>Naloži sliko</span>
           </button>
+          {outOfTokens && (
+            <p className="credit-note">
+              <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>Zmanjkalo ti je kreditov. +6 kreditov dobiš {hoursLabel(nextTopUpHours)}.</span>
+            </p>
+          )}
           {error && <p className="addsource__error">{error}</p>}
         </div>
       )}
@@ -175,17 +190,15 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
             <button type="button" className="btn btn--secondary" onClick={() => setStep('source')}>
               Nazaj
             </button>
-            <button
-              type="button"
+            <SheetAction
               className="btn btn--primary"
               disabled={chosen.length === 0}
-              onClick={() => {
+              onAction={() => {
                 onAddCards(chosen.map(({ front, back }) => ({ front, back })));
-                closeSheet();
               }}
             >
               Dodaj {chosen.length}
-            </button>
+            </SheetAction>
           </div>
         </div>
       )}

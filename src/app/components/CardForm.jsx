@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import { Field } from './Field.jsx';
-import { SheetCloseButton } from './Sheet.jsx';
+import { SheetCloseButton, useSheetClose } from './Sheet.jsx';
 
 export function CardForm({ initialFront = '', initialBack = '', submitLabel, onSubmit, onCancel }) {
   const [front, setFront] = useState(initialFront);
   const [back, setBack] = useState(initialBack);
+  const close = useSheetClose();
   const canSave = front.trim() !== '' && back.trim() !== '';
 
+  const submit = (e) => {
+    e.preventDefault();
+    if (!canSave) return;
+    onSubmit({ front: front.trim(), back: back.trim() });
+    if (close) close();
+    else onCancel?.();
+  };
+
   return (
-    <form
-      className="cardform"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (canSave) onSubmit({ front: front.trim(), back: back.trim() });
-      }}
-    >
+    <form className="cardform" onSubmit={submit}>
       <Field
         id="card-front"
         label="Spredaj"

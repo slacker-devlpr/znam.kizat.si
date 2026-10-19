@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Play, ChevronLeft } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
-import { Sheet } from '../components/Sheet.jsx';
+import { Sheet, SheetAction } from '../components/Sheet.jsx';
 import { CardForm } from '../components/CardForm.jsx';
 import { AddCardSheet } from '../components/AddCardSheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
@@ -23,6 +23,8 @@ export function DeckDetailPage({
   onPractice,
   onToast,
   onTokensChange,
+  tokens,
+  nextTopUpHours,
 }) {
   const p = deckProgress(deck);
 
@@ -165,6 +167,8 @@ export function DeckDetailPage({
             onToast(`${cards.length} flashcardov dodanih.`);
           }}
           onTokensChange={onTokensChange}
+          tokens={tokens}
+          nextTopUpHours={nextTopUpHours}
         />
       )}
 
@@ -193,7 +197,6 @@ export function DeckDetailPage({
           submitLabel="Shrani"
           onSubmit={(name) => {
             onRenameDeck(deck.id, name);
-            setRenaming(false);
             onToast('Komplet preimenovan.');
           }}
           onClose={() => setRenaming(false)}
@@ -203,41 +206,29 @@ export function DeckDetailPage({
       {cardMenu && (
         <Sheet title={cardMenu.front} onClose={() => setCardMenu(null)}>
           <div className="optionsmenu">
-            <button
-              type="button"
+            <SheetAction
               className="optionsmenu__item"
-              onClick={() => {
-                setEditing(cardMenu);
-                setCardMenu(null);
-              }}
+              onAction={() => setEditing(cardMenu)}
             >
               <Pencil size={24} strokeWidth={1.75} aria-hidden="true" />
               <span>Uredi</span>
-            </button>
+            </SheetAction>
             {otherDecks.length > 0 && (
-              <button
-                type="button"
+              <SheetAction
                 className="optionsmenu__item"
-                onClick={() => {
-                  setMoving(cardMenu);
-                  setCardMenu(null);
-                }}
+                onAction={() => setMoving(cardMenu)}
               >
                 <ArrowRightLeft size={24} strokeWidth={1.75} aria-hidden="true" />
                 <span>Premakni v drug komplet</span>
-              </button>
+              </SheetAction>
             )}
-            <button
-              type="button"
+            <SheetAction
               className="optionsmenu__item optionsmenu__item--danger"
-              onClick={() => {
-                onDeleteCard(cardMenu.id);
-                setCardMenu(null);
-              }}
+              onAction={() => onDeleteCard(cardMenu.id)}
             >
               <Trash2 size={24} strokeWidth={1.75} aria-hidden="true" />
               <span>Izbriši flashcard</span>
-            </button>
+            </SheetAction>
           </div>
         </Sheet>
       )}
@@ -250,7 +241,6 @@ export function DeckDetailPage({
             submitLabel="Shrani"
             onSubmit={(patch) => {
               onEditCard(editing.id, patch);
-              setEditing(null);
               onToast('Flashcard shranjen.');
             }}
             onCancel={() => setEditing(null)}
@@ -262,19 +252,17 @@ export function DeckDetailPage({
         <Sheet title="Premakni flashcard" onClose={() => setMoving(null)}>
           <div className="optionsmenu">
             {otherDecks.map((d) => (
-              <button
+              <SheetAction
                 key={d.id}
-                type="button"
                 className="optionsmenu__item"
-                onClick={() => {
+                onAction={() => {
                   onMoveCard(moving.id, d.id);
-                  setMoving(null);
                   onToast(`Flashcard premaknjen v komplet ${d.name}.`);
                 }}
               >
                 <Layers size={24} strokeWidth={1.75} aria-hidden="true" />
                 <span>{d.name}</span>
-              </button>
+              </SheetAction>
             ))}
           </div>
         </Sheet>

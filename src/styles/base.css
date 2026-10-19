@@ -64,6 +64,21 @@ h3 {
   border-radius: var(--radius-input);
 }
 
+/* Obvestilo o pomanjkanju AI kreditov. */
+.credit-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  text-align: center;
+}
+
 /* Spoštuj nastavitev »zmanjšaj gibanje« — prehodi se skoraj izničijo. */
 @media (prefers-reduced-motion: reduce) {
   *,

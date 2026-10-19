@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
-const CLOSE_MS = 200;
+export const SHEET_CLOSE_MS = 200;
+
+// Število trenutno odprtih plošč — drsnik telesa zaklenemo, dokler ni zaprta še zadnja.
+let openSheetCount = 0;
 
 const SheetCloseContext = createContext(null);
 
@@ -22,7 +25,7 @@ export function Sheet({ title, onClose, children, footer, dismissable = true }) 
     if (closingRef.current) return;
     closingRef.current = true;
     setClosing(true);
-    timeoutRef.current = window.setTimeout(() => onCloseRef.current(), CLOSE_MS);
+    timeoutRef.current = window.setTimeout(() => onCloseRef.current(), SHEET_CLOSE_MS);
   };
 
   useEffect(() => {
@@ -30,10 +33,12 @@ export function Sheet({ title, onClose, children, footer, dismissable = true }) 
       if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
+    openSheetCount += 1;
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      openSheetCount -= 1;
+      if (openSheetCount <= 0) document.body.style.overflow = '';
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
     // requestClose uporablja samo referenco — varno ujeti prvo vrednost.
@@ -78,6 +83,24 @@ export function SheetCloseButton({ className, onClose, children }) {
           onClose?.();
         }
       }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// Gumb, ki najprej izvede akcijo in nato ploščo zapre z animacijo.
+export function SheetAction({ className, onAction, children, ...rest }) {
+  const close = useSheetClose();
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        onAction?.();
+        if (close) close();
+      }}
+      {...rest}
     >
       {children}
     </button>

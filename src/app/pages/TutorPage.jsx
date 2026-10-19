@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil } from 'lucide-react';
+import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil, Sparkles } from 'lucide-react';
 import { Markdown } from '../components/Markdown.jsx';
 import { Spinner } from '../components/Spinner.jsx';
-import { Sheet } from '../components/Sheet.jsx';
+import { Sheet, SheetAction } from '../components/Sheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import {
   listChats,
@@ -15,7 +15,7 @@ import {
   fixMathDelimiters,
   MAX_CHATS,
 } from '../lib/tutor.js';
-import { makeId } from '../lib/utils.js';
+import { makeId, hoursLabel } from '../lib/utils.js';
 
 function msgCountLabel(n) {
   const m = n % 100;
@@ -52,7 +52,7 @@ function Reasoning({ text, active }) {
   );
 }
 
-export function TutorPage({ onToast, onTokensChange }) {
+export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const [chats, setChats] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
   const [text, setText] = useState('');
@@ -69,7 +69,8 @@ export function TutorPage({ onToast, onTokensChange }) {
   const scrollRef = useRef(null);
 
   const trimmed = text.trim();
-  const canSend = (trimmed !== '' || image) && !sending;
+  const outOfTokens = (tokens ?? 0) <= 0;
+  const canSend = (trimmed !== '' || image) && !sending && !outOfTokens;
 
   // Naloži seznam pogovorov ob prvem prikazu (shranjeni so na strežniku).
   useEffect(() => {
@@ -388,6 +389,13 @@ export function TutorPage({ onToast, onTokensChange }) {
           </div>
         )}
 
+        {outOfTokens && (
+          <p className="credit-note">
+            <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Zmanjkalo ti je kreditov. +6 kreditov dobiš {hoursLabel(nextTopUpHours)}.</span>
+          </p>
+        )}
+
         <div className="tutor-composer__row">
           <button
             type="button"
@@ -426,28 +434,20 @@ export function TutorPage({ onToast, onTokensChange }) {
       {chatOptions && (
         <Sheet title={chatOptions.title} onClose={() => setChatOptions(null)}>
           <div className="optionsmenu">
-            <button
-              type="button"
+            <SheetAction
               className="optionsmenu__item"
-              onClick={() => {
-                setRenaming(chatOptions);
-                setChatOptions(null);
-              }}
+              onAction={() => setRenaming(chatOptions)}
             >
               <Pencil size={24} strokeWidth={1.75} aria-hidden="true" />
               <span>Preimenuj</span>
-            </button>
-            <button
-              type="button"
+            </SheetAction>
+            <SheetAction
               className="optionsmenu__item optionsmenu__item--danger"
-              onClick={() => {
-                deleteChat(chatOptions.id);
-                setChatOptions(null);
-              }}
+              onAction={() => deleteChat(chatOptions.id)}
             >
               <Trash2 size={24} strokeWidth={1.75} aria-hidden="true" />
               <span>Izbriši pogovor</span>
-            </button>
+            </SheetAction>
           </div>
         </Sheet>
       )}
@@ -460,7 +460,6 @@ export function TutorPage({ onToast, onTokensChange }) {
           submitLabel="Shrani"
           onSubmit={(name) => {
             renameChat(renaming.id, name);
-            setRenaming(null);
             onToast?.('Pogovor preimenovan.');
           }}
           onClose={() => setRenaming(null)}
