@@ -118,8 +118,26 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange })
 
       {step === 'scanning' && (
         <div className="scanning" role="status">
-          <Sparkles className="scanning__icon" size={32} strokeWidth={1.75} aria-hidden="true" />
-          <p>Prebiram zapiske …</p>
+          <div className="scanning__visual" aria-hidden="true">
+            <div className="scanning__page">
+              <span className="scanning__line" />
+              <span className="scanning__line" />
+              <span className="scanning__line" />
+              <span className="scanning__line" />
+              <span className="scanning__beam" />
+            </div>
+            <Sparkles className="scanning__spark scanning__spark--1" size={18} strokeWidth={1.75} />
+            <Sparkles className="scanning__spark scanning__spark--2" size={14} strokeWidth={1.75} />
+            <Sparkles className="scanning__spark scanning__spark--3" size={16} strokeWidth={1.75} />
+          </div>
+          <p>
+            Prebiram zapiske
+            <span className="scanning__dots" aria-hidden="true">
+              <span>.</span>
+              <span>.</span>
+              <span>.</span>
+            </span>
+          </p>
         </div>
       )}
 
