@@ -27,3 +27,9 @@
   flex: 1;
   min-width: 0;
 }
+
+@media (min-width: 640px) {
+  .authbar {
+    display: none;
+  }
+}

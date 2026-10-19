@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function Dialog({
   title,
@@ -6,15 +6,19 @@ export function Dialog({
   confirmLabel = 'Potrdi',
   cancelLabel = 'Prekliči',
   danger = false,
+  dismissable = true,
   onConfirm,
   onCancel,
   children,
   className = '',
   role = 'alertdialog',
 }) {
+  const dismissableRef = useRef(dismissable);
+  dismissableRef.current = dismissable;
+
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape' && dismissableRef.current) onCancel();
     };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -24,8 +28,12 @@ export function Dialog({
     };
   }, [onCancel]);
 
+  const handleOverlayClick = () => {
+    if (dismissableRef.current) onCancel();
+  };
+
   return (
-    <div className="dialog-overlay" onClick={onCancel}>
+    <div className="dialog-overlay" onClick={handleOverlayClick}>
       <div
         className={`dialog${className ? ` ${className}` : ''}`}
         role={role}

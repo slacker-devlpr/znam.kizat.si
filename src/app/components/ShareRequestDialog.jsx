@@ -21,6 +21,7 @@ export function ShareRequestDialog({ request, onRespond }) {
       description={`${request.fromEmail} ti želi deliti komplet »${request.deckName}«.`}
       confirmLabel={busy ? 'Sprejemam …' : 'Sprejmi'}
       cancelLabel="Zavrni"
+      dismissable={false}
       onConfirm={() => respond(true)}
       onCancel={() => respond(false)}
     />

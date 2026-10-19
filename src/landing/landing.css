@@ -14,6 +14,11 @@
 @media (min-width: 640px) {
   .landing {
     --landing-gutter: 32px;
+    padding-bottom: 0;
+  }
+
+  .landing-topbar__actions {
+    display: flex;
   }
 }
 
@@ -37,6 +42,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.landing-topbar__actions {
+  display: none;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .landing-logo {

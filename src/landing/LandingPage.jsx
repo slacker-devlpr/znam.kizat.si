@@ -202,6 +202,14 @@ export function LandingPage({ onAuth }) {
             </span>
             {content.logo}
           </span>
+          <div className="landing-topbar__actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setMode('login')}>
+              {content.auth.login}
+            </button>
+            <button type="button" className="btn btn--primary" onClick={openSignup}>
+              {content.auth.signup}
+            </button>
+          </div>
         </div>
       </header>
 
