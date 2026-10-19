@@ -746,7 +746,7 @@
   animation: float 7s ease-in-out 1.2s infinite;
 }
 
-.closing__pyramid {
+.closing__cube {
   position: absolute;
   top: 20px;
   left: 24px;
@@ -754,35 +754,24 @@
   height: 56px;
   pointer-events: none;
   transform-style: preserve-3d;
-  animation: cube-spin 12s linear infinite;
+  animation: cube-spin 16s linear infinite;
 }
 
-.closing__pyramid-face {
-  position: absolute;
-  left: 0;
-  bottom: 28px;
-  width: 56px;
-  height: 39.6px;
-  background-color: var(--surface);
-  clip-path: polygon(50% 0, 0 100%, 100% 100%);
-  opacity: 0.9;
-  transform-origin: 50% 100%;
-}
-
-.closing__pyramid-face--front { transform: translateZ(28px) rotateX(45deg); }
-.closing__pyramid-face--right { transform: rotateY(90deg) translateZ(28px) rotateX(45deg); }
-.closing__pyramid-face--back { transform: rotateY(180deg) translateZ(28px) rotateX(45deg); }
-.closing__pyramid-face--left { transform: rotateY(-90deg) translateZ(28px) rotateX(45deg); }
-
-.closing__pyramid-base {
+.closing__cube-face {
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-input);
   background-color: var(--surface);
   border: 1px solid var(--accent);
-  border-radius: var(--radius-input);
-  opacity: 0.9;
-  transform: rotateX(90deg);
+  opacity: 0.95;
 }
+
+.closing__cube-face--front { transform: translateZ(28px); }
+.closing__cube-face--back { transform: rotateY(180deg) translateZ(28px); }
+.closing__cube-face--right { transform: rotateY(90deg) translateZ(28px); }
+.closing__cube-face--left { transform: rotateY(-90deg) translateZ(28px); }
+.closing__cube-face--top { transform: rotateX(90deg) translateZ(28px); }
+.closing__cube-face--bottom { transform: rotateX(-90deg) translateZ(28px); }
 
 @keyframes cta-float {
   0%,
