@@ -21,6 +21,7 @@ import './app/styles/settings.css';
 import './app/styles/addcard.css';
 import './app/styles/practice.css';
 import './app/styles/tutor.css';
+import './app/styles/desktop.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(
