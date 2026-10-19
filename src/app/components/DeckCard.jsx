@@ -42,7 +42,7 @@ export function DeckCard({ deck, onClick, onOptions, onPractice }) {
           <span className="deckcard__fraction">{p.percent} %</span>
         </div>
         {onPractice && (
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => onPractice(deck)}>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => onPractice(deck)}>
             <Play size={18} strokeWidth={2} aria-hidden="true" />
             Vadi
           </button>

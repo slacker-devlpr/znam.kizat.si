@@ -15,7 +15,7 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
     <div className="page page-decks">
       <div className="page-head">
         <h1 className="page-title">Tvoji Kompleti</h1>
-        <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
+        <button type="button" className="btn btn--secondary" onClick={() => setCreating(true)}>
           <Plus size={20} strokeWidth={2} aria-hidden="true" />
           Nov komplet
         </button>
