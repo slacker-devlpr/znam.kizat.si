@@ -15,6 +15,11 @@
   .landing {
     --landing-gutter: 32px;
     padding-bottom: 0;
+    padding-top: calc(80px + env(safe-area-inset-top));
+  }
+
+  .landing-topbar__inner {
+    height: 80px;
   }
 }
 
