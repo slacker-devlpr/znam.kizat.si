@@ -30,6 +30,7 @@ export function DeckDetailPage({
 
   const [adding, setAdding] = useState(false);
   const [deckOptions, setDeckOptions] = useState(false);
+  const [deletingDeck, setDeletingDeck] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [cardMenu, setCardMenu] = useState(null);
@@ -176,9 +177,15 @@ export function DeckDetailPage({
         <DeckOptionsSheet
           deck={deck}
           onRename={() => setRenaming(true)}
-          onDelete={() => onDeleteDeck(deck.id)}
+          onDelete={() => setDeletingDeck(true)}
           onShare={() => setSharing(true)}
-          onClose={() => setDeckOptions(false)}
+          onClose={() => {
+            if (deletingDeck) {
+              onDeleteDeck(deck.id);
+            } else {
+              setDeckOptions(false);
+            }
+          }}
         />
       )}
 

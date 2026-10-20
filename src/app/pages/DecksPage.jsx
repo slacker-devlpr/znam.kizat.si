@@ -70,10 +70,7 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
         <DeckOptionsSheet
           deck={options}
           onRename={() => setRenaming(options)}
-          onDelete={() => {
-            onDeleteDeck(options.id);
-            setOptions(null);
-          }}
+          onDelete={() => onDeleteDeck(options.id)}
           onShare={() => setSharing(options)}
           onClose={() => setOptions(null)}
         />
