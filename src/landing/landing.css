@@ -721,6 +721,7 @@
 
 .closing__orb {
   position: absolute;
+  z-index: -1;
   border-radius: 50%;
   pointer-events: none;
 }

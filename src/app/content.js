@@ -1,5 +1,4 @@
-// Besedilo in vzorčni podatki aplikacije (vse na enem mestu).
-// Vzorčni kompleti za prvo polnjenje baze živijo v server/seed.js.
+// Besedilo aplikacije (vse na enem mestu).
 
 export const nav = [
   { id: 'decks', label: 'Flashcards', icon: 'layers' },
