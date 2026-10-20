@@ -58,12 +58,10 @@ export function Sheet({ title, onClose, children, footer, dismissable = true }) 
       >
         <div className="sheet__handle" aria-hidden="true" />
         {title && <h2 className="sheet__title">{title}</h2>}
-        <div className="sheet__body">
-          <SheetCloseContext.Provider value={requestClose}>
-            {children}
-          </SheetCloseContext.Provider>
-        </div>
-        {footer && <div className="sheet__footer">{footer}</div>}
+        <SheetCloseContext.Provider value={requestClose}>
+          <div className="sheet__body">{children}</div>
+          {footer && <div className="sheet__footer">{footer}</div>}
+        </SheetCloseContext.Provider>
       </div>
     </div>
   );

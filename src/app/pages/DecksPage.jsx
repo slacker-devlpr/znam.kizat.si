@@ -47,7 +47,6 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
           submitLabel="Ustvari"
           onSubmit={(name) => {
             onCreateDeck(name);
-            setCreating(false);
             onToast('Komplet ustvarjen.');
           }}
           onClose={() => setCreating(false)}
@@ -61,7 +60,6 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
           submitLabel="Shrani"
           onSubmit={(name) => {
             onRenameDeck(renaming.id, name);
-            setRenaming(null);
             onToast('Komplet preimenovan.');
           }}
           onClose={() => setRenaming(null)}

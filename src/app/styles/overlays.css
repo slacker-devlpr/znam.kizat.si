@@ -15,7 +15,9 @@
   width: 100%;
   max-width: var(--max-width);
   max-height: 85dvh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background-color: var(--surface);
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   padding: var(--space-2) var(--gutter) calc(var(--space-4) + env(safe-area-inset-bottom));
@@ -33,6 +35,7 @@
 }
 
 .sheet__title {
+  flex-shrink: 0;
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
   margin-bottom: var(--space-4);
@@ -42,13 +45,23 @@
 }
 
 .sheet__body {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .sheet__footer {
+  flex-shrink: 0;
   margin-top: var(--space-4);
   display: flex;
   gap: var(--space-3);
+}
+
+.sheet__footer .form-actions {
+  width: 100%;
+  margin-top: 0;
 }
 
 .sheet-overlay--closing {

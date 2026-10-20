@@ -61,7 +61,29 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
   const chosen = cards.filter((c) => selected.includes(c.id));
 
   return (
-    <Sheet title={titles[step]} onClose={onClose} dismissable={step !== 'scanning'}>
+    <Sheet
+      title={titles[step]}
+      onClose={onClose}
+      dismissable={step !== 'scanning'}
+      footer={
+        step === 'review' ? (
+          <div className="form-actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setStep('source')}>
+              Nazaj
+            </button>
+            <SheetAction
+              className="btn btn--primary"
+              disabled={chosen.length === 0}
+              onAction={() => {
+                onAddCards(chosen.map(({ front, back }) => ({ front, back })));
+              }}
+            >
+              Dodaj {chosen.length}
+            </SheetAction>
+          </div>
+        ) : null
+      }
+    >
       {step === 'choose' && (
         <div className="addchoose">
           <button type="button" className="addchoose__option" onClick={() => setStep('manual')}>
@@ -186,20 +208,6 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
               );
             })}
           </ul>
-          <div className="form-actions">
-            <button type="button" className="btn btn--secondary" onClick={() => setStep('source')}>
-              Nazaj
-            </button>
-            <SheetAction
-              className="btn btn--primary"
-              disabled={chosen.length === 0}
-              onAction={() => {
-                onAddCards(chosen.map(({ front, back }) => ({ front, back })));
-              }}
-            >
-              Dodaj {chosen.length}
-            </SheetAction>
-          </div>
         </div>
       )}
 
