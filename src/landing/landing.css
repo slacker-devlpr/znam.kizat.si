@@ -749,6 +749,7 @@
 
 .closing__blob {
   position: absolute;
+  z-index: -1;
   top: 20px;
   left: 24px;
   width: 64px;
