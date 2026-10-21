@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, Upload, Sparkles, Check, Pencil, ScanLine } from 'lucide-react';
-import { Sheet, SheetAction } from './Sheet.jsx';
+import { Sheet, SheetAction, SHEET_CLOSE_MS } from './Sheet.jsx';
 import { CardForm } from './CardForm.jsx';
 import { makeId, hoursLabel } from '../lib/utils.js';
 import { compressImage } from '../lib/tutor.js';
@@ -16,14 +16,32 @@ const titles = {
 
 export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
   const [step, setStep] = useState('choose');
+  const stepRef = useRef(step);
+  stepRef.current = step;
   const [cards, setCards] = useState([]);
   const [selected, setSelected] = useState([]);
   const [error, setError] = useState('');
+  const [leaving, setLeaving] = useState(false);
+  const timerRef = useRef(null);
 
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
 
   const outOfTokens = (tokens ?? 0) <= 0;
+
+  const goTo = (next) => {
+    if (next === stepRef.current) return;
+    setLeaving(true);
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setStep(next);
+      setLeaving(false);
+    }, SHEET_CLOSE_MS);
+  };
+
+  useEffect(() => () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+  }, []);
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -31,27 +49,27 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setError('Izberi slikovno datoteko.');
-      setStep('source');
+      goTo('source');
       return;
     }
     setError('');
-    setStep('scanning');
+    goTo('scanning');
     try {
       const dataUrl = await compressImage(file);
       const { cards: extracted, tokens } = await extractCardsFromImage(dataUrl);
       if (typeof tokens === 'number') onTokensChange?.(tokens);
       if (extracted.length === 0) {
         setError('Na sliki ni bilo prepoznane snovi za flashcarde. Poskusi z drugo sliko.');
-        setStep('source');
+        goTo('source');
         return;
       }
       const withIds = extracted.map((c) => ({ id: makeId('c'), ...c }));
       setCards(withIds);
       setSelected(withIds.map((c) => c.id));
-      setStep('review');
+      goTo('review');
     } catch (err) {
       setError(err.message || 'Branja zapiskov ni uspelo. Poskusi znova.');
-      setStep('source');
+      goTo('source');
     }
   };
 
@@ -62,13 +80,15 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
 
   return (
     <Sheet
+      key={step}
       title={titles[step]}
       onClose={onClose}
       dismissable={step !== 'scanning'}
+      leaving={leaving}
       footer={
         step === 'review' ? (
           <div className="form-actions">
-            <button type="button" className="btn btn--secondary" onClick={() => setStep('source')}>
+            <button type="button" className="btn btn--secondary" onClick={() => goTo('source')}>
               Nazaj
             </button>
             <SheetAction
@@ -86,7 +106,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
     >
       {step === 'choose' && (
         <div className="addchoose">
-          <button type="button" className="addchoose__option" onClick={() => setStep('manual')}>
+          <button type="button" className="addchoose__option" onClick={() => goTo('manual')}>
             <span className="addchoose__icon">
               <Pencil size={24} strokeWidth={1.75} aria-hidden="true" />
             </span>
@@ -98,7 +118,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
           <button
             type="button"
             className="addchoose__option"
-            onClick={() => setStep('source')}
+            onClick={() => goTo('source')}
             disabled={outOfTokens}
           >
             <span className="addchoose__icon">

@@ -11,7 +11,7 @@ export function useSheetClose() {
   return useContext(SheetCloseContext);
 }
 
-export function Sheet({ title, onClose, children, footer, dismissable = true }) {
+export function Sheet({ title, onClose, children, footer, dismissable = true, leaving }) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
@@ -44,13 +44,15 @@ export function Sheet({ title, onClose, children, footer, dismissable = true }) 
     // requestClose uporablja samo referenco — varno ujeti prvo vrednost.
   }, []);
 
+  const isClosing = closing || leaving;
+
   return (
     <div
-      className={`sheet-overlay${closing ? ' sheet-overlay--closing' : ''}`}
+      className={`sheet-overlay${isClosing ? ' sheet-overlay--closing' : ''}`}
       onClick={requestClose}
     >
       <div
-        className={`sheet${closing ? ' sheet--closing' : ''}`}
+        className={`sheet${isClosing ? ' sheet--closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
