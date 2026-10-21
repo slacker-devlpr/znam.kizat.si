@@ -1,37 +1,38 @@
-# Application review
+# Application audit
 
-Review date: 2026-10-20
+Review date: 2026-10-21
 
-## Scope
+## Scope and limitations
 
-Reviewed the React source, authentication and application flows, API handlers,
-database access, AI integrations, and Vite/Vercel configuration. The review was
-static; production environment variables, Vercel project settings, and the
-production database were not available.
+Static review of the React application, authentication flows, API handlers,
+database access, AI integrations, and Vite/Vercel configuration. Production
+environment variables, hosting settings, and the production database were not
+available. This review does not establish that runtime or deployment behavior
+is secure.
 
-The production build completed successfully. The earlier `npm audit
---omit=dev` check reported no production dependency vulnerabilities. No test or
-lint script is defined in `package.json`.
+`npm run build` completed successfully. Vite reported that the minified
+JavaScript bundle is 745.07 kB, above its 500 kB warning threshold (223.92 kB
+gzip). `package.json` defines no test or lint script, so no automated
+application tests or lint checks were run.
 
-## Findings
+## Security finding
+
+| # | Severity | File | Lines | Vulnerability | Confidence |
+|---|----------|------|-------|---------------|------------|
+| 1 | ⚪ LOW | `server/users.js` | 209-211 | Registration reveals whether a school email already has an account: existing addresses receive a distinct 409 response, while new addresses proceed to verification-email delivery. This enables account enumeration and targeted phishing. | 10/10 |
+
+No high- or critical-severity vulnerabilities were confirmed in the static
+review. The registration response should be made neutral and consistent for
+both existing and new accounts.
+
+## Other actionable findings
 
 | # | Severity | File | Lines | Finding | Confidence |
 |---|----------|------|-------|---------|------------|
-| 1 | ⚪ LOW | `server/users.js` | 190-212 | Account enumeration through registration: a registered school email returns a distinct `409` response, while an unregistered one proceeds to code delivery. The endpoint is rate-limited, but still reveals whether a guessed address has an account. | 9/10 |
-| 2 | 🟡 MEDIUM | `server/handle.js` | 255-258, 283-302, 451-460 | Failed Tutor or image-extraction generations still consume credits. Tutor charges and stores the user message before calling the model; extraction deducts credits before its provider call. Provider errors are returned without refunding the charge. | 9/10 |
-| 3 | 🟡 MEDIUM | `src/App.jsx`; `src/landing/LandingPage.jsx` | 50-52; 149-159 | A password-reset link is only parsed by `LandingPage`, but an existing session causes `App` to render `AppShell` instead. Opening a reset link while signed in therefore does not show the reset form. | 9/10 |
-| 4 | ⚪ LOW | `src/app/pages/TutorPage.jsx` | 77-86 | Failure to load chat history is silently discarded. Loading then ends with an empty `chats` list, making a network/API failure look like a user with no saved conversations. | 9/10 |
-| 5 | ⚪ LOW | `src/app/content.js` | 1-2 | A source comment says sample decks live in `server/seed.js`, but that file is absent from the repository. The comment is stale and may mislead maintenance work. | 10/10 |
+| 1 | 🟡 MEDIUM | `server/handle.js` | 255-304, 446-460 | Tutor and image-extraction requests spend credits before the AI provider completes. Provider failures return an error without refunding those credits; Tutor also stores the user message before generation. Defer the charge until success or refund it on failure. | 9/10 |
+| 2 | 🟡 MEDIUM | `src/App.jsx`; `src/landing/LandingPage.jsx` | 50-54; 151-159 | Reset-token links are parsed only by `LandingPage`, but an existing session makes `App` render `AppShell` instead. A signed-in user opening a reset link therefore never reaches the reset form. Handle the reset route before choosing the authenticated view. | 9/10 |
+| 3 | ⚪ LOW | `src/app/pages/TutorPage.jsx` | 75-88 | A failed chat-history request is swallowed and the page presents the same empty history state as a successful request with no chats. Show a retryable load error instead. | 9/10 |
+| 4 | ⚪ LOW | `src` application bundle | — | The production JavaScript bundle exceeds Vite's 500 kB minified-chunk warning threshold. Consider lazy-loading major views or splitting heavy dependencies, then verify the initial-load impact. | 10/10 |
 
-No high- or critical-severity vulnerability was confirmed. No other clearly
-unreferenced application module was identified in the reviewed source.
-
-## Recommended follow-up
-
-- Make registration responses indistinguishable for existing and new email
-  addresses, while preserving useful feedback through a neutral message.
-- Refund or defer credit deduction when AI generation fails.
-- Handle reset tokens at the app entry point, regardless of the current
-  authentication state.
-- Show an explicit retryable error when Tutor history cannot be loaded.
-- Update the stale sample-data comment.
+No clearly unreferenced application modules were identified during the static
+review. This is not a substitute for an unused-export/lint check.
