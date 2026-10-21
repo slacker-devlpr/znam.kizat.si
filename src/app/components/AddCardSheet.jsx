@@ -21,7 +21,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
   const [cards, setCards] = useState([]);
   const [selected, setSelected] = useState([]);
   const [error, setError] = useState('');
-  const [leaving, setLeaving] = useState(false);
+  const [outgoing, setOutgoing] = useState(null);
   const timerRef = useRef(null);
 
   const fileRef = useRef(null);
@@ -31,12 +31,12 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
 
   const goTo = (next) => {
     if (next === stepRef.current) return;
-    setLeaving(true);
+    const current = stepRef.current;
+    stepRef.current = next;
+    setOutgoing(current);
+    setStep(next);
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      setStep(next);
-      setLeaving(false);
-    }, SHEET_CLOSE_MS);
+    timerRef.current = window.setTimeout(() => setOutgoing(null), SHEET_CLOSE_MS);
   };
 
   useEffect(() => () => {
@@ -78,33 +78,9 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
 
   const chosen = cards.filter((c) => selected.includes(c.id));
 
-  return (
-    <Sheet
-      key={step}
-      title={titles[step]}
-      onClose={onClose}
-      dismissable={step !== 'scanning'}
-      leaving={leaving}
-      footer={
-        step === 'review' ? (
-          <div className="form-actions">
-            <button type="button" className="btn btn--secondary" onClick={() => goTo('source')}>
-              Nazaj
-            </button>
-            <SheetAction
-              className="btn btn--primary"
-              disabled={chosen.length === 0}
-              onAction={() => {
-                onAddCards(chosen.map(({ front, back }) => ({ front, back })));
-              }}
-            >
-              Dodaj {chosen.length}
-            </SheetAction>
-          </div>
-        ) : null
-      }
-    >
-      {step === 'choose' && (
+  const renderBody = (s) => {
+    if (s === 'choose') {
+      return (
         <div className="addchoose">
           <button type="button" className="addchoose__option" onClick={() => goTo('manual')}>
             <span className="addchoose__icon">
@@ -136,9 +112,10 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
             </p>
           )}
         </div>
-      )}
-
-      {step === 'manual' && (
+      );
+    }
+    if (s === 'manual') {
+      return (
         <CardForm
           submitLabel="Dodaj flashcard"
           onSubmit={(card) => {
@@ -146,9 +123,10 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
           }}
           onCancel={onClose}
         />
-      )}
-
-      {step === 'source' && (
+      );
+    }
+    if (s === 'source') {
+      return (
         <div className="addsource">
           <button
             type="button"
@@ -176,9 +154,10 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
           )}
           {error && <p className="addsource__error">{error}</p>}
         </div>
-      )}
-
-      {step === 'scanning' && (
+      );
+    }
+    if (s === 'scanning') {
+      return (
         <div className="scanning" role="status">
           <div className="scanning__visual" aria-hidden="true">
             <div className="scanning__page">
@@ -201,9 +180,10 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
             </span>
           </p>
         </div>
-      )}
-
-      {step === 'review' && (
+      );
+    }
+    if (s === 'review') {
+      return (
         <div className="review">
           <p className="review__hint">Izberi flashcarde, ki jih želiš dodati.</p>
           <ul className="review__list">
@@ -229,18 +209,63 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
             })}
           </ul>
         </div>
-      )}
+      );
+    }
+    return null;
+  };
 
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={onFile}
-      />
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-    </Sheet>
+  const renderFooter = (s) => {
+    if (s !== 'review') return null;
+    return (
+      <div className="form-actions">
+        <button type="button" className="btn btn--secondary" onClick={() => goTo('source')}>
+          Nazaj
+        </button>
+        <SheetAction
+          className="btn btn--primary"
+          disabled={chosen.length === 0}
+          onAction={() => {
+            onAddCards(chosen.map(({ front, back }) => ({ front, back })));
+          }}
+        >
+          Dodaj {chosen.length}
+        </SheetAction>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {outgoing && (
+        <Sheet
+          key={`out-${outgoing}`}
+          title={titles[outgoing]}
+          onClose={() => {}}
+          dismissable={false}
+          leaving
+        >
+          {renderBody(outgoing)}
+        </Sheet>
+      )}
+      <Sheet
+        key={`step-${step}`}
+        title={titles[step]}
+        onClose={onClose}
+        dismissable={step !== 'scanning'}
+        footer={renderFooter(step)}
+      >
+        {renderBody(step)}
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={onFile}
+        />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+      </Sheet>
+    </>
   );
 }
 
