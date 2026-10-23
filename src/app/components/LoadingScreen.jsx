@@ -75,6 +75,13 @@ function LandingSkeleton() {
           </div>
         </section>
       </main>
+
+      <div className="authbar" aria-hidden="true">
+        <div className="authbar__inner">
+          <span className="skeleton landing-skeleton__authbar-btn" />
+          <span className="skeleton landing-skeleton__authbar-btn" />
+        </div>
+      </div>
     </div>
   );
 }

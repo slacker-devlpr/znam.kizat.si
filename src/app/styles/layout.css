@@ -139,6 +139,7 @@
 .app-loading__button {
   width: 150px;
   height: 52px;
+  border-radius: var(--radius-card);
 }
 
 .app-loading__name {
@@ -168,6 +169,7 @@
   width: 88px;
   height: 48px;
   flex-shrink: 0;
+  border-radius: var(--radius-card);
 }
 
 /* Edini vrtljivi krog za nalaganje (Spinner.jsx). */
