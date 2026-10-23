@@ -1,33 +1,45 @@
 // Skeletni zasloni med nalaganjem (namesto vrtljivega kroga).
 // 'app' — glavna aplikacija (seznam kompletov), 'landing' — ciljna stran.
+// Postavitev uporablja iste razrede kot pravi zasloni, da se dimenzije ujemajo.
+import { readSkeletonCount } from '../lib/utils.js';
 
 function AppSkeleton() {
+  const count = readSkeletonCount('znam_deck_count', 4);
   return (
     <div className="app app-loading" role="status" aria-label="Nalagam">
-      <div className="app-loading__topbar">
-        <div className="app-loading__topbar-inner">
+      <header className="apptopbar">
+        <div className="apptopbar__inner">
           <span className="skeleton app-loading__brand" />
           <span className="skeleton app-loading__tokens" />
         </div>
-      </div>
-      <div className="app-loading__main">
-        <div className="app-loading__head">
-          <span className="skeleton app-loading__heading" />
-          <span className="skeleton app-loading__button" />
+      </header>
+      <main className="app__main">
+        <div className="page">
+          <div className="page-head">
+            <span className="skeleton app-loading__heading" />
+            <span className="skeleton app-loading__button" />
+          </div>
+          <ul className="decklist">
+            {Array.from({ length: count }).map((_, i) => (
+              <li key={i}>
+                <div className="deckcard">
+                  <div className="deckcard__hit">
+                    <span className="skeleton app-loading__name" />
+                    <span className="skeleton app-loading__meta" />
+                  </div>
+                  <div className="deckcard__footer">
+                    <div className="deckcard__progress">
+                      <span className="skeleton app-loading__bar" />
+                      <span className="skeleton app-loading__fraction" />
+                    </div>
+                    <span className="skeleton app-loading__play" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="app-loading__list">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="app-loading__card">
-              <span className="skeleton app-loading__name" />
-              <span className="skeleton app-loading__meta" />
-              <div className="app-loading__footer">
-                <span className="skeleton app-loading__progress" />
-                <span className="skeleton app-loading__play" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -49,9 +61,14 @@ function LandingSkeleton() {
           <div className="hero__inner">
             <div className="hero__copy">
               <span className="skeleton landing-skeleton__badge" />
-              <span className="skeleton landing-skeleton__title" />
-              <span className="skeleton landing-skeleton__title landing-skeleton__title--short" />
-              <span className="skeleton landing-skeleton__subtitle" />
+              <div className="landing-skeleton__title">
+                <span className="skeleton landing-skeleton__title-line" />
+                <span className="skeleton landing-skeleton__title-line landing-skeleton__title-line--short" />
+              </div>
+              <div className="landing-skeleton__subtitle">
+                <span className="skeleton landing-skeleton__line" />
+                <span className="skeleton landing-skeleton__line landing-skeleton__line--short" />
+              </div>
               <span className="skeleton landing-skeleton__cta" />
             </div>
             <span className="skeleton landing-skeleton__demo" />

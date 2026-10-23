@@ -1,6 +1,6 @@
 // Stanje in logika aplikacije, ločeno od prikaza (AppShell).
 import { useEffect, useState } from 'react';
-import { makeId } from './lib/utils.js';
+import { makeId, writeSkeletonCount } from './lib/utils.js';
 import { api } from './lib/api.js';
 
 const filterPracticeCards = (cards, filter) => {
@@ -46,8 +46,10 @@ export function useAppState({ user, onSignOut } = {}) {
 
   const fetchDecks = async () => {
     const data = await api('GET', '/decks');
-    setDecks(Array.isArray(data.decks) ? data.decks : []);
+    const next = Array.isArray(data.decks) ? data.decks : [];
+    setDecks(next);
     setDbError(null);
+    writeSkeletonCount('znam_deck_count', next.length);
   };
 
   const reloadDecks = async () => {

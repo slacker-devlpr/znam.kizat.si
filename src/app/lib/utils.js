@@ -1,5 +1,30 @@
 // Skupne pomožne funkcije aplikacije.
 
+// Število elementov, ki naj jih skelet prikaže, si zapomnimo med obiski.
+const MAX_SKELETON_ITEMS = 30;
+
+export function readSkeletonCount(key, fallback = 4) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw != null) {
+      const n = parseInt(raw, 10);
+      if (Number.isInteger(n) && n > 0) return Math.min(n, MAX_SKELETON_ITEMS);
+    }
+  } catch {
+    /* ignore */
+  }
+  return fallback;
+}
+
+export function writeSkeletonCount(key, count) {
+  if (!Number.isInteger(count) || count < 0) return;
+  try {
+    localStorage.setItem(key, String(count));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function makeId(prefix = 'id') {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }

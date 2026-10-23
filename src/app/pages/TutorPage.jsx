@@ -15,7 +15,7 @@ import {
   fixMathDelimiters,
   MAX_CHATS,
 } from '../lib/tutor.js';
-import { makeId, hoursLabel } from '../lib/utils.js';
+import { makeId, hoursLabel, readSkeletonCount, writeSkeletonCount } from '../lib/utils.js';
 
 function msgCountLabel(n) {
   const m = n % 100;
@@ -63,6 +63,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const [renaming, setRenaming] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [openingChatId, setOpeningChatId] = useState(null);
+  const [skeletonChatCount] = useState(() => readSkeletonCount('znam_chat_count', 4));
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
@@ -78,7 +79,9 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     (async () => {
       try {
         const list = await listChats();
-        if (!cancelled) setChats(list.slice(0, MAX_CHATS));
+        const next = list.slice(0, MAX_CHATS);
+        if (!cancelled) setChats(next);
+        writeSkeletonCount('znam_chat_count', next.length);
       } catch {
         /* prazno — napaka se pokaže ob interakciji */
       } finally {
@@ -326,7 +329,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
 
             {historyLoading ? (
               <ul className="chatlist" role="status" aria-label="Nalagam pogovore">
-                {Array.from({ length: 5 }).map((_, i) => (
+                {Array.from({ length: skeletonChatCount }).map((_, i) => (
                   <li key={i} className="chatitem chatitem--skeleton">
                     <div className="chatitem__hit">
                       <span className="skeleton skeleton--title" />
