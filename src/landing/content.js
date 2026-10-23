@@ -14,7 +14,7 @@ export const content = {
     titleAccent: 'Nauči se vse.',
     subtitle:
       'Znam spremeni tvoje zapiske v flashcarde, ti pomaga vaditi in ti razloži snov, ko se zatakne. Vse v eni aplikaciji.',
-    ctaPrimary: 'Začni brezplačno',
+    ctaPrimary: 'Začni se učiti brezplačno',
   },
 
   demo: {
