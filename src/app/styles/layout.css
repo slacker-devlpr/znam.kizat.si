@@ -172,6 +172,26 @@
   border-radius: var(--radius-card);
 }
 
+.app-loading__nav-item {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+}
+
+.app-loading__nav-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.app-loading__nav-label {
+  width: 48px;
+  height: 12px;
+}
+
 /* Edini vrtljivi krog za nalaganje (Spinner.jsx). */
 .spinner {
   display: inline-flex;

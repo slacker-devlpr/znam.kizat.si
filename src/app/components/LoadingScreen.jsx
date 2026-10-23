@@ -40,6 +40,14 @@ function AppSkeleton() {
           </ul>
         </div>
       </main>
+      <nav className="tabbar" aria-hidden="true">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <span key={i} className="app-loading__nav-item">
+            <span className="skeleton app-loading__nav-icon" />
+            <span className="skeleton app-loading__nav-label" />
+          </span>
+        ))}
+      </nav>
     </div>
   );
 }
@@ -61,13 +69,11 @@ function LandingSkeleton() {
           <div className="hero__inner">
             <div className="hero__copy">
               <span className="skeleton landing-skeleton__badge" />
-              <div className="landing-skeleton__title">
+              <div className="landing-skeleton__text">
                 <span className="skeleton landing-skeleton__title-line" />
                 <span className="skeleton landing-skeleton__title-line landing-skeleton__title-line--short" />
-              </div>
-              <div className="landing-skeleton__subtitle">
-                <span className="skeleton landing-skeleton__line" />
-                <span className="skeleton landing-skeleton__line landing-skeleton__line--short" />
+                <span className="skeleton landing-skeleton__subtitle-line landing-skeleton__subtitle-line--first" />
+                <span className="skeleton landing-skeleton__subtitle-line landing-skeleton__subtitle-line--short" />
               </div>
               <span className="skeleton landing-skeleton__cta" />
             </div>

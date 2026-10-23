@@ -961,13 +961,13 @@
 }
 
 .landing-skeleton__btn {
-  width: 94px;
+  width: 88px;
   height: 52px;
   border-radius: var(--radius-card);
 }
 
 .landing-skeleton__btn--accent {
-  width: 138px;
+  width: 128px;
 }
 
 .landing-skeleton__badge {
@@ -976,7 +976,7 @@
   height: 40px;
 }
 
-.landing-skeleton__title {
+.landing-skeleton__text {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -993,20 +993,18 @@
   max-width: 220px;
 }
 
-.landing-skeleton__subtitle {
-  display: flex;
-  flex-direction: column;
+.landing-skeleton__subtitle-line {
   width: 100%;
   max-width: 34em;
-}
-
-.landing-skeleton__line {
-  width: 100%;
   height: 18px;
 }
 
-.landing-skeleton__line--short {
+.landing-skeleton__subtitle-line--short {
   width: 80%;
+}
+
+.landing-skeleton__subtitle-line--first {
+  margin-top: var(--space-4);
 }
 
 .landing-skeleton__cta {
