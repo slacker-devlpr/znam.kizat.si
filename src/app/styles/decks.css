@@ -111,6 +111,32 @@
   min-width: 0;
 }
 
+.flashcard__status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+}
+
+.flashcard__status--well {
+  background-color: var(--success-soft);
+  color: var(--success);
+}
+
+.flashcard__status--ok {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.flashcard__status--poor {
+  background-color: var(--error-soft);
+  color: var(--error);
+}
+
 .flashcard__front {
   font-size: var(--fs-body);
   font-weight: 500;

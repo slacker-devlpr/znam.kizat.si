@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Play, ChevronLeft } from 'lucide-react';
+import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Play, ChevronLeft, Check, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Sheet, SheetAction } from '../components/Sheet.jsx';
 import { CardForm } from '../components/CardForm.jsx';
@@ -8,6 +8,18 @@ import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 import { deckProgress } from '../content.js';
+
+const CARD_STATUS = {
+  well: { label: 'Obvladam', icon: Check, cls: 'well' },
+  ok: { label: 'Delno znam', icon: RefreshCw, cls: 'ok' },
+  poor: { label: 'Ne znam', icon: X, cls: 'poor' },
+};
+
+function cardStatus(score) {
+  if (score === 3) return CARD_STATUS.well;
+  if (score === 1 || score === 2) return CARD_STATUS.ok;
+  return CARD_STATUS.poor;
+}
 
 export function DeckDetailPage({
   deck,
@@ -136,22 +148,34 @@ export function DeckDetailPage({
           </div>
         ) : (
           <ul className="cardlist__items">
-            {visibleCards.map((card) => (
-              <li key={card.id} className="flashcard">
-                <div className="flashcard__text">
-                  <p className="flashcard__front">{card.front}</p>
-                  <p className="flashcard__back">{card.back}</p>
-                </div>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--small flashcard__options"
-                  onClick={() => setCardMenu(card)}
-                  aria-label="Možnosti flashcarda"
-                >
-                  <MoreVertical size={20} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+            {visibleCards.map((card) => {
+              const status = cardStatus(card.score);
+              const StatusIcon = status.icon;
+              return (
+                <li key={card.id} className="flashcard">
+                  <span
+                    className={`flashcard__status flashcard__status--${status.cls}`}
+                    role="img"
+                    aria-label={status.label}
+                    title={status.label}
+                  >
+                    <StatusIcon size={16} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <div className="flashcard__text">
+                    <p className="flashcard__front">{card.front}</p>
+                    <p className="flashcard__back">{card.back}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--small flashcard__options"
+                    onClick={() => setCardMenu(card)}
+                    aria-label="Možnosti flashcarda"
+                  >
+                    <MoreVertical size={20} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

@@ -43,6 +43,14 @@
   resize: vertical;
 }
 
+/* iOS Safari s spletno pisavo (Inter) prikaže pike gesla prevelike.
+   Tam uporabimo sistemsko pisavo, da so pike normalne velikosti. */
+@supports (-webkit-touch-callout: none) {
+  .field__input[type='password'] {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+}
+
 .form-actions {
   display: flex;
   gap: var(--space-3);
