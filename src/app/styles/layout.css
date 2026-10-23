@@ -111,6 +111,113 @@
   max-width: 320px;
 }
 
+/* Skeletni zaslon aplikacije (nalaganje kompletov). */
+.app-loading {
+  min-height: 100dvh;
+}
+
+.app-loading__topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top);
+}
+
+.app-loading__topbar-inner {
+  max-width: var(--max-width);
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: calc(var(--topbar-height) - 1px);
+  padding: 0 var(--gutter);
+}
+
+.app-loading__brand {
+  width: 132px;
+  height: 20px;
+}
+
+.app-loading__tokens {
+  width: 64px;
+  height: 24px;
+}
+
+.app-loading__main {
+  max-width: var(--max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: calc(var(--topbar-height) + env(safe-area-inset-top) + var(--space-6)) var(--gutter)
+    calc(var(--space-8) + env(safe-area-inset-bottom));
+}
+
+.app-loading__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.app-loading__heading {
+  width: 180px;
+  height: 28px;
+}
+
+.app-loading__button {
+  width: 120px;
+  height: 40px;
+}
+
+.app-loading__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.app-loading__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.app-loading__name {
+  width: 58%;
+  height: 18px;
+}
+
+.app-loading__meta {
+  width: 40%;
+  height: 12px;
+}
+
+.app-loading__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.app-loading__progress {
+  flex: 1;
+  height: 6px;
+}
+
+.app-loading__play {
+  width: 76px;
+  height: 36px;
+}
+
 /* Edini vrtljivi krog za nalaganje (Spinner.jsx). */
 .spinner {
   display: inline-flex;

@@ -64,4 +64,15 @@
   .practice {
     max-width: 640px;
   }
+
+  /* Skeletni zaslon naj na namizju sledi isti širini kot aplikacija. */
+  .app-loading__topbar-inner,
+  .app-loading__main {
+    max-width: 960px;
+  }
+
+  .app-loading__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

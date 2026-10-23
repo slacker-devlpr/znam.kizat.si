@@ -81,13 +81,6 @@
   border-color: var(--border);
 }
 
-.skeleton {
-  display: block;
-  background-color: var(--border);
-  border-radius: var(--radius-full);
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
-}
-
 .skeleton--title {
   width: 62%;
   height: 18px;
@@ -96,17 +89,7 @@
 .skeleton--meta {
   width: 34%;
   height: 12px;
-  margin-top: var(--space-2);
-}
-
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
+  margin-top: var(--space-4);
 }
 
 /* Zgodovina pogovorov */

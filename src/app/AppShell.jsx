@@ -53,7 +53,7 @@ export function AppShell({ user, onSignOut }) {
   } = useAppState({ user, onSignOut });
 
   if (loading) {
-    return <LoadingScreen />;
+    return <LoadingScreen variant="app" />;
   }
 
   if (dbError) {

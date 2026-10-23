@@ -953,6 +953,65 @@
   .features__grid .feature:nth-child(4) { grid-area: f4; }
 }
 
+/* Skeletni prikaz ciljne strani med nalaganjem. */
+.landing-skeleton__logo {
+  width: 96px;
+  height: 20px;
+}
+
+.landing-skeleton__btn {
+  width: 88px;
+  height: 40px;
+}
+
+.landing-skeleton__btn--accent {
+  width: 108px;
+}
+
+.landing-skeleton__badge {
+  width: 160px;
+  height: 32px;
+}
+
+.landing-skeleton__title {
+  width: 100%;
+  max-width: 460px;
+  height: 36px;
+}
+
+.landing-skeleton__title--short {
+  width: 62%;
+  max-width: 320px;
+}
+
+.landing-skeleton__subtitle {
+  width: 88%;
+  max-width: 440px;
+  height: 16px;
+  margin-top: var(--space-1);
+}
+
+.landing-skeleton__cta {
+  width: 100%;
+  max-width: 240px;
+  height: 52px;
+  margin-top: var(--space-2);
+}
+
+.landing-skeleton__demo {
+  width: min(100%, 380px);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  border-radius: var(--radius-panel);
+}
+
+@media (min-width: 800px) {
+  .landing-skeleton__demo {
+    flex: 0 0 360px;
+    width: 360px;
+  }
+}
+
 
 
 

@@ -4,21 +4,49 @@ import { AppShell } from './app/AppShell.jsx';
 import { LoadingScreen } from './app/components/LoadingScreen.jsx';
 import { api } from './app/lib/api.js';
 
-const TITLE_LANDING = 'Znam: brezplačno učenje s flashcardi';
+const TITLE_LANDING = 'Znam – Brezplačen AI tutor in pametno učenje';
 const TITLE_APP = 'znam.kizat.si';
+
+// HttpOnly piškotka JavaScript ne vidi, zato si zadnje znano stanje prijave
+// zapomnimo sami in ga uporabimo za izbiro pravega skeleta med nalaganjem.
+const AUTH_HINT_KEY = 'znam_has_session';
+
+function readAuthHint() {
+  try {
+    return localStorage.getItem(AUTH_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAuthHint(hasSession) {
+  try {
+    if (hasSession) {
+      localStorage.setItem(AUTH_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(AUTH_HINT_KEY);
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
+  const [bootingVariant] = useState(() => (readAuthHint() ? 'app' : 'landing'));
 
   // Ob zagonu preveri, ali seja (HttpOnly piškotek) še velja.
   useEffect(() => {
     (async () => {
       try {
         const data = await api('GET', '/me');
-        setUser(data.user || null);
+        const nextUser = data.user || null;
+        setUser(nextUser);
+        writeAuthHint(Boolean(nextUser));
       } catch {
         setUser(null);
+        writeAuthHint(false);
       } finally {
         setBooting(false);
       }
@@ -31,7 +59,9 @@ export default function App() {
   }, [user]);
 
   const handleAuth = (result) => {
-    setUser(result?.user || null);
+    const nextUser = result?.user || null;
+    setUser(nextUser);
+    writeAuthHint(Boolean(nextUser));
   };
 
   const handleSignOut = async () => {
@@ -41,10 +71,11 @@ export default function App() {
       /* seja je lahko že potekla — nadaljuj z odjavo */
     }
     setUser(null);
+    writeAuthHint(false);
   };
 
   if (booting) {
-    return <LoadingScreen />;
+    return <LoadingScreen variant={bootingVariant} />;
   }
 
   if (user) {
