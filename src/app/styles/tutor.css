@@ -87,8 +87,10 @@
 }
 
 .skeleton--meta {
+  display: inline-block;
   width: 34%;
-  height: var(--lh-body);
+  height: var(--fs-note);
+  vertical-align: middle;
 }
 
 /* Zgodovina pogovorov */
