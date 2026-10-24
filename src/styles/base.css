@@ -87,6 +87,21 @@ h3 {
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
+.skeleton--text {
+  color: transparent;
+  background-color: var(--border);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-icon {
+  flex-shrink: 0;
+  color: var(--border);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
 @keyframes skeleton-pulse {
   0%,
   100% {

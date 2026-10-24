@@ -121,75 +121,43 @@
   pointer-events: none;
 }
 
-.app-loading__brand {
-  width: 130px;
-  height: 18px;
-}
-
 .app-loading__tokens {
-  width: 88px;
-  height: 34px;
-}
-
-.app-loading__heading {
-  width: 180px;
-  height: 22px;
+  min-width: 88px;
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: transparent;
 }
 
 .app-loading__button {
-  width: 150px;
-  height: 52px;
-  border-radius: var(--radius-card);
+  background-color: var(--border);
+  color: transparent;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 .app-loading__name {
   width: 62%;
-  height: 18px;
-  margin-bottom: 10px;
+  height: var(--lh-h3);
 }
 
 .app-loading__meta {
   width: 40%;
-  height: 14px;
-  margin-bottom: 22px;
+  height: var(--lh-body);
 }
 
 .app-loading__bar {
   flex: 1;
-  height: 6px;
-}
-
-.app-loading__fraction {
-  width: 28px;
-  height: 12px;
-  flex-shrink: 0;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 .app-loading__play {
-  width: 88px;
-  height: 48px;
   flex-shrink: 0;
-  border-radius: var(--radius-card);
+  background-color: var(--border);
+  color: transparent;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-.app-loading__nav-item {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 56px;
-}
-
-.app-loading__nav-icon {
-  width: 24px;
-  height: 24px;
-}
-
-.app-loading__nav-label {
-  width: 48px;
-  height: 12px;
+.app-loading .tabbar__indicator {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 /* Edini vrtljivi krog za nalaganje (Spinner.jsx). */

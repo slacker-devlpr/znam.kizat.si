@@ -330,10 +330,19 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
             {historyLoading ? (
               <ul className="chatlist" role="status" aria-label="Nalagam pogovore">
                 {Array.from({ length: skeletonChatCount }).map((_, i) => (
-                  <li key={i} className="chatitem chatitem--skeleton">
-                    <div className="chatitem__hit">
-                      <span className="skeleton skeleton--title" />
-                      <span className="skeleton skeleton--meta" />
+                  <li key={i}>
+                    <div className="chatitem chatitem--skeleton">
+                      <div className="chatitem__hit">
+                        <h3 className="chatitem__title">
+                          <span className="skeleton skeleton--title" />
+                        </h3>
+                        <p className="chatitem__meta">
+                          <span className="skeleton skeleton--meta" />
+                        </p>
+                      </div>
+                      <span className="icon-btn icon-btn--small chatitem__options" aria-hidden="true">
+                        <MoreVertical className="skeleton-icon" size={20} strokeWidth={1.75} />
+                      </span>
                     </div>
                   </li>
                 ))}
@@ -471,6 +480,4 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     </div>
   );
 }
-
-
 

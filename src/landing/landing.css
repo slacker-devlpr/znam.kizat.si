@@ -953,91 +953,37 @@
   .features__grid .feature:nth-child(4) { grid-area: f4; }
 }
 
-/* Skeletni prikaz ciljne strani med nalaganjem. Postavitev uporablja enake
-   razrede kot prava stran, da se dimenzije natančno ujemajo. */
-.landing-skeleton__logo {
-  width: 160px;
-  height: 24px;
-}
-
+/* Skeletni prikaz ciljne strani med nalaganjem. */
 .landing-skeleton__btn {
-  width: 88px;
-  height: 52px;
-  border-radius: var(--radius-card);
+  background-color: var(--border);
+  color: transparent;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-.landing-skeleton__btn--accent {
-  width: 128px;
+.landing-skeleton .hero__badge {
+  background-color: var(--border);
+  color: transparent;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-.landing-skeleton__badge {
-  width: 260px;
-  max-width: 100%;
-  height: 40px;
+.landing-skeleton .hero__badge .skeleton--text {
+  background-color: var(--surface);
 }
 
-.landing-skeleton__text {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-.landing-skeleton__title-line {
-  width: 100%;
-  max-width: 340px;
-  height: clamp(37.8px, 5.775vw, 58.8px);
-}
-
-.landing-skeleton__title-line--short {
-  width: 62%;
-  max-width: 220px;
-}
-
-.landing-skeleton__subtitle-line {
-  width: 100%;
-  max-width: 34em;
-  height: 18px;
-}
-
-.landing-skeleton__subtitle-line--short {
-  width: 80%;
-}
-
-.landing-skeleton__subtitle-line--first {
-  margin-top: var(--space-4);
-}
-
-.landing-skeleton__cta {
-  width: 100%;
-  height: 52px;
-  margin-top: var(--space-2);
-  border-radius: var(--radius-card);
+.landing-skeleton .btn {
+  background-color: var(--border);
+  color: transparent;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 .landing-skeleton__demo {
-  width: min(100%, 380px);
-  aspect-ratio: 4 / 5;
-  margin: 0 auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: var(--radius-panel);
 }
 
-.landing-skeleton__authbar-btn {
-  flex: 1;
-  height: 52px;
-  border-radius: var(--radius-card);
+.landing-skeleton .authbar .btn {
+  color: transparent;
 }
-
-@media (min-width: 800px) {
-  .landing-skeleton__cta {
-    width: 250px;
-  }
-
-  .landing-skeleton__demo {
-    flex: 0 0 360px;
-    width: 360px;
-  }
-}
-
-
-
-

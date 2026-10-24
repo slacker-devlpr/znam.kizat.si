@@ -83,13 +83,12 @@
 
 .skeleton--title {
   width: 62%;
-  height: 18px;
+  height: var(--lh-small);
 }
 
 .skeleton--meta {
   width: 34%;
-  height: 12px;
-  margin-top: var(--space-4);
+  height: var(--lh-body);
 }
 
 /* Zgodovina pogovorov */
@@ -556,5 +555,3 @@
   background-color: var(--accent-pressed);
   transform: scale(0.96);
 }
-
-

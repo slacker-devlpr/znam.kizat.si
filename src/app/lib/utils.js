@@ -8,7 +8,7 @@ export function readSkeletonCount(key, fallback = 4) {
     const raw = localStorage.getItem(key);
     if (raw != null) {
       const n = parseInt(raw, 10);
-      if (Number.isInteger(n) && n > 0) return Math.min(n, MAX_SKELETON_ITEMS);
+      if (Number.isInteger(n) && n >= 0) return Math.min(n, MAX_SKELETON_ITEMS);
     }
   } catch {
     /* ignore */
