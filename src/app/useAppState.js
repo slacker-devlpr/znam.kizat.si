@@ -1,13 +1,19 @@
 // Stanje in logika aplikacije, ločeno od prikaza (AppShell).
 import { useEffect, useState } from 'react';
-import { makeId, writeSkeletonCount } from './lib/utils.js';
+import { makeId, shuffle, writeSkeletonCount } from './lib/utils.js';
 import { api } from './lib/api.js';
 
-const filterPracticeCards = (cards, filter) => {
-  if (filter === 'weak') return cards.filter((c) => c.score < 3);
-  if (filter === 'known') return cards.filter((c) => c.score >= 1);
-  if (filter === 'unknown') return cards.filter((c) => c.score === 0);
-  return cards;
+const LEVEL_MATCHERS = {
+  poor: (score) => score === 0,
+  ok: (score) => score === 1 || score === 2,
+  well: (score) => score === 3,
+};
+
+const filterPracticeCards = (cards, levels) => {
+  if (!Array.isArray(levels) || levels.length === 0) return [];
+  return cards.filter((c) =>
+    levels.some((level) => LEVEL_MATCHERS[level]?.(c.score ?? 0))
+  );
 };
 
 export function useAppState({ user, onSignOut } = {}) {
@@ -162,14 +168,20 @@ export function useAppState({ user, onSignOut } = {}) {
     setChooserDeckId(deck.id);
   };
 
-  const beginPractice = (deckId, filter) => {
+  const beginPractice = (deckId, config) => {
     const deck = decks.find((d) => d.id === deckId);
     if (!deck) return;
-    const cards = filterPracticeCards(deck.cards, filter);
-    if (cards.length === 0) {
+    const levels =
+      Array.isArray(config?.levels) && config.levels.length
+        ? config.levels
+        : ['poor', 'ok', 'well'];
+    const matched = filterPracticeCards(deck.cards, levels);
+    if (matched.length === 0) {
       showToast('Za to izbiro ni flashcardov.');
       return;
     }
+    const count = Math.max(1, Math.min(config?.count ?? matched.length, matched.length));
+    const cards = shuffle(matched).slice(0, count);
     setPracticeDeckId(deckId);
     setPracticeCards(cards);
     setChooserDeckId(null);

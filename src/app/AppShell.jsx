@@ -155,7 +155,7 @@ export function AppShell({ user, onSignOut }) {
       {chooserDeck && (
         <PracticeChooser
           deck={chooserDeck}
-          onSelect={(filter) => beginPractice(chooserDeck.id, filter)}
+          onSelect={(config) => beginPractice(chooserDeck.id, config)}
           onClose={closeChooser}
         />
       )}
