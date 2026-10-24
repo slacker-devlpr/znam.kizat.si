@@ -599,7 +599,6 @@
 
 .practice-range::-webkit-slider-runnable-track {
   height: 6px;
-  margin-top: 21px; /* (48 - 6) / 2: poravna 6 px progo na sredino 48 px visokega drsnika. */
   border-radius: var(--radius-full);
   background: transparent;
 }
@@ -609,7 +608,7 @@
   appearance: none;
   width: 24px;
   height: 24px;
-  margin-top: -9px; /* (24 - 6) / 2: piko poravna na sredino proge. */
+  margin-top: -9px;
   border: none;
   border-radius: var(--radius-full);
   background-color: var(--accent);
