@@ -88,7 +88,7 @@ function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCou
     n: deck.cards.filter((c) => level.match(c.score ?? 0)).length,
   }));
 
-  const pct = matchedCount > 0 ? (count / matchedCount) * 100 : 0;
+  const progress = matchedCount > 1 ? ((count - 1) / (matchedCount - 1)) * 100 : 0;
 
   return (
     <div className="practice-chooser">
@@ -138,18 +138,23 @@ function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCou
           <span className="practice-chooser__count">{cardCountLabel(count)}</span>
         </div>
 
-        <input
-          id="practice-count"
-          type="range"
-          className="practice-range"
-          min={matchedCount > 0 ? 1 : 0}
-          max={matchedCount}
-          step={1}
-          value={count}
-          disabled={matchedCount === 0}
-          onChange={(e) => onCountChange(Number(e.target.value))}
-          style={{ '--pct': `${pct}%` }}
-        />
+        <div
+          className={`practice-range-wrap${matchedCount === 0 ? ' practice-range-wrap--disabled' : ''}`}
+          style={{ '--progress': `${progress}%` }}
+        >
+          <div className="practice-range-track" aria-hidden="true" />
+          <input
+            id="practice-count"
+            type="range"
+            className="practice-range"
+            min={matchedCount > 0 ? 1 : 0}
+            max={matchedCount}
+            step={1}
+            value={count}
+            disabled={matchedCount === 0}
+            onChange={(e) => onCountChange(Number(e.target.value))}
+          />
+        </div>
 
         <div className="practice-chooser__range-labels" aria-hidden="true">
           <span>1</span>

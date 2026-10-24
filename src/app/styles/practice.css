@@ -553,7 +553,39 @@
   white-space: nowrap;
 }
 
+.practice-range-wrap {
+  position: relative;
+  height: 48px;
+}
+
+.practice-range-wrap--disabled {
+  opacity: 0.4;
+}
+
+.practice-range-track {
+  position: absolute;
+  top: 21px;
+  right: 12px;
+  left: 12px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--border);
+  pointer-events: none;
+}
+
+.practice-range-track::before {
+  content: '';
+  display: block;
+  width: var(--progress, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--accent);
+}
+
 .practice-range {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 48px;
   margin: 0;
@@ -568,11 +600,7 @@
   height: 6px;
   margin-top: 21px; /* (48 - 6) / 2: poravna 6 px progo na sredino 48 px visokega drsnika. */
   border-radius: var(--radius-full);
-  background: linear-gradient(
-    to right,
-    var(--accent) var(--pct, 0%),
-    var(--border) var(--pct, 0%)
-  );
+  background: transparent;
 }
 
 .practice-range::-webkit-slider-thumb {
@@ -590,13 +618,13 @@
 .practice-range::-moz-range-track {
   height: 6px;
   border-radius: var(--radius-full);
-  background-color: var(--border);
+  background-color: transparent;
 }
 
 .practice-range::-moz-range-progress {
   height: 6px;
   border-radius: var(--radius-full);
-  background-color: var(--accent);
+  background-color: transparent;
 }
 
 .practice-range::-moz-range-thumb {
@@ -614,7 +642,6 @@
 }
 
 .practice-range:disabled {
-  opacity: 0.4;
   cursor: not-allowed;
 }
 
