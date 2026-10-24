@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil, Sparkles } from 'lucide-react';
 import { Markdown } from '../components/Markdown.jsx';
 import { Spinner } from '../components/Spinner.jsx';
@@ -103,6 +103,13 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
 
   // Drži pogled ob spodnjem robu med pisanjem odgovora.
   const lastMessage = activeChat?.messages[activeChat.messages.length - 1];
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && activeChat) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [activeChat?.id]);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !activeChat) return;
@@ -480,4 +487,3 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     </div>
   );
 }
-
