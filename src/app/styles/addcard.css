@@ -476,13 +476,21 @@
   white-space: pre;
 }
 
+/* Na ozkih zaslonih se izbira vrste kartice sorazmerno pomanjša,
+   namesto da bi se možnosti zložile ena pod drugo. */
 @media (max-width: 380px) {
-  .card-type-picker__options {
-    grid-template-columns: 1fr;
+  .card-type-option {
+    min-height: 48px;
+    gap: var(--space-1);
+    padding: var(--space-2);
   }
 
-  .card-type-option {
-    min-height: auto;
-    padding: var(--space-2);
+  .card-type-option svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .card-type-option strong {
+    font-size: var(--fs-note);
   }
 }
