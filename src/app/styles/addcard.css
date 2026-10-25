@@ -364,7 +364,11 @@
   text-align: left;
   cursor: pointer;
   transition: border-color 120ms ease-out, background-color 120ms ease-out,
-    color 120ms ease-out;
+    color 120ms ease-out, transform 120ms ease-out;
+}
+
+.card-type-option:active {
+  transform: scale(0.98);
 }
 
 .card-type-option--selected {

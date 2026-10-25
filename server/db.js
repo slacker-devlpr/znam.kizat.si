@@ -433,6 +433,31 @@ export async function applyScores(userId, deckId, scores) {
   return getDeck(userId, deckId);
 }
 
+// Ponastavi napredek vseh flashcardov v kompletu (score → 0).
+export async function resetDeckProgress(userId, deckId) {
+  const p = getPool();
+  const client = await p.connect();
+  try {
+    await client.query('BEGIN');
+    const owned = await client.query(
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      [deckId, userId]
+    );
+    if (owned.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    await client.query('UPDATE cards SET score = 0 WHERE deck_id = $1', [deckId]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+  return getDeck(userId, deckId);
+}
+
 // --- Deljenje kompletov s sošolci ---
 
 // Ustvari zahtevo za deljenje kompleta. Vrne null, če komplet ne obstaja

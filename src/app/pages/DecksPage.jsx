@@ -3,13 +3,16 @@ import { Plus, Layers } from 'lucide-react';
 import { DeckCard } from '../components/DeckCard.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
+import { Dialog } from '../components/Dialog.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 
-export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDeleteDeck, onPractice, onToast }) {
+export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDeleteDeck, onPractice, onResetProgress, onToast }) {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(null);
   const [options, setOptions] = useState(null);
   const [sharing, setSharing] = useState(null);
+  const [resetRequested, setResetRequested] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(null);
 
   return (
     <div className="page page-decks">
@@ -72,7 +75,31 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
           onRename={() => setRenaming(options)}
           onDelete={() => onDeleteDeck(options.id)}
           onShare={() => setSharing(options)}
-          onClose={() => setOptions(null)}
+          onReset={() => setResetRequested(true)}
+          onClose={() => {
+            if (resetRequested) {
+              setResetRequested(false);
+              setConfirmReset(options);
+            }
+            setOptions(null);
+          }}
+        />
+      )}
+
+      {confirmReset && (
+        <Dialog
+          title="Ponastavi napredek?"
+          description="Napredek vseh flashcardov bo ponastavljen na »Ne znam«."
+          confirmLabel="Ponastavi"
+          cancelLabel="Prekliči"
+          danger
+          onConfirm={() => {
+            const deckId = confirmReset.id;
+            setConfirmReset(null);
+            onResetProgress(deckId);
+            onToast('Napredek ponastavljen.');
+          }}
+          onCancel={() => setConfirmReset(null)}
         />
       )}
 

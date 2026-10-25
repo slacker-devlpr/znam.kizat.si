@@ -29,21 +29,26 @@ function ClozeSentence({ sentence, answer, reveal = false }) {
   );
 }
 
-const PRAISES = [
-  'Odlično',
-  'Bravo',
-  'Lepo opravljeno',
-  'Znanje raste',
-  'Korak naprej',
-  'Super',
-  'Dobro ti gre',
-  'Nadaljuj tako',
-  'Lep napredek',
-  'Tvoj trud šteje',
-  'Vedno boljše',
-  'Gremo naprej',
-  'Še en korak bližje cilju',
-];
+const DONE_MESSAGES = {
+  perfect: ['Odlično', 'Popolno', 'Brez napake'],
+  good: ['Bravo', 'Lepo opravljeno', 'Super'],
+  neutral: ['Dobro ti gre', 'Nadaljuj tako', 'Korak naprej'],
+  tough: ['Vaja dela mojstra', 'Vsak začetek je težek', 'Ne obupaj'],
+};
+
+function scoreMessage({ up, down, same }) {
+  const total = up + down + same;
+  if (total === 0) return 'Vadba končana';
+
+  let tier;
+  if (down === 0 && up > 0) tier = 'perfect';
+  else if (up > down) tier = 'good';
+  else if (up === down) tier = 'neutral';
+  else tier = 'tough';
+
+  const messages = DONE_MESSAGES[tier];
+  return messages[Math.floor(Math.random() * messages.length)];
+}
 
 const CONFETTI_COLORS = ['var(--accent)', 'var(--success)', '#f6c343', 'var(--accent-hover)'];
 
@@ -127,7 +132,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
       else same += 1;
     }
     setStats({ up, down, same });
-    setPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
+    setPraise(scoreMessage({ up, down, same }));
     setFinished(true);
     if (shouldPersist) onComplete(nextScores);
   };
@@ -199,14 +204,14 @@ export function PracticePage({ deck, onExit, onComplete }) {
                 <ArrowUp size={18} strokeWidth={2.2} aria-hidden="true" />
                 <CountUp value={stats.up} />
               </span>
-              <span className="practice-stat__label">Šlo naprej</span>
+              <span className="practice-stat__label">Napredovalo</span>
             </div>
             <div className="practice-stat practice-stat--down">
               <span className="practice-stat__value">
                 <ArrowDown size={18} strokeWidth={2.2} aria-hidden="true" />
                 <CountUp value={stats.down} />
               </span>
-              <span className="practice-stat__label">Šlo nazaj</span>
+              <span className="practice-stat__label">Poslabšalo</span>
             </div>
             <div className="practice-stat practice-stat--same">
               <span className="practice-stat__value">

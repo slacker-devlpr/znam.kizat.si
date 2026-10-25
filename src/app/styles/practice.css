@@ -452,6 +452,12 @@
   font-size: var(--fs-note);
   font-weight: 600;
   cursor: pointer;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    color 120ms ease-out, transform 120ms ease-out;
+}
+
+.card-type-filter:active {
+  transform: scale(0.98);
 }
 
 .card-type-filter--selected {
@@ -495,20 +501,18 @@
 
 .level-chip {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  position: relative;
+  gap: var(--space-2);
   min-width: 0;
-  min-height: 78px;
+  min-height: 44px;
   padding: var(--space-2);
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-input);
-  text-align: center;
   cursor: pointer;
-  transition: border-color 120ms ease-out, background-color 120ms ease-out, transform 120ms ease-out;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    transform 120ms ease-out;
 }
 
 .level-chip:active {
@@ -541,43 +545,13 @@
   font-size: var(--fs-note);
   font-weight: 600;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .level-chip__count {
   font-size: var(--fs-note);
   color: var(--text-secondary);
   white-space: nowrap;
-}
-
-.level-chip__check {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-full);
-  color: var(--on-accent);
-  transition: background-color 120ms ease-out, border-color 120ms ease-out;
-}
-
-.level-chip--selected .level-chip__check {
-  border-color: transparent;
-}
-
-.level-chip--selected.level-chip--poor .level-chip__check {
-  background-color: var(--error);
-}
-
-.level-chip--selected.level-chip--ok .level-chip__check {
-  background-color: var(--accent);
-}
-
-.level-chip--selected.level-chip--well .level-chip__check {
-  background-color: var(--success);
 }
 
 .level-chip--selected.level-chip--poor {
@@ -593,6 +567,29 @@
 .level-chip--selected.level-chip--well {
   background-color: var(--success-soft);
   border-color: var(--success);
+}
+
+/* Na ozkih zaslonih se izbira težavnosti in vrste kartic sorazmerno pomanjša,
+   da ostane v eni vrstici, namesto da se prelomi v visoke gumbe. */
+@media (max-width: 420px) {
+  .card-type-filter,
+  .level-chip {
+    min-height: 40px;
+    gap: var(--space-1);
+    padding: var(--space-1);
+  }
+
+  .card-type-filter,
+  .level-chip__name,
+  .level-chip__count {
+    font-size: 11px;
+  }
+
+  .card-type-filter svg,
+  .level-chip__icon {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .practice-chooser__count-row {

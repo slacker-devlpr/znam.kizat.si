@@ -1,20 +1,8 @@
 // Stanje in logika aplikacije, ločeno od prikaza (AppShell).
 import { useEffect, useState } from 'react';
-import { makeId, shuffle, writeSkeletonCount } from './lib/utils.js';
+import { makeId, writeSkeletonCount } from './lib/utils.js';
 import { api } from './lib/api.js';
-
-const LEVEL_MATCHERS = {
-  poor: (score) => score === 0,
-  ok: (score) => score === 1 || score === 2,
-  well: (score) => score === 3,
-};
-
-const filterPracticeCards = (cards, levels) => {
-  if (!Array.isArray(levels) || levels.length === 0) return [];
-  return cards.filter((c) =>
-    levels.some((level) => LEVEL_MATCHERS[level]?.(c.score ?? 0))
-  );
-};
+import { buildPracticeSelection } from './lib/practice.js';
 
 export function useAppState({ user, onSignOut } = {}) {
   const [page, setPage] = useState('decks');
@@ -171,24 +159,15 @@ export function useAppState({ user, onSignOut } = {}) {
   const beginPractice = (deckId, config) => {
     const deck = decks.find((d) => d.id === deckId);
     if (!deck) return;
-    const levels =
-      Array.isArray(config?.levels) && config.levels.length
-        ? config.levels
-        : ['poor', 'ok', 'well'];
-    const types = Array.isArray(config?.types) && config.types.length
-      ? config.types
-      : ['oneway', 'twoway', 'cloze'];
-    const matched = filterPracticeCards(deck.cards, levels).filter((card) =>
-      types.includes(card.type || 'oneway')
-    );
-    if (matched.length === 0) {
+
+    const selection = buildPracticeSelection(deck, config);
+    if (selection.empty) {
       showToast('Za to izbiro ni flashcardov.');
       return;
     }
-    const count = Math.max(1, Math.min(config?.count ?? matched.length, matched.length));
-    const cards = shuffle(matched).slice(0, count);
+
     setPracticeDeckId(deckId);
-    setPracticeCards(cards);
+    setPracticeCards(selection.cards);
     setChooserDeckId(null);
   };
 
@@ -207,6 +186,14 @@ export function useAppState({ user, onSignOut } = {}) {
       )
     );
     run(() => api('POST', `/decks/${deckId}/complete`, { scores }));
+  };
+  const resetDeckProgress = (deckId) => {
+    setDecks((ds) =>
+      ds.map((d) =>
+        d.id === deckId ? { ...d, cards: d.cards.map((c) => ({ ...c, score: 0 })) } : d
+      )
+    );
+    run(() => api('POST', `/decks/${deckId}/reset`));
   };
 
   // Kompleti
@@ -348,6 +335,7 @@ export function useAppState({ user, onSignOut } = {}) {
     startPractice,
     beginPractice,
     completePractice,
+    resetDeckProgress,
     createDeck,
     renameDeck,
     deleteDeck,
