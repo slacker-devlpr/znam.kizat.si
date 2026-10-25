@@ -19,7 +19,10 @@ function AppSkeleton() {
       <header className="apptopbar">
         <div className="apptopbar__inner">
           <div className="apptopbar__left">
-            <span className="apptopbar__title">
+            <span className="landing-logo">
+              <span className="landing-logo__mark" aria-hidden="true">
+                <img className="landing-logo__img" src="/favicon.png" alt="" />
+              </span>
               <span className="skeleton--text" aria-hidden="true">znam.kizat.si</span>
             </span>
           </div>

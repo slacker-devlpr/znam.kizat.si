@@ -134,8 +134,7 @@ function PracticeSettings({
     <div className="practice-chooser">
       <div className="practice-chooser__group">
         <div>
-          <p className="practice-chooser__label">Katere kartice boš vadil?</p>
-          <p className="practice-chooser__hint">Izberi težavnostne skupine, ki jih želiš vaditi.</p>
+          <p className="practice-chooser__label">Težavnostne skupine</p>
         </div>
 
         <div className="level-chips" role="group" aria-label="Ocena znanja">

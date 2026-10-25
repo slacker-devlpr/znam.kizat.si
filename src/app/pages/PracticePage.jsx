@@ -6,7 +6,7 @@ import { shuffle } from '../lib/utils.js';
 
 const ANSWERS = {
   know: { label: 'Znam', icon: Check, cls: 'well' },
-  kinda: { label: 'Skoraj', icon: RefreshCw, cls: 'ok' },
+  kinda: { label: 'Delno znam', icon: RefreshCw, cls: 'ok' },
   dont: { label: 'Ne znam', icon: X, cls: 'poor' },
 };
 
