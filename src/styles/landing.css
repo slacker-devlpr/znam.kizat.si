@@ -28,6 +28,14 @@
   min-width: 0;
 }
 
+@media (max-width: 639px) {
+  .authbar {
+    background-color: color-mix(in srgb, var(--surface) 72%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+
 @media (min-width: 640px) {
   .authbar {
     display: none;
