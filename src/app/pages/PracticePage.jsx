@@ -1,47 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Minus, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Dialog } from '../components/Dialog.jsx';
 import { shuffle } from '../lib/utils.js';
 
-// Gumbi za odgovor: 'know' (Obvladam), 'kinda' (Delno znam), 'dont' (Ne znam).
 const ANSWERS = {
-  know: { label: 'Obvladam', icon: Check, cls: 'well' },
-  kinda: { label: 'Delno znam', icon: RefreshCw, cls: 'ok' },
+  know: { label: 'Znam', icon: Check, cls: 'well' },
+  kinda: { label: 'Skoraj', icon: RefreshCw, cls: 'ok' },
   dont: { label: 'Ne znam', icon: X, cls: 'poor' },
 };
 
+function ClozeSentence({ sentence, answer, reveal = false }) {
+  const index = sentence.indexOf(answer);
+  if (index === -1) return sentence;
+
+  return (
+    <>
+      {sentence.slice(0, index)}
+      {reveal ? (
+        <mark className="cloze-answer">{answer}</mark>
+      ) : (
+        <span className="cloze-gap" aria-label="manjkajoči del">
+          {'\u00a0\u00a0\u00a0\u00a0\u00a0'}
+        </span>
+      )}
+      {sentence.slice(index + answer.length)}
+    </>
+  );
+}
+
 const PRAISES = [
-  'Odlično!',
-  'Bravo!',
-  'Lepo opravljeno!',
-  'Še en komplet osvojen!',
-  'Znanje raste!',
-  'Korak naprej!',
-  'Misija opravljena!',
-  'Vrhunsko!',
-  'Tako se dela!',
-  'Napredek šteje!',
-  'Čestitke!',
-  'Level up!',
-  'Dobro ti gre!',
-  'Komplet zaključen!',
-  'Nadaljuj tako!',
-  'Čista zmaga!',
-  'Mojstrsko!',
-  'To je to!',
-  'Vsaka ponovitev šteje!',
-  'Še en korak bližje cilju!',
-  'Super opravljeno!',
-  'Učenje se obrestuje!',
-  'Lep napredek!',
-  'Tvoj trud šteje!',
-  'GG!',
-  'Fantastično!',
-  'Pa si ga!',
-  'Vedno boljše!',
-  'Zakon!',
-  'Gremo naprej!',
+  'Odlično',
+  'Bravo',
+  'Lepo opravljeno',
+  'Znanje raste',
+  'Korak naprej',
+  'Super',
+  'Dobro ti gre',
+  'Nadaljuj tako',
+  'Lep napredek',
+  'Tvoj trud šteje',
+  'Vedno boljše',
+  'Gremo naprej',
+  'Še en korak bližje cilju',
 ];
 
 const CONFETTI_COLORS = ['var(--accent)', 'var(--success)', '#f6c343', 'var(--accent-hover)'];
@@ -83,14 +84,14 @@ function CountUp({ value }) {
   return display;
 }
 
-function cardCountWord(n) {
-  if (n === 1) return 'kartica';
-  if (n === 2) return 'kartici';
-  return 'kartic';
-}
-
 export function PracticePage({ deck, onExit, onComplete }) {
-  const [queue, setQueue] = useState(() => shuffle(deck.cards).map((c) => ({ card: c, showing: 1 })));
+  const [queue, setQueue] = useState(() =>
+    shuffle(deck.cards).map((card) => ({
+      card,
+      showing: 1,
+      reverse: card.type === 'twoway' && Math.random() < 0.5,
+    }))
+  );
   const [scores, setScores] = useState(() => {
     const s = {};
     for (const c of deck.cards) s[c.id] = c.score ?? 0;
@@ -102,8 +103,8 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const [finished, setFinished] = useState(false);
   const [praise, setPraise] = useState('');
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
-  const [completedCount, setCompletedCount] = useState(0);
   const [confirmExit, setConfirmExit] = useState(false);
+  const reviewedCards = useRef(new Set());
 
   const current = queue[0];
   const totalShowings = answered + queue.length;
@@ -114,11 +115,11 @@ export function PracticePage({ deck, onExit, onComplete }) {
     setFlipped(true);
   };
 
-  const finish = (nextScores, count, shouldPersist = true) => {
+  const finish = (nextScores, shouldPersist = true) => {
     let up = 0;
     let down = 0;
     let same = 0;
-    for (const c of deck.cards) {
+    for (const c of deck.cards.filter((card) => reviewedCards.current.has(card.id))) {
       const before = c.score ?? 0;
       const after = nextScores[c.id] ?? before;
       if (after > before) up += 1;
@@ -127,7 +128,6 @@ export function PracticePage({ deck, onExit, onComplete }) {
     }
     setStats({ up, down, same });
     setPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
-    setCompletedCount(count);
     setFinished(true);
     if (shouldPersist) onComplete(nextScores);
   };
@@ -138,12 +138,9 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
     const cur = scores[card.id] ?? 0;
     const next =
-      kind === 'know'
-        ? Math.min(3, cur + 1)
-        : kind === 'kinda'
-          ? Math.max(0, cur - 1)
-          : 0;
+      kind === 'know' ? Math.min(3, cur + 1) : kind === 'dont' ? Math.max(0, cur - 1) : cur;
     const nextScores = { ...scores, [card.id]: next };
+    reviewedCards.current.add(card.id);
 
     const requeue = showing === 1 && kind !== 'know';
     const rest = queue.slice(1);
@@ -155,9 +152,9 @@ export function PracticePage({ deck, onExit, onComplete }) {
     window.setTimeout(() => {
       setAnswered((n) => n + 1);
       if (willFinish) {
-        finish(nextScores, deck.cards.length);
+        finish(nextScores);
       } else {
-        setQueue(requeue ? [...rest, { card, showing: 2 }] : rest);
+        setQueue(requeue ? [...rest, { card, showing: 2, reverse: current.reverse }] : rest);
         setFlipped(false);
         setLeaving(false);
       }
@@ -166,7 +163,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const confirmEarlyExit = () => {
     setConfirmExit(false);
-    finish(scores, answered, answered > 0);
+    finish(scores, reviewedCards.current.size > 0);
   };
 
   if (finished) {
@@ -196,30 +193,27 @@ export function PracticePage({ deck, onExit, onComplete }) {
             </svg>
           </div>
           <h1 className="practice-done__title">{praise}</h1>
-          <p className="practice-done__sub">
-            Vadba je končana · {completedCount} {cardCountWord(completedCount)}
-          </p>
           <div className="practice-done__stats">
             <div className="practice-stat practice-stat--up">
               <span className="practice-stat__value">
                 <ArrowUp size={18} strokeWidth={2.2} aria-hidden="true" />
                 <CountUp value={stats.up} />
               </span>
-              <span className="practice-stat__label">Napredovalo</span>
+              <span className="practice-stat__label">Šlo naprej</span>
             </div>
             <div className="practice-stat practice-stat--down">
               <span className="practice-stat__value">
                 <ArrowDown size={18} strokeWidth={2.2} aria-hidden="true" />
                 <CountUp value={stats.down} />
               </span>
-              <span className="practice-stat__label">Nazadovalo</span>
+              <span className="practice-stat__label">Šlo nazaj</span>
             </div>
             <div className="practice-stat practice-stat--same">
               <span className="practice-stat__value">
                 <Minus size={18} strokeWidth={2.2} aria-hidden="true" />
                 <CountUp value={stats.same} />
               </span>
-              <span className="practice-stat__label">Nespremenjeno</span>
+              <span className="practice-stat__label">Ostalo enako</span>
             </div>
           </div>
           <div className="practice-done__cta">
@@ -233,6 +227,10 @@ export function PracticePage({ deck, onExit, onComplete }) {
   }
 
   if (!current) return null;
+
+  const isCloze = current.card.type === 'cloze';
+  const prompt = current.reverse ? current.card.back : current.card.front;
+  const answerText = current.reverse ? current.card.front : current.card.back;
 
   return (
     <div className="practice">
@@ -262,14 +260,40 @@ export function PracticePage({ deck, onExit, onComplete }) {
             type="button"
             className={`card3d${flipped ? ' card3d--flipped' : ''}`}
             onClick={flip}
-            aria-label="Pokaži odgovor"
+            aria-label={flipped ? 'Odgovor je prikazan' : 'Pokaži odgovor'}
           >
             <span className="card3d__inner">
               <span className="card3d__face card3d__face--front">
-                <span className="card3d__text">{current.card.front}</span>
+                <span className="card3d__eyebrow">
+                  {isCloze
+                    ? 'Dopolni manjkajoči del'
+                    : current.reverse
+                      ? 'Poišči pojem'
+                      : 'Priklic iz spomina'}
+                </span>
+                <span className="card3d__text">
+                  {isCloze ? (
+                    <ClozeSentence sentence={current.card.front} answer={current.card.back} />
+                  ) : (
+                    prompt
+                  )}
+                </span>
               </span>
               <span className="card3d__face card3d__face--back">
-                <span className="card3d__text">{current.card.back}</span>
+                <span className="card3d__eyebrow">
+                  {isCloze ? 'Pravilen odgovor' : 'Odgovor'}
+                </span>
+                <span className="card3d__text">
+                  {isCloze ? (
+                    <ClozeSentence
+                      sentence={current.card.front}
+                      answer={current.card.back}
+                      reveal
+                    />
+                  ) : (
+                    answerText
+                  )}
+                </span>
               </span>
             </span>
           </button>

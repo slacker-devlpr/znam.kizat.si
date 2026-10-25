@@ -175,7 +175,12 @@ export function useAppState({ user, onSignOut } = {}) {
       Array.isArray(config?.levels) && config.levels.length
         ? config.levels
         : ['poor', 'ok', 'well'];
-    const matched = filterPracticeCards(deck.cards, levels);
+    const types = Array.isArray(config?.types) && config.types.length
+      ? config.types
+      : ['oneway', 'twoway', 'cloze'];
+    const matched = filterPracticeCards(deck.cards, levels).filter((card) =>
+      types.includes(card.type || 'oneway')
+    );
     if (matched.length === 0) {
       showToast('Za to izbiro ni flashcardov.');
       return;
@@ -234,7 +239,13 @@ export function useAppState({ user, onSignOut } = {}) {
 
   // Flashcardi
   const addCard = (deckId, card) => {
-    const newCard = { id: makeId('c'), front: card.front, back: card.back, score: 0 };
+    const newCard = {
+      id: makeId('c'),
+      front: card.front,
+      back: card.back,
+      type: card.type || 'oneway',
+      score: 0,
+    };
     setDecks((ds) =>
       ds.map((d) => (d.id === deckId ? { ...d, cards: [...d.cards, newCard] } : d))
     );
@@ -245,6 +256,7 @@ export function useAppState({ user, onSignOut } = {}) {
       id: makeId('c'),
       front: c.front,
       back: c.back,
+      type: c.type || 'oneway',
       score: 0,
     }));
     setDecks((ds) =>

@@ -1,20 +1,35 @@
 import { useState } from 'react';
-import { Check, RefreshCw, X } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Check, RefreshCw, TextCursorInput, X } from 'lucide-react';
 import { Sheet, useSheetClose, SHEET_CLOSE_MS } from './Sheet.jsx';
+import { cardTypeLabel } from './CardTypeBadge.jsx';
 import { cardCountLabel } from '../lib/utils.js';
 
 const LEVELS = [
   { id: 'poor', label: 'Ne znam', icon: X, match: (score) => score === 0 },
-  { id: 'ok', label: 'Delno znam', icon: RefreshCw, match: (score) => score === 1 || score === 2 },
-  { id: 'well', label: 'Obvladam', icon: Check, match: (score) => score === 3 },
+  { id: 'ok', label: 'Skoraj', icon: RefreshCw, match: (score) => score === 1 || score === 2 },
+  { id: 'well', label: 'Znam', icon: Check, match: (score) => score === 3 },
+];
+
+const TYPES = [
+  { id: 'oneway', Icon: ArrowRight },
+  { id: 'twoway', Icon: ArrowRightLeft },
+  { id: 'cloze', Icon: TextCursorInput },
 ];
 
 export function PracticeChooser({ deck, onSelect, onClose }) {
   const [selected, setSelected] = useState(() => LEVELS.map((l) => l.id));
+  const [selectedTypes, setSelectedTypes] = useState(() => TYPES.map((t) => t.id));
   const [count, setCount] = useState(deck.cards.length);
 
-  const matchedCount = deck.cards.filter((c) =>
-    LEVELS.some((l) => selected.includes(l.id) && l.match(c.score ?? 0))
+  const matchingCards = (levels, types) =>
+    deck.cards.filter(
+      (c) =>
+        levels.some((l) => l.match(c.score ?? 0)) &&
+        types.includes(c.type || 'oneway')
+    );
+  const matchedCount = matchingCards(
+    LEVELS.filter((level) => selected.includes(level.id)),
+    selectedTypes
   ).length;
 
   const value = matchedCount > 0 ? Math.min(count, matchedCount) : 0;
@@ -23,8 +38,9 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
     const nextSelected = selected.includes(id)
       ? selected.filter((x) => x !== id)
       : [...selected, id];
-    const nextMatched = deck.cards.filter((c) =>
-      LEVELS.some((l) => nextSelected.includes(l.id) && l.match(c.score ?? 0))
+    const nextMatched = matchingCards(
+      LEVELS.filter((level) => nextSelected.includes(level.id)),
+      selectedTypes
     ).length;
 
     setSelected(nextSelected);
@@ -32,7 +48,20 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
     setCount((cur) => (cur === matchedCount ? nextMatched : Math.min(cur, nextMatched)));
   };
 
-  const config = { levels: selected, count: value };
+  const toggleType = (id) => {
+    const nextTypes = selectedTypes.includes(id)
+      ? selectedTypes.filter((x) => x !== id)
+      : [...selectedTypes, id];
+    const nextMatched = matchingCards(
+      LEVELS.filter((level) => selected.includes(level.id)),
+      nextTypes
+    ).length;
+
+    setSelectedTypes(nextTypes);
+    setCount((cur) => (cur === matchedCount ? nextMatched : Math.min(cur, nextMatched)));
+  };
+
+  const config = { levels: selected, types: selectedTypes, count: value };
 
   return (
     <Sheet
@@ -49,9 +78,11 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
       <PracticeSettings
         deck={deck}
         selected={selected}
+        selectedTypes={selectedTypes}
         count={value}
         matchedCount={matchedCount}
         onToggle={toggle}
+        onTypeToggle={toggleType}
         onCountChange={setCount}
       />
     </Sheet>
@@ -82,7 +113,16 @@ function PracticeStartButton({ config, disabled, onSelect }) {
   );
 }
 
-function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCountChange }) {
+function PracticeSettings({
+  deck,
+  selected,
+  selectedTypes,
+  count,
+  matchedCount,
+  onToggle,
+  onTypeToggle,
+  onCountChange,
+}) {
   const levelCounts = LEVELS.map((level) => ({
     ...level,
     n: deck.cards.filter((c) => level.match(c.score ?? 0)).length,
@@ -93,10 +133,12 @@ function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCou
   return (
     <div className="practice-chooser">
       <div className="practice-chooser__group">
-        <p className="practice-chooser__label">Težavnost</p>
-        <p className="practice-chooser__hint">Izberi, katere flashcarde želiš vaditi.</p>
+        <div>
+          <p className="practice-chooser__label">Katere kartice boš vadil?</p>
+          <p className="practice-chooser__hint">Označi eno ali več skupin glede na to, kako dobro jih poznaš.</p>
+        </div>
 
-        <div className="level-chips" role="group" aria-label="Težavnost flashcardov">
+        <div className="level-chips" role="group" aria-label="Ocena znanja">
           {levelCounts.map((level) => {
             const Icon = level.icon;
             const isSelected = selected.includes(level.id);
@@ -108,13 +150,11 @@ function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCou
                 aria-pressed={isSelected}
                 onClick={() => onToggle(level.id)}
               >
-                <span className="level-chip__icon">
-                  <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
+                <Icon className="level-chip__icon" size={17} strokeWidth={2} aria-hidden="true" />
                 <span className="level-chip__name">{level.label}</span>
-                <span className="level-chip__count">{cardCountLabel(level.n)}</span>
+                <span className="level-chip__count">{level.n}</span>
                 <span className="level-chip__check" aria-hidden="true">
-                  {isSelected && <Check size={18} strokeWidth={2.5} />}
+                  {isSelected && <Check size={14} strokeWidth={2.5} />}
                 </span>
               </button>
             );
@@ -124,10 +164,35 @@ function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCou
         {matchedCount === 0 && (
           <p className="practice-chooser__error">
             {selected.length === 0
-              ? 'Izberi vsaj eno težavnost.'
-              : 'Izbrane težavnosti nimajo flashcardov.'}
+              ? 'Izberi vsaj eno oceno znanja.'
+              : selectedTypes.length === 0
+                ? 'Izberi vsaj eno vrsto kartice.'
+                : 'Za izbrane filtre ni flashcardov.'}
           </p>
         )}
+      </div>
+
+      <div className="practice-chooser__group">
+        <p className="practice-chooser__label">Vrste kartic</p>
+        <div className="card-type-filters" role="group" aria-label="Vrsta kartic">
+          {TYPES.map(({ id, Icon }) => {
+            const isSelected = selectedTypes.includes(id);
+            const n = deck.cards.filter((card) => (card.type || 'oneway') === id).length;
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`card-type-filter${isSelected ? ' card-type-filter--selected' : ''}`}
+                aria-pressed={isSelected}
+                onClick={() => onTypeToggle(id)}
+              >
+                <Icon size={17} strokeWidth={2} aria-hidden="true" />
+                <span>{cardTypeLabel(id)}</span>
+                <span className="card-type-filter__count">{n}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="practice-chooser__group">
@@ -154,11 +219,6 @@ function PracticeSettings({ deck, selected, count, matchedCount, onToggle, onCou
             disabled={matchedCount === 0}
             onChange={(e) => onCountChange(Number(e.target.value))}
           />
-        </div>
-
-        <div className="practice-chooser__range-labels" aria-hidden="true">
-          <span>1</span>
-          <span>{matchedCount > 0 ? cardCountLabel(matchedCount) : '0 flashcardov'}</span>
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { AddCardSheet } from '../components/AddCardSheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
+import { CardTypeBadge } from '../components/CardTypeBadge.jsx';
 import { deckProgress } from '../content.js';
 
 const CARD_STATUS = {
@@ -153,13 +154,16 @@ export function DeckDetailPage({
               const StatusIcon = status.icon;
               return (
                 <li key={card.id} className="flashcard">
-                  <span
-                    className={`flashcard__status flashcard__status--${status.cls}`}
-                    role="img"
-                    aria-label={status.label}
-                    title={status.label}
-                  >
-                    <StatusIcon size={16} strokeWidth={2} aria-hidden="true" />
+                  <span className="flashcard__indicators">
+                    <CardTypeBadge type={card.type} className="flashcard__type" />
+                    <span
+                      className={`flashcard__status flashcard__status--${status.cls}`}
+                      role="img"
+                      aria-label={status.label}
+                      title={status.label}
+                    >
+                      <StatusIcon size={14} strokeWidth={2} aria-hidden="true" />
+                    </span>
                   </span>
                   <div className="flashcard__text">
                     <p className="flashcard__front">{card.front}</p>
@@ -269,6 +273,7 @@ export function DeckDetailPage({
           <CardForm
             initialFront={editing.front}
             initialBack={editing.back}
+            initialType={editing.type || 'oneway'}
             submitLabel="Shrani"
             onSubmit={(patch) => {
               onEditCard(editing.id, patch);
@@ -301,4 +306,3 @@ export function DeckDetailPage({
     </div>
   );
 }
-

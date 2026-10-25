@@ -6,6 +6,7 @@ import {
   renameDeck,
   deleteDeck,
   addCards,
+  getCard,
   updateCard,
   deleteCard,
   moveCard,
@@ -50,6 +51,7 @@ const MAX_CHAT_TITLE = 100;
 const MAX_MESSAGE_TEXT = 20000;
 const MAX_IMAGE_CHARS = 8_000_000;
 const MAX_AI_INPUT_CHARS = 16000; // skupna dolžina vhoda v model (zgodovina)
+const CARD_TYPES = new Set(['oneway', 'twoway', 'cloze']);
 
 // Omejitve pogostosti (15-minutno okno) za prijavo, registracijo in AI.
 const RATE = {
@@ -215,6 +217,25 @@ function cleanText(value, maxLen) {
 // Omeji identifikatorje (id), ki jih pošlje odjemalec, na varno dolžino.
 function cleanId(value) {
   return typeof value === 'string' ? value.slice(0, 64) : '';
+}
+
+function cleanCardInput(card) {
+  const type = card?.type == null ? 'oneway' : card.type;
+  if (!CARD_TYPES.has(type)) throw new ApiError(400, 'Neveljavna vrsta flashcarda.');
+
+  const front = cleanText(card?.front, MAX_CARD_TEXT);
+  const back = cleanText(card?.back, MAX_CARD_TEXT);
+  if (type === 'cloze' && (!back || front.split(back).length !== 2)) {
+    throw new ApiError(400, 'Odgovor pri kartici »Dopolni« mora biti v stavku natanko enkrat.');
+  }
+
+  return {
+    id: cleanId(card?.id),
+    front,
+    back,
+    type,
+    score: card?.score != null ? card.score : 0,
+  };
 }
 
 // Sestavi vhod za model iz zgodovine pogovora, pri čemer omeji skupno dolžino
@@ -509,12 +530,7 @@ export async function handleApi(req, res) {
         const body = await readJson(req);
         const name = cleanText(body.name, MAX_DECK_NAME);
         if (!name) return sendError(res, 400, 'Komplet potrebuje ime.');
-        const cards = (Array.isArray(body.cards) ? body.cards : []).map((c) => ({
-          id: cleanId(c && c.id),
-          front: cleanText(c && c.front, MAX_CARD_TEXT),
-          back: cleanText(c && c.back, MAX_CARD_TEXT),
-          score: c && c.score != null ? c.score : 0,
-        }));
+        const cards = (Array.isArray(body.cards) ? body.cards : []).map(cleanCardInput);
         const deck = await createDeck(user.id, {
           id: cleanId(body.id),
           name,
@@ -538,12 +554,7 @@ export async function handleApi(req, res) {
       if (seg.length === 3 && seg[2] === 'cards' && method === 'POST') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
-        const cards = (Array.isArray(body.cards) ? body.cards : []).map((c) => ({
-          id: cleanId(c && c.id),
-          front: cleanText(c && c.front, MAX_CARD_TEXT),
-          back: cleanText(c && c.back, MAX_CARD_TEXT),
-          score: c && c.score != null ? c.score : 0,
-        }));
+        const cards = (Array.isArray(body.cards) ? body.cards : []).map(cleanCardInput);
         const created = await addCards(user.id, seg[1], cards);
         if (created === null) return sendError(res, 404, 'Komplet ne obstaja.');
         return sendJson(res, 201, { cards: created });
@@ -565,7 +576,25 @@ export async function handleApi(req, res) {
         const patch = {};
         if (body.front !== undefined) patch.front = cleanText(body.front, MAX_CARD_TEXT);
         if (body.back !== undefined) patch.back = cleanText(body.back, MAX_CARD_TEXT);
+        if (body.type !== undefined) {
+          if (!CARD_TYPES.has(body.type)) return sendError(res, 400, 'Neveljavna vrsta flashcarda.');
+          patch.type = body.type;
+        }
         if (body.score !== undefined) patch.score = body.score;
+        if (patch.front !== undefined || patch.back !== undefined || patch.type !== undefined) {
+          const existing = await getCard(user.id, seg[1]);
+          if (!existing) return sendError(res, 404, 'Flashcard ne obstaja.');
+          const front = patch.front ?? existing.front;
+          const back = patch.back ?? existing.back;
+          const type = patch.type ?? existing.type ?? 'oneway';
+          if (type === 'cloze' && (!back || front.split(back).length !== 2)) {
+            return sendError(
+              res,
+              400,
+              'Odgovor pri kartici »Dopolni« mora biti v stavku natanko enkrat.'
+            );
+          }
+        }
         const card = await updateCard(user.id, seg[1], patch);
         if (!card) return sendError(res, 404, 'Flashcard ne obstaja.');
         return sendJson(res, 200, { card });

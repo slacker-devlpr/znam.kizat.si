@@ -5,6 +5,7 @@ import { CardForm } from './CardForm.jsx';
 import { makeId, hoursLabel } from '../lib/utils.js';
 import { compressImage } from '../lib/tutor.js';
 import { extractCardsFromImage } from '../lib/extract.js';
+import { CardTypeBadge, cardTypeLabel } from './CardTypeBadge.jsx';
 
 const titles = {
   choose: 'Dodaj flashcard',
@@ -13,6 +14,22 @@ const titles = {
   scanning: 'Prebiram zapiske',
   review: 'Preveri flashcarde',
 };
+
+function ReviewFront({ card }) {
+  if (card.type !== 'cloze') return card.front;
+  const index = card.front.indexOf(card.back);
+  if (index === -1) return card.front;
+
+  return (
+    <>
+      {card.front.slice(0, index)}
+      <span className="review__blank" aria-label="skriti odgovor">
+        {'\u00a0\u00a0\u00a0\u00a0\u00a0'}
+      </span>
+      {card.front.slice(index + card.back.length)}
+    </>
+  );
+}
 
 export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
   const [step, setStep] = useState('choose');
@@ -190,7 +207,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
             {cards.map((c) => {
               const on = selected.includes(c.id);
               return (
-                <li key={c.id} className="review__item">
+                <li key={c.id} className={`review__item${on ? ' review__item--on' : ''}`}>
                   <button
                     type="button"
                     className={`review__toggle${on ? ' review__toggle--on' : ''}`}
@@ -201,7 +218,11 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
                     {on && <Check size={18} strokeWidth={2} aria-hidden="true" />}
                   </button>
                   <div className="review__text">
-                    <p className="review__front">{c.front}</p>
+                    <div className="review__title">
+                      <CardTypeBadge type={c.type} />
+                      <span className="review__type-label">{cardTypeLabel(c.type)}</span>
+                    </div>
+                    <p className="review__front"><ReviewFront card={c} /></p>
                     <p className="review__back">{c.back}</p>
                   </div>
                 </li>
@@ -225,7 +246,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
           className="btn btn--primary"
           disabled={chosen.length === 0}
           onAction={() => {
-            onAddCards(chosen.map(({ front, back }) => ({ front, back })));
+            onAddCards(chosen.map(({ front, back, type }) => ({ front, back, type })));
           }}
         >
           Dodaj {chosen.length}
@@ -268,4 +289,3 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
     </>
   );
 }
-

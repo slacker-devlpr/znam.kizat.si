@@ -76,10 +76,14 @@ export function initDb() {
           deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
           front TEXT NOT NULL,
           back TEXT NOT NULL,
+          type TEXT NOT NULL DEFAULT 'oneway',
           score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0 AND score <= 3),
           position INTEGER NOT NULL DEFAULT 0
         )
       `);
+      await p.query(
+        "ALTER TABLE cards ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'oneway'"
+      );
       await p.query(`
         CREATE TABLE IF NOT EXISTS chats (
           id TEXT PRIMARY KEY,
@@ -163,10 +167,16 @@ export function initDb() {
 
 async function fetchCards(deckId) {
   const { rows } = await getPool().query(
-    'SELECT id, front, back, score FROM cards WHERE deck_id = $1 ORDER BY position, id',
+    'SELECT id, front, back, type, score FROM cards WHERE deck_id = $1 ORDER BY position, id',
     [deckId]
   );
-  return rows.map((r) => ({ id: r.id, front: r.front, back: r.back, score: r.score }));
+  return rows.map((r) => ({
+    id: r.id,
+    front: r.front,
+    back: r.back,
+    type: r.type || 'oneway',
+    score: r.score,
+  }));
 }
 
 function mapDeck(row, cards) {
@@ -185,7 +195,7 @@ async function ownedDeck(userId, deckId) {
 // Flashcard pripada uporabniku prek njegovega kompleta.
 async function ownedCard(userId, cardId) {
   const { rows } = await getPool().query(
-    `SELECT c.id, c.deck_id, c.front, c.back, c.score
+    `SELECT c.id, c.deck_id, c.front, c.back, c.type, c.score
        FROM cards c JOIN decks d ON d.id = c.deck_id
       WHERE c.id = $1 AND d.user_id = $2`,
     [cardId, userId]
@@ -227,8 +237,8 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [] }
       const cardId = card.id || crypto.randomUUID();
       const score = Math.max(0, Math.min(3, Number(card.score) || 0));
       await client.query(
-        'INSERT INTO cards (id, deck_id, front, back, score, position) VALUES ($1, $2, $3, $4, $5, $6)',
-        [cardId, deckId, card.front, card.back, score, position++]
+        'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [cardId, deckId, card.front, card.back, card.type || 'oneway', score, position++]
       );
     }
     await client.query('COMMIT');
@@ -281,10 +291,16 @@ export async function addCards(userId, deckId, cards) {
       const cardId = card.id || crypto.randomUUID();
       const score = Math.max(0, Math.min(3, Number(card.score) || 0));
       await client.query(
-        'INSERT INTO cards (id, deck_id, front, back, score, position) VALUES ($1, $2, $3, $4, $5, $6)',
-        [cardId, deckId, card.front, card.back, score, position++]
+        'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [cardId, deckId, card.front, card.back, card.type || 'oneway', score, position++]
       );
-      created.push({ id: cardId, front: card.front, back: card.back, score });
+      created.push({
+        id: cardId,
+        front: card.front,
+        back: card.back,
+        type: card.type || 'oneway',
+        score,
+      });
     }
     await client.query('COMMIT');
     return created;
@@ -299,7 +315,13 @@ export async function addCards(userId, deckId, cards) {
 export async function getCard(userId, id) {
   const row = await ownedCard(userId, id);
   if (!row) return null;
-  return { id: row.id, front: row.front, back: row.back, score: row.score };
+  return {
+    id: row.id,
+    front: row.front,
+    back: row.back,
+    type: row.type || 'oneway',
+    score: row.score,
+  };
 }
 
 export async function updateCard(userId, id, patch) {
@@ -316,6 +338,10 @@ export async function updateCard(userId, id, patch) {
     sets.push(`back = $${i++}`);
     values.push(patch.back);
   }
+  if (patch.type !== undefined) {
+    sets.push(`type = $${i++}`);
+    values.push(patch.type);
+  }
   if (patch.score !== undefined) {
     sets.push(`score = $${i++}`);
     values.push(Math.max(0, Math.min(3, Number(patch.score) || 0)));
@@ -323,7 +349,7 @@ export async function updateCard(userId, id, patch) {
   if (sets.length === 0) return getCard(userId, id);
   values.push(id);
   const { rows } = await getPool().query(
-    `UPDATE cards SET ${sets.join(', ')} WHERE id = $${i} RETURNING id, front, back, score`,
+    `UPDATE cards SET ${sets.join(', ')} WHERE id = $${i} RETURNING id, front, back, type, score`,
     values
   );
   return rows.length ? rows[0] : null;
@@ -363,7 +389,7 @@ export async function moveCard(userId, id, toDeckId) {
       [toDeckId]
     );
     const { rows } = await client.query(
-      'UPDATE cards SET deck_id = $2, position = $3 WHERE id = $1 RETURNING id, front, back, score',
+      'UPDATE cards SET deck_id = $2, position = $3 WHERE id = $1 RETURNING id, front, back, type, score',
       [id, toDeckId, posRows[0].next]
     );
     await client.query('COMMIT');
@@ -502,7 +528,7 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
       return { status: 'gone' };
     }
     const cards = await client.query(
-      'SELECT front, back FROM cards WHERE deck_id = $1 ORDER BY position, id',
+      'SELECT front, back, type FROM cards WHERE deck_id = $1 ORDER BY position, id',
       [r.deck_id]
     );
     const newDeckId = crypto.randomUUID();
@@ -513,8 +539,8 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
     let position = 0;
     for (const c of cards.rows) {
       await client.query(
-        'INSERT INTO cards (id, deck_id, front, back, score, position) VALUES ($1, $2, $3, $4, 0, $5)',
-        [crypto.randomUUID(), newDeckId, c.front, c.back, position++]
+        'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, 0, $6)',
+        [crypto.randomUUID(), newDeckId, c.front, c.back, c.type || 'oneway', position++]
       );
     }
     await client.query(`UPDATE share_requests SET status = 'accepted' WHERE id = $1`, [requestId]);

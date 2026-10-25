@@ -18,12 +18,18 @@ Iz priložene slike izlušči ključne pojme in jih zapiši kot flashcarde.
 Odgovori IZKLJUČNO z veljavnim JSON poljem — brez uvoda, brez pojasnil in brez markdown oznak. Natančna oblika:
 
 [
-  { "front": "vprašanje ali pojem", "back": "odgovor ali razlaga" }
+  { "type": "oneway", "front": "vprašanje ali pojem", "back": "odgovor ali razlaga" },
+  { "type": "twoway", "front": "pojem", "back": "kratka, enoznačna razlaga" },
+  { "type": "cloze", "front": "Mitoza se konča z nastankom dveh celic.", "back": "dveh celic" }
 ]
 
 Pravila:
 - Besedilo naj bo v slovenščini.
-- "front" je kratko vprašanje ali pojem, "back" pa jasen, jedrnat odgovor ali razlaga.
+- Izberi vrsto kartice glede na snov; uporabljaj samo "oneway", "twoway" ali "cloze".
+- "oneway" uporabi za običajno kratko vprašanje in jasen odgovor.
+- "twoway" uporabi le, kadar sta obe strani kratki, enoznačni in se smiselno prikličeta v obe smeri.
+- "cloze" uporabi za pomembno besedo ali frazo v stavku, ki vsebuje dovolj konteksta za ugibanje. "front" mora vsebovati celoten stavek, "back" pa točen manjkajoči del, ki se v stavku pojavi natanko enkrat.
+- Če tip ni očiten ali bi bila obratna stran dvoumna, izberi "oneway".
 - Če na sliki ni prepoznavne snovi, vrni prazno polje [].`;
 
 let client = null;
@@ -112,8 +118,14 @@ export function parseCardsJson(text) {
     .map((c) => ({
       front: String(c && c.front != null ? c.front : '').trim(),
       back: String(c && c.back != null ? c.back : '').trim(),
+      type: ['twoway', 'cloze'].includes(c?.type) ? c.type : 'oneway',
     }))
-    .filter((c) => c.front && c.back);
+    .filter(
+      (c) =>
+        c.front &&
+        c.back &&
+        (c.type !== 'cloze' || c.front.split(c.back).length === 2)
+    );
 }
 
 // Pošlje sliko modelu in vrne seznam flashcardov [{ front, back }].

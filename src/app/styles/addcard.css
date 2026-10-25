@@ -273,18 +273,24 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--space-3);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.review__item--on {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
 }
 
 .review__toggle {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  margin-top: 2px;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-input);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-full);
   background-color: var(--surface);
   color: var(--on-accent);
   cursor: pointer;
@@ -296,6 +302,11 @@
   border-color: var(--accent);
 }
 
+.review__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .review__front {
   font-size: var(--fs-body);
   font-weight: 500;
@@ -305,7 +316,7 @@
 .review__back {
   font-size: var(--fs-small);
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-top: var(--space-1);
 }
 
 .addsource__error {
@@ -318,4 +329,156 @@
 .addsource__option:disabled {
   opacity: 0.5;
   pointer-events: none;
+}
+
+.card-type-picker {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.card-type-picker .field__label {
+  margin-bottom: var(--space-2);
+}
+
+.card-type-picker__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.card-type-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.card-type-option--selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.card-type-option strong {
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.card-type-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cardform__validation {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  color: var(--error);
+  font-size: var(--fs-small);
+}
+
+.cardform__hint {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--fs-note);
+}
+
+.cloze-preview {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
+
+.cloze-preview__label,
+.card3d__eyebrow {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--fs-note);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cloze-preview__text {
+  margin-top: var(--space-2);
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.cloze-preview__blank,
+.cloze-gap {
+  display: inline;
+  border-bottom: 2px solid var(--accent);
+  color: transparent;
+  white-space: pre;
+}
+
+.cloze-preview__answer,
+.cloze-answer {
+  border-radius: 4px;
+  background-color: var(--success-soft);
+  color: var(--success);
+  padding: 0 3px;
+}
+
+.review__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.review__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.review__title .card-type-badge {
+  width: 26px;
+  height: 26px;
+}
+
+.review__type-label {
+  color: var(--text-secondary);
+  font-size: var(--fs-note);
+  font-weight: 600;
+}
+
+.review__front {
+  overflow-wrap: anywhere;
+}
+
+.review__blank {
+  display: inline-block;
+  min-width: 3.5em;
+  border-bottom: 2px dashed var(--accent);
+  color: transparent;
+  white-space: pre;
+}
+
+@media (max-width: 380px) {
+  .card-type-picker__options {
+    grid-template-columns: 1fr;
+  }
+
+  .card-type-option {
+    min-height: auto;
+    padding: var(--space-2);
+  }
 }
