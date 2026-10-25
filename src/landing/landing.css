@@ -792,7 +792,10 @@
 /* Noga */
 .landing-footer {
   background-color: var(--surface);
+  background-color: color-mix(in srgb, var(--surface) 72%, transparent);
   border-top: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .landing-footer__inner {
