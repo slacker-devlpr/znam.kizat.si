@@ -11,6 +11,7 @@ import {
   deleteCard,
   moveCard,
   applyScores,
+  resetDeckProgress,
   listChats,
   getChat,
   createChat,
@@ -563,6 +564,12 @@ export async function handleApi(req, res) {
         if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
         const deck = await applyScores(user.id, seg[1], body.scores || {});
+        if (!deck) return sendError(res, 404, 'Komplet ne obstaja.');
+        return sendJson(res, 200, { deck });
+      }
+      if (seg.length === 3 && seg[2] === 'reset' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const deck = await resetDeckProgress(user.id, seg[1]);
         if (!deck) return sendError(res, 404, 'Komplet ne obstaja.');
         return sendJson(res, 200, { deck });
       }

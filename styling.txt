@@ -1,216 +1,49 @@
-ZNAM (znam.kizat.si) - NAVODILA ZA STILIRANJE
-=============================================
+ZNAM (znam.kizat.si) - OSNOVNA VIZUALNA NAVODILA
+================================================
 
-Ta datoteka opisuje, kako naj bo aplikacija stilirana in kakšen naj bo občutek
-uporabe. Ne opisuje posameznih zaslonov ali vsebine.
+Ta navodila povzemajo skupni vizualni slog aplikacije. Podrobnosti posameznih
+zaslonov in komponent so določene v kodi.
 
+BARVE
+-----
+Uporabljaj CSS spremenljivke iz src/styles/tokens.css.
 
-1. NAČELA
----------
-- Minimalistično: manj elementov, več praznega prostora. Če nekaj ni potrebno, ga ni.
-- Prijazno: mehke oblike, topel ton besedila, nikoli strogo ali tehnično.
-- Najprej telefon: vse je zasnovano za uporabo z enim palcem. Namizje je le
-  povečana različica iste postavitve.
-- En zaslon, ena glavna akcija: na vsakem zaslonu je jasno, kaj je naslednji korak.
-- Mirno: brez utripanja, brez pop-upov, ki motijo, brez nepotrebnih okraskov.
-- Hitro: občutek odzivnosti je pomembnejši od učinkov.
+Svetli način:
+- Ozadje: #FAFAF7; površina: #FFFFFF.
+- Besedilo: #1A1A1A; sekundarno besedilo: #6B6B66; obroba: #E6E6E0.
+- Poudarek: #3B5BFF; mehka podlaga poudarka: #E8ECFF.
+- Uspeh: #2E9E6B; napaka: #D64545.
 
+Temni način:
+- Ozadje: #121212; površina: #1C1C1E.
+- Besedilo: #F2F2F0; sekundarno besedilo: #A0A09A; obroba: #2C2C30.
+- Poudarek: #6B83FF; mehka podlaga poudarka: #1E2440.
+- Uspeh: #4CC38A; napaka: #FF6B6B.
 
-2. BARVE (svetli način)
------------------------
-Ozadje strani        #FAFAF7
-Površina (kartice)   #FFFFFF
-Besedilo             #1A1A1A
-Sekundarno besedilo  #6B6B66
-Obrobe               #E6E6E0
-Poudarek (accent)    #3B5BFF
-Poudarek, hover      #2F49D6
-Poudarek, pritisnjen #2640BF
-Svetla podlaga       #E8ECFF   (sekundarni gumbi, izbrani elementi)
-Uspeh / "znam"       #2E9E6B
-Napaka               #D64545
+TIPOGRAFIJA
+-----------
+- Naslovi uporabljajo Plus Jakarta Sans, besedilo pa Inter.
+- Osnovno besedilo je 16 px; za sekundarne podatke se uporabljajo manjše
+  velikosti iz tipografske lestvice v tokens.css.
+- Uporabi uteži pisave, ki so že vključene v aplikacijo.
 
-Pravila:
-- Ena sama barva poudarka (modra). Ostale barve so samo za pomen (uspeh, napaka).
-- Barva nikoli ne nosi pomena sama; vedno ji sledita ikona ali besedilo.
-- Kontrast besedila vsaj 4.5:1.
-- Velike barvne površine ne uporabljamo. Ozadje je skoraj belo, modra je poudarek.
-
-
-3. TEMNI NAČIN
---------------
-Sledi nastavitvi telefona, uporabnik pa ga lahko ročno spremeni.
-Ozadje strani        #121212
-Površina             #1C1C1E
-Besedilo             #F2F2F0
-Sekundarno besedilo  #A0A09A
-Obrobe               #2C2C30
-Poudarek             #6B83FF
-Svetla podlaga       #1E2440
-Uspeh                #4CC38A
-Napaka               #FF6B6B
-Čisto črnega (#000) in čisto belega besedila (#FFF) ne uporabljamo.
-
-
-4. TIPOGRAFIJA
---------------
-Naslovi:    Plus Jakarta Sans, 700
-Besedilo:   Inter, 400 (poudarki 500 ali 600)
-Obe pisavi podpirata č, š, ž (Latin Extended). Naloži samo uporabljene debeline
-in uporabi font-display: swap.
-
-Lestvica (telefon):
-  Naslov 1      28 / 34
-  Naslov 2      22 / 28
-  Naslov 3      18 / 24
-  Besedilo      16 / 24
-  Majhno        14 / 20
-  Opomba        12 / 16
-
-Pravila:
-- Osnovno besedilo nikoli pod 16 px (prepreči samodejni zoom na iPhonu v poljih).
-- Največ dve debelini pisave na zaslonu.
-- Poravnava levo; sredinsko samo kratki napisi in kartica za učenje.
-- Vrstice ne širše od približno 60 znakov.
-
-
-5. RAZMIKI IN POSTAVITEV
-------------------------
-- Osnovna enota je 4 px. Uporabljamo: 4, 8, 12, 16, 24, 32, 48.
-- Stranski rob zaslona 16 px.
-- En stolpec. Na večjih zaslonih je vsebina na sredini, široka največ 480 px.
-- Velikodušen prazen prostor med skupinami (24-32 px), tesen znotraj skupine (8-12 px).
-- Spodnji rob vsebine ima dovolj prostora, da gumb za meni nikoli ne prekrije vsebine.
-- Upošteva varna območja telefona (zareza zgoraj, črta za domov spodaj).
-
-
-6. OBLIKE IN GLOBINA
---------------------
-- Zaobljenost: kartice in gumbi 16 px, vnosna polja 12 px, spodnji panel zgoraj 24 px,
-  oznake (chips) popolnoma okrogle.
-- Globina z obrobami (1 px), ne s senčenjem. Mehka senca samo na elementih, ki
-  lebdijo (gumb za meni, spodnji panel, obvestila).
-- Brez gradientov, brez tekstur, brez ostrih kotov.
-
-
-7. GUMBI
---------
-Višina 52 px, minimalna tipka 48 x 48 px, besedilo 16 px / 600.
-
-Primarni:    modra podlaga, belo besedilo. Samo eden na zaslon.
-Sekundarni:  svetla modra podlaga (#E8ECFF), modro besedilo.
-Terciarni:   samo besedilo v modri barvi, brez ozadja.
-Nevarni:     rdeče besedilo z rdečo obrobo. Nikoli ni primarni gumb; uporabi se
-             šele v potrditvi.
-Ikonski:     48 x 48, okrogel, ikona 24 px.
-
-Stanja:
-- Pritisk: rahlo pomanjšanje (98 %) in temnejša barva, 120 ms.
-- Onemogočen: 40 % prosojnosti, brez senc. Če je mogoče, raje pokaži razlog.
-- Nalaganje: besedilo zamenja majhen vrtljiv krog, širina gumba ostane enaka.
-- Glavni gumb je na telefonu čez celo širino. Dva gumba sta ob strani ali enega
-  pod drugim, nikoli tesno skupaj.
-- Fokus (tipkovnica): 2 px modri obris z 2 px zamikom.
-
-
-8. VNOSNA POLJA
----------------
-- Višina 52 px, obroba 1 px, zaobljenost 12 px, besedilo 16 px.
-- Oznaka je nad poljem, vedno vidna (ne samo placeholder).
-- Fokus: 2 px modra obroba.
-- Napaka: rdeča obroba in kratko, človeško sporočilo pod poljem
-  (npr. "Vpiši svojo šolsko e-pošto").
-- Primerna tipkovnica za vsako polje (e-pošta, številke za kodo).
-- Koda za potrditev: ločena velika polja ali eno široko polje z velikimi
-  številkami, samodejno preskakovanje in prilepljanje.
-- Gumb za prikaz gesla v polju za geslo.
-
-
-9. KARTICE IN SEZNAMI
+RAZMIKI IN POSTAVITEV
 ---------------------
-- Bela površina, obroba 1 px, zaobljenost 16 px, notranji rob 16 px, brez senc.
-- Cela kartica je tipka, če vodi kam; odziv na dotik je rahla sprememba ozadja.
-- Sekundarni podatki so manjši in v sivi barvi.
-- Seznami so zračni: ločilne črte so redke, razmik naredi večino dela.
-- Menu z dodatnimi akcijami ("...") se odpre kot spodnji panel, ne kot majhen
-  spustni meni.
+- Uporabljaj razmikovne spremenljivke iz tokens.css, ki temeljijo na 4 px.
+- Postavitev naj bo prilagodljiva, z zračnimi razmiki in vsebino, prilagojeno
+  širini zaslona.
+- Upoštevaj varna območja mobilnih naprav.
 
-
-10. KARTICA ZA UČENJE
----------------------
-- Velika površina na sredini, besedilo 20-24 px, veliko praznega prostora.
-- Obračanje: 300 ms, mehko, brez poskakovanja.
-- Odgovor se razlikuje po rahli spremembi podlage (svetla modra), ne po novih barvah.
-- Gumba za odgovor: "znam" (zelen pomen) in "ne znam" (nevtralen/siv pomen),
-  vedno z besedilom in ikono, ne samo z barvo.
-- Brez zvokov in konfetov. Napredek je tih (tanka črta ali števec).
-
-
-11. NAVIGACIJA (spodnji meni)
------------------------------
-- Okrogel gumb 56 px, modra podlaga, spodaj desno, mehka senca; vedno dosegljiv
-  s palcem.
-- Odpre se spodnji panel: zaobljen zgoraj (24 px), s ročajem, elementi visoki
-  56 px, ikona + besedilo.
-- Ozadje za panelom se zatemni (40 % črne). Zapre se s tapom zunaj, potegom
-  navzdol ali z gumbom nazaj.
-- Aktivni element je označen s svetlo modro podlago in modrim besedilom.
-- Animacija 250 ms, ease-out.
-- Zgornja vrstica je minimalna: samo ime aplikacije in po potrebi gumb nazaj.
-
-
-12. IKONE
----------
-- Linijske ikone, enotna debelina črte (1.75 px), velikost 24 px (Lucide ali podobno).
-- Samo ena družina ikon v celotni aplikaciji.
-- Ikone podpirajo besedilo; ne nadomeščajo ga, razen pri splošno znanih (nazaj, zapri).
-- Emojijev ne uporabljamo v vmesniku.
-
-
-13. GIBANJE IN ODZIV
+POVRŠINE IN KONTROLE
 --------------------
-- Trajanje 120-250 ms, ease-out. Nič ne traja dlje kot 300 ms.
-- Gibanje pomaga razumeti (panel zdrsne, kartica se obrne), ne okrašuje.
-- Spoštuje nastavitev "zmanjšaj gibanje": takrat samo bledenje.
-- Prehodi med zasloni so enostavni (rahlo bledenje ali majhen zdrs).
-- Nalaganje: skeleti (sive podloge v obliki vsebine) namesto vrtečih krogov,
-  razen v gumbih.
-- Vsaka akcija se takoj odzove vidno, tudi če se rezultat naloži kasneje.
+- Kartice uporabljajo površinsko barvo, tanko obrobo in zaobljenost 16 px.
+- Vnosna polja uporabljajo zaobljenost 12 px in jasno vidno oznako.
+- Gumbi uporabljajo dosledne primarne, sekundarne, besedilne in nevarne sloge.
+- Fokus tipkovnice mora biti jasno viden.
 
-
-14. SPOROČILA IN POTRDITVE
---------------------------
-- Obvestila (toast) so majhna, spodaj nad gumbom za meni, izginejo po 4 s.
-- Brisanje: raje "Razveljavi" v obvestilu kot okno "Si prepričan?".
-  Potrditev samo pri nepovratnih dejanjih (npr. izbris računa).
-- Prazna stanja: ena kratka, prijazna vrstica in ena akcija.
-- Napake: povej, kaj se je zgodilo in kaj naj naredi uporabnik, brez kod.
-
-
-15. TON BESEDILA
-----------------
-- Slovenščina, tikanje, kratki stavki, aktivni glagoli ("Dodaj kartice").
-- Prijazno, ne pretirano navdušeno. Brez klicajev na vsakem koraku.
-- Gumbi so glagoli, ne splošne besede ("Shrani", ne "V redu").
-- Brez žargona (brez "avtentikacija", "token", "OCR" v vmesniku).
-- Enaka beseda za isto stvar v celi aplikaciji.
-
-
-16. DOSTOPNOST
---------------
-- Kontrast vsaj 4.5:1 za besedilo, 3:1 za ikone in obrobe.
-- Vse tipke vsaj 48 x 48 px.
-- Vidni fokus za tipkovnico, smiselen vrstni red tabulatorja.
-- Pravilne oznake (labels) za bralnike zaslona.
-- Besedilo se lahko poveča do 200 % brez izgube uporabnosti.
-- Pomen nikoli samo z barvo.
-
-
-17. TEHNIČNE ZAPOMNITVE
------------------------
-- Barve, razmiki, zaobljenosti in senčenja so CSS spremenljivke (design tokens),
-  na enem mestu; svetli in temni način zamenjata samo vrednosti.
-- Predlagan sklad: Tailwind CSS + shadcn/ui, z zgornjimi vrednostmi kot temo.
-- Fonti: Plus Jakarta Sans in Inter z Google Fonts (ali lokalno za hitrejše nalaganje).
-- Slike in zaslonski posnetki naj bodo stisnjeni; aplikacija naj deluje hitro tudi
-  na šolskem wifiju.
+GIBANJE IN DOSTOPNOST
+---------------------
+- Uporabi kratke, umirjene prehode, ki pomagajo razumeti odziv vmesnika.
+- Upoštevaj sistemsko nastavitev za zmanjšano gibanje.
+- Pomen naj ne bo izražen samo z barvo; za besedilo in ikone uporabi smiselne
+  oznake.

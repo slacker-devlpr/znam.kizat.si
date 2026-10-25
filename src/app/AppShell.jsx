@@ -29,6 +29,7 @@ export function AppShell({ user, onSignOut }) {
     startPractice,
     beginPractice,
     completePractice,
+    resetDeckProgress,
     createDeck,
     renameDeck,
     deleteDeck,
@@ -69,51 +70,64 @@ export function AppShell({ user, onSignOut }) {
     );
   }
 
-  let content;
-  if (page === 'settings') {
-    content = (
-      <SettingsPage
-        email={user.email}
-        tokens={tokens}
-        nextTopUpHours={nextTopUpHours}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onToast={showToast}
-        onSignOut={onSignOut}
-      />
-    );
-  } else if (page === 'tutor') {
-    content = <TutorPage onToast={showToast} onTokensChange={applyTokens} tokens={tokens} nextTopUpHours={nextTopUpHours} />;
-  } else if (page === 'decks' && activeDeck) {
-    content = (
-      <div
-        className={`deck-view${deckAnim === 'enter-detail' ? ' deck-view--enter' : ''}`}
-        key={`detail-${activeDeck.id}`}
-      >
-        <DeckDetailPage
-          deck={activeDeck}
-          decks={decks}
-          onBack={closeDeck}
-          onRenameDeck={renameDeck}
-          onDeleteDeck={(id) => {
-            deleteDeck(id);
-            closeDeck();
-          }}
-          onAddCard={(c) => addCard(activeDeck.id, c)}
-          onAddCards={(cs) => addCards(activeDeck.id, cs)}
-          onEditCard={(cid, patch) => editCard(activeDeck.id, cid, patch)}
-          onDeleteCard={(cid) => deleteCard(activeDeck.id, cid)}
-          onMoveCard={(cid, toId) => moveCard(activeDeck.id, cid, toId)}
-          onPractice={startPractice}
+  const renderPageContent = () => {
+    if (page === 'settings') {
+      return (
+        <SettingsPage
+          email={user.email}
+          tokens={tokens}
+          nextTopUpHours={nextTopUpHours}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onToast={showToast}
+          onSignOut={onSignOut}
+        />
+      );
+    }
+
+    if (page === 'tutor') {
+      return (
+        <TutorPage
           onToast={showToast}
           onTokensChange={applyTokens}
           tokens={tokens}
           nextTopUpHours={nextTopUpHours}
         />
-      </div>
-    );
-  } else {
-    content = (
+      );
+    }
+
+    if (page === 'decks' && activeDeck) {
+      return (
+        <div
+          className={`deck-view${deckAnim === 'enter-detail' ? ' deck-view--enter' : ''}`}
+          key={`detail-${activeDeck.id}`}
+        >
+          <DeckDetailPage
+            deck={activeDeck}
+            decks={decks}
+            onBack={closeDeck}
+            onRenameDeck={renameDeck}
+            onDeleteDeck={(id) => {
+              deleteDeck(id);
+              closeDeck();
+            }}
+            onAddCard={(c) => addCard(activeDeck.id, c)}
+            onAddCards={(cs) => addCards(activeDeck.id, cs)}
+            onEditCard={(cid, patch) => editCard(activeDeck.id, cid, patch)}
+            onDeleteCard={(cid) => deleteCard(activeDeck.id, cid)}
+            onMoveCard={(cid, toId) => moveCard(activeDeck.id, cid, toId)}
+            onPractice={startPractice}
+            onResetProgress={resetDeckProgress}
+            onToast={showToast}
+            onTokensChange={applyTokens}
+            tokens={tokens}
+            nextTopUpHours={nextTopUpHours}
+          />
+        </div>
+      );
+    }
+
+    return (
       <div
         className={`deck-view${deckAnim === 'enter-list' ? ' deck-view--enter-back' : ''}`}
         key="list"
@@ -125,11 +139,12 @@ export function AppShell({ user, onSignOut }) {
           onRenameDeck={renameDeck}
           onDeleteDeck={deleteDeck}
           onPractice={startPractice}
+          onResetProgress={resetDeckProgress}
           onToast={showToast}
         />
       </div>
     );
-  }
+  };
 
   if (practiceDeck && practiceCards) {
     return (
@@ -149,7 +164,7 @@ export function AppShell({ user, onSignOut }) {
         total={TOKEN_CAP}
         onTokenClick={() => navigate('settings')}
       />
-      <main className="app__main">{content}</main>
+      <main className="app__main">{renderPageContent()}</main>
       <BottomPillNav page={page} onNavigate={navigate} />
       {toast && <Toast message={toast.message} undo={toast.undo} onClose={hideToast} />}
       {chooserDeck && (

@@ -1,7 +1,7 @@
-import { Pencil, Trash2, Share2 } from 'lucide-react';
+import { Pencil, Trash2, Share2, RotateCcw } from 'lucide-react';
 import { Sheet, SheetAction } from './Sheet.jsx';
 
-export function DeckOptionsSheet({ deck, onRename, onDelete, onShare, onClose }) {
+export function DeckOptionsSheet({ deck, onRename, onDelete, onShare, onReset, onClose }) {
   return (
     <Sheet title={deck.name} onClose={onClose}>
       <div className="optionsmenu">
@@ -18,6 +18,13 @@ export function DeckOptionsSheet({ deck, onRename, onDelete, onShare, onClose })
         >
           <Pencil size={24} strokeWidth={1.75} aria-hidden="true" />
           <span>Preimenuj</span>
+        </SheetAction>
+        <SheetAction
+          className="optionsmenu__item"
+          onAction={onReset}
+        >
+          <RotateCcw size={24} strokeWidth={1.75} aria-hidden="true" />
+          <span>Ponastavi napredek</span>
         </SheetAction>
         <SheetAction
           className="optionsmenu__item optionsmenu__item--danger"

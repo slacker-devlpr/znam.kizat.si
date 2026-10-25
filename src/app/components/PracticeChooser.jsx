@@ -6,8 +6,8 @@ import { cardCountLabel } from '../lib/utils.js';
 
 const LEVELS = [
   { id: 'poor', label: 'Ne znam', icon: X, match: (score) => score === 0 },
-  { id: 'ok', label: 'Skoraj', icon: RefreshCw, match: (score) => score === 1 || score === 2 },
-  { id: 'well', label: 'Znam', icon: Check, match: (score) => score === 3 },
+  { id: 'ok', label: 'Delno znam', icon: RefreshCw, match: (score) => score === 1 || score === 2 },
+  { id: 'well', label: 'Obvladam', icon: Check, match: (score) => score === 3 },
 ];
 
 const TYPES = [
@@ -135,7 +135,7 @@ function PracticeSettings({
       <div className="practice-chooser__group">
         <div>
           <p className="practice-chooser__label">Katere kartice boš vadil?</p>
-          <p className="practice-chooser__hint">Označi eno ali več skupin glede na to, kako dobro jih poznaš.</p>
+          <p className="practice-chooser__hint">Izberi težavnostne skupine, ki jih želiš vaditi.</p>
         </div>
 
         <div className="level-chips" role="group" aria-label="Ocena znanja">
@@ -153,21 +153,16 @@ function PracticeSettings({
                 <Icon className="level-chip__icon" size={17} strokeWidth={2} aria-hidden="true" />
                 <span className="level-chip__name">{level.label}</span>
                 <span className="level-chip__count">{level.n}</span>
-                <span className="level-chip__check" aria-hidden="true">
-                  {isSelected && <Check size={14} strokeWidth={2.5} />}
-                </span>
               </button>
             );
           })}
         </div>
 
-        {matchedCount === 0 && (
+        {(selected.length === 0 || selectedTypes.length === 0) && (
           <p className="practice-chooser__error">
             {selected.length === 0
               ? 'Izberi vsaj eno oceno znanja.'
-              : selectedTypes.length === 0
-                ? 'Izberi vsaj eno vrsto kartice.'
-                : 'Za izbrane filtre ni flashcardov.'}
+              : 'Izberi vsaj eno vrsto kartice.'}
           </p>
         )}
       </div>

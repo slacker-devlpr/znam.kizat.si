@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Play, ChevronLeft, Check, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Sheet, SheetAction } from '../components/Sheet.jsx';
+import { Dialog } from '../components/Dialog.jsx';
 import { CardForm } from '../components/CardForm.jsx';
 import { AddCardSheet } from '../components/AddCardSheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
@@ -34,6 +35,7 @@ export function DeckDetailPage({
   onDeleteCard,
   onMoveCard,
   onPractice,
+  onResetProgress,
   onToast,
   onTokensChange,
   tokens,
@@ -44,6 +46,8 @@ export function DeckDetailPage({
   const [adding, setAdding] = useState(false);
   const [deckOptions, setDeckOptions] = useState(false);
   const [deletingDeck, setDeletingDeck] = useState(false);
+  const [resetRequested, setResetRequested] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [cardMenu, setCardMenu] = useState(null);
@@ -207,13 +211,34 @@ export function DeckDetailPage({
           onRename={() => setRenaming(true)}
           onDelete={() => setDeletingDeck(true)}
           onShare={() => setSharing(true)}
+          onReset={() => setResetRequested(true)}
           onClose={() => {
             if (deletingDeck) {
               onDeleteDeck(deck.id);
+            } else if (resetRequested) {
+              setResetRequested(false);
+              setDeckOptions(false);
+              setConfirmReset(true);
             } else {
               setDeckOptions(false);
             }
           }}
+        />
+      )}
+
+      {confirmReset && (
+        <Dialog
+          title="Ponastavi napredek?"
+          description="Napredek vseh flashcardov bo ponastavljen na »Ne znam«."
+          confirmLabel="Ponastavi"
+          cancelLabel="Prekliči"
+          danger
+          onConfirm={() => {
+            setConfirmReset(false);
+            onResetProgress(deck.id);
+            onToast('Napredek ponastavljen.');
+          }}
+          onCancel={() => setConfirmReset(false)}
         />
       )}
 
