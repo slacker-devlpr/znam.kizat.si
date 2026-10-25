@@ -43,7 +43,7 @@ import {
   EXTRACT_COST,
 } from './users.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from './mail.js';
-import { streamTutor, extractCards, friendlyAiError } from './ai.js';
+import { streamTutor, generateChatTitle, extractCards, friendlyAiError } from './ai.js';
 
 // Omejitve dolžin vnosov (preprečujejo prevelike ali zlonamerne podatke).
 const MAX_DECK_NAME = 100;
@@ -507,6 +507,25 @@ export async function handleApi(req, res) {
         const chat = await renameChat(user.id, seg[1], cleanText(body.title, MAX_CHAT_TITLE));
         if (!chat) return sendError(res, 404, 'Pogovor ne obstaja.');
         return sendJson(res, 200, { chat });
+      }
+      if (seg.length === 3 && seg[2] === 'title' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
+        await rateLimit(`ai:tutor:ip:${clientIp(req)}`, RATE.tutorIp);
+        const chat = await getChat(user.id, seg[1]);
+        if (!chat) return sendError(res, 404, 'Pogovor ne obstaja.');
+        const body = await readJson(req);
+        const content = cleanText(body.content, MAX_MESSAGE_TEXT);
+        if (!content.trim()) return sendError(res, 400, 'Vsebina za naslov je prazna.');
+        let title;
+        try {
+          title = await generateChatTitle(content);
+        } catch (err) {
+          return sendApiError(res, new ApiError(502, friendlyAiError(err)));
+        }
+        const renamed = await renameChat(user.id, seg[1], cleanText(title, MAX_CHAT_TITLE));
+        if (!renamed) return sendError(res, 404, 'Pogovor ne obstaja.');
+        return sendJson(res, 200, { chat: renamed });
       }
       if (seg.length === 2 && method === 'DELETE') {
         if (!user) return sendError(res, 401, 'Prijavi se.');

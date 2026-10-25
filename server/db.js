@@ -1,4 +1,5 @@
 // Podatkovna plast: PostgreSQL (pg) za komplete, flashcarde in pogovore.
+import { sanitizeChatPreview } from '../shared/chatPreview.js';
 import crypto from 'node:crypto';
 import pg from 'pg';
 
@@ -584,7 +585,13 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
 export async function listChats(userId) {
   const { rows } = await getPool().query(
     `SELECT c.id, c.title, c.created_at, c.updated_at,
-            COUNT(m.id)::int AS message_count
+            COUNT(m.id)::int AS message_count,
+            (SELECT mm.text FROM messages mm
+              WHERE mm.chat_id = c.id AND NULLIF(BTRIM(mm.text), '') IS NOT NULL
+              ORDER BY mm.position DESC, mm.id DESC LIMIT 1) AS last_text,
+            (SELECT mm.image FROM messages mm
+              WHERE mm.chat_id = c.id AND mm.image IS NOT NULL
+              ORDER BY mm.position DESC, mm.id DESC LIMIT 1) AS last_image
        FROM chats c
        LEFT JOIN messages m ON m.chat_id = c.id
       WHERE c.user_id = $1
@@ -592,13 +599,17 @@ export async function listChats(userId) {
       ORDER BY c.updated_at DESC, c.id`,
     [userId]
   );
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    createdAt: Number(r.created_at),
-    updatedAt: Number(r.updated_at),
-    messageCount: r.message_count,
-  }));
+  return rows.map((r) => {
+    const lastText = sanitizeChatPreview(r.last_text);
+    return {
+      id: r.id,
+      title: r.title,
+      createdAt: Number(r.created_at),
+      updatedAt: Number(r.updated_at),
+      messageCount: r.message_count,
+      preview: lastText ? lastText.slice(0, 160) : r.last_image ? 'Slika' : '',
+    };
+  });
 }
 
 export async function getChat(userId, id) {

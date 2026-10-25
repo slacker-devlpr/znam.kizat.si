@@ -141,7 +141,7 @@
 
 .app-loading__meta {
   width: 40%;
-  height: var(--lh-body);
+  height: var(--lh-small);
 }
 
 .app-loading__bar {

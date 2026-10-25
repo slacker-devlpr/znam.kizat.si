@@ -12,6 +12,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .tutor-view--enter {
@@ -64,12 +65,35 @@
   max-width: 260px;
 }
 
+.tutor__searchfield {
+  margin: 0 2px var(--space-3);
+}
+
 .tutor__history {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--space-4) 0 var(--space-8);
+  padding: var(--space-4) 0 calc(var(--space-8) + 96px);
+  overscroll-behavior-y: contain;
+}
+
+/* Gradientni prehod ob spodnjem robu seznama, kjer vsebina postopoma zbledi,
+   da se rob posode ne vidi. Spodnji odmik seznama (zgoraj) je dovolj velik,
+   da se zadnja vrstica popolnoma umakne nad ta prehod. */
+.tutor__history-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--bg) 60%, transparent) 55%,
+    var(--bg)
+  );
 }
 
 /* Skeletni prikaz pogovorov med nalaganjem zgodovine. */
@@ -86,19 +110,53 @@
   height: var(--lh-small);
 }
 
-.skeleton--meta {
-  display: inline-block;
-  width: 34%;
-  height: var(--fs-note);
-  vertical-align: middle;
+.skeleton--time {
+  flex-shrink: 0;
+  width: 44px;
+  height: var(--lh-note);
 }
 
-/* Zgodovina pogovorov */
+.skeleton--preview {
+  display: block;
+  width: 80%;
+  height: var(--fs-note);
+  margin-top: 6px;
+}
+
+.skeleton--group-title {
+  display: block;
+  width: 28%;
+  height: var(--lh-note);
+}
+
+.skeleton--intro {
+  display: block;
+  width: 230px;
+  max-width: 100%;
+  height: var(--lh-small);
+}
+
+/* Zgodovina pogovorov — razdeljena po dnevih z lepljivimi naslovi. */
+.chatgroup + .chatgroup {
+  margin-top: var(--space-4);
+}
+
+.chatgroup__title {
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-2);
+  font-size: var(--fs-note);
+  font-weight: 600;
+  line-height: var(--lh-note);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
 .chatlist {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .chatitem {
@@ -107,7 +165,7 @@
   align-items: center;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-input);
   transition: border-color 120ms ease-out, background-color 120ms ease-out;
 }
 
@@ -121,8 +179,8 @@
   flex: 1;
   min-width: 0;
   display: block;
-  padding: var(--space-3) var(--space-4);
-  padding-right: var(--space-2);
+  padding: var(--space-3) var(--space-3);
+  padding-right: var(--space-1);
   border: none;
   background: none;
   text-align: left;
@@ -134,25 +192,53 @@
   cursor: default;
 }
 
+.chatitem__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .chatitem__title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-body);
   line-height: var(--lh-small);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.chatitem__meta {
-  margin-top: 2px;
+.chatitem__time {
+  flex-shrink: 0;
   font-size: var(--fs-note);
+  line-height: var(--lh-note);
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.chatitem__preview {
+  margin: 2px 0 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chatitem__options {
   flex-shrink: 0;
   margin-right: var(--space-2);
+}
+
+.tutor__empty {
+  margin: var(--space-6) 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
 }
 
 /* Klepet */
@@ -455,7 +541,6 @@
   flex-shrink: 0;
   position: relative;
   z-index: 2;
-  margin-top: calc(-1 * var(--space-6));
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

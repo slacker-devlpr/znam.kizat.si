@@ -13,6 +13,8 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
   const [sharing, setSharing] = useState(null);
   const [resetRequested, setResetRequested] = useState(false);
   const [confirmReset, setConfirmReset] = useState(null);
+  const [deleteRequested, setDeleteRequested] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
 
   return (
     <div className="page page-decks">
@@ -73,11 +75,14 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
         <DeckOptionsSheet
           deck={options}
           onRename={() => setRenaming(options)}
-          onDelete={() => onDeleteDeck(options.id)}
+          onDelete={() => setDeleteRequested(true)}
           onShare={() => setSharing(options)}
           onReset={() => setResetRequested(true)}
           onClose={() => {
-            if (resetRequested) {
+            if (deleteRequested) {
+              setDeleteRequested(false);
+              setConfirmDelete(options);
+            } else if (resetRequested) {
               setResetRequested(false);
               setConfirmReset(options);
             }
@@ -100,6 +105,22 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
             onToast('Napredek ponastavljen.');
           }}
           onCancel={() => setConfirmReset(null)}
+        />
+      )}
+
+      {confirmDelete && (
+        <Dialog
+          title="Izbriši komplet?"
+          description={`Komplet »${confirmDelete.name}« in vsi flashcardi v njem bodo trajno izbrisani.`}
+          confirmLabel="Izbriši"
+          cancelLabel="Prekliči"
+          danger
+          onConfirm={() => {
+            const deckId = confirmDelete.id;
+            setConfirmDelete(null);
+            onDeleteDeck(deckId);
+          }}
+          onCancel={() => setConfirmDelete(null)}
         />
       )}
 

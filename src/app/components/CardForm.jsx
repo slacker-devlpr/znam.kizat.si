@@ -90,14 +90,11 @@ export function CardForm({
         <>
           <Field
             id="card-back"
-            label="Beseda ali fraza, ki jo skrijemo"
+            label="Beseda ali fraza, ki bo skrita"
             value={back}
             onChange={(e) => setBack(e.target.value)}
             placeholder="dveh celic"
           />
-          <p className="cardform__hint">
-            Vpiši del stavka natanko tako, kot je zapisan. Med vadbo bo ta del skrit.
-          </p>
           {invalidCloze && cleanBack && (
             <p className="cardform__validation" role="status">
               Odgovor mora biti v stavku natanko enkrat. Označi kratek, jasen del.

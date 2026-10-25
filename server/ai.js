@@ -84,6 +84,26 @@ export async function* streamTutor(messages) {
   }
 }
 
+export async function generateChatTitle(content) {
+  const client = getClient();
+  const completion = await client.chat.completions.create({
+    model: MODEL,
+    max_tokens: 64,
+    thinking: { type: 'disabled' },
+    messages: [
+      {
+        role: 'system',
+        content: 'Iz vsebine ustvari jasen, naraven in uporabniku razumljiv naslov pogovora v slovenščini. Prepoznaj glavno temo ali uporabnikovo potrebo, bodi dovolj konkreten, da naslov pomaga prepoznati pogovor, in uporabi največ 8 besed. Izogibaj se splošnim naslovom, kot so »Pogovor« ali »Vprašanje«. Vrni samo naslov, brez narekovajev, uvoda ali Markdowna.',
+      },
+      { role: 'user', content },
+    ],
+  });
+
+  const title = completion.choices?.[0]?.message?.content?.trim();
+  if (!title) throw new Error('Umetna inteligenca ni ustvarila naslova pogovora.');
+  return title.slice(0, 100);
+}
+
 // Iz besedila modela varno izlušči seznam flashcardov.
 // Ob neveljavnem izpisu modela vrnemo enotno, uporabniku prijazno sporočilo.
 export function parseCardsJson(text) {

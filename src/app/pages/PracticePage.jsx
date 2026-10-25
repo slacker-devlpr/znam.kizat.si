@@ -113,7 +113,13 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const current = queue[0];
   const totalShowings = answered + queue.length;
-  const progress = finished ? 100 : totalShowings ? Math.round((answered / totalShowings) * 100) : 0;
+  // Pri eni sami kartici ni vmesnega napredka — drsnik naj bo že na koncu.
+  const progress =
+    finished || totalShowings === 1
+      ? 100
+      : totalShowings
+        ? Math.round((answered / totalShowings) * 100)
+        : 0;
 
   const flip = () => {
     if (leaving || finished || flipped) return;

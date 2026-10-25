@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil, Sparkles } from 'lucide-react';
+import { Bot, ChevronLeft, ImagePlus, ArrowUp, Trash2, X, MoreVertical, Pencil, Search, Sparkles } from 'lucide-react';
 import { Markdown } from '../components/Markdown.jsx';
 import { Spinner } from '../components/Spinner.jsx';
 import { Sheet, SheetAction } from '../components/Sheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
+import { sanitizeChatPreview } from '../../../shared/chatPreview.js';
 import {
   listChats,
   createChat,
@@ -13,16 +14,51 @@ import {
   sendMessage,
   compressImage,
   fixMathDelimiters,
+  generateChatTitle as apiGenerateChatTitle,
   MAX_CHATS,
 } from '../lib/tutor.js';
 import { makeId, hoursLabel, readSkeletonCount, writeSkeletonCount } from '../lib/utils.js';
 
-function msgCountLabel(n) {
-  const m = n % 100;
-  if (m === 1) return 'sporočilo';
-  if (m === 2) return 'sporočili';
-  if (m === 3 || m === 4) return 'sporočila';
-  return 'sporočil';
+const timeFmt = new Intl.DateTimeFormat('sl-SI', { hour: '2-digit', minute: '2-digit' });
+const dayMonthFmt = new Intl.DateTimeFormat('sl-SI', { day: 'numeric', month: 'long' });
+const dayMonthYearFmt = new Intl.DateTimeFormat('sl-SI', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+function formatTime(ts) {
+  return timeFmt.format(new Date(ts));
+}
+
+function dayLabel(ts) {
+  const now = new Date();
+  const d = new Date(ts);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const that = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((today - that) / 86400000);
+  if (diff <= 0) return 'Danes';
+  if (diff === 1) return 'Včeraj';
+  return d.getFullYear() === now.getFullYear()
+    ? dayMonthFmt.format(d)
+    : dayMonthYearFmt.format(d);
+}
+
+function groupByDay(list) {
+  const groups = [];
+  for (const c of list) {
+    const label = dayLabel(c.updatedAt);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(c);
+    else groups.push({ label, items: [c] });
+  }
+  return groups;
+}
+
+function previewText(text, image) {
+  const one = sanitizeChatPreview(text);
+  if (one) return one;
+  return image ? 'Slika' : '';
 }
 
 function friendlyError(err) {
@@ -64,10 +100,18 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [openingChatId, setOpeningChatId] = useState(null);
   const [skeletonChatCount] = useState(() => readSkeletonCount('znam_chat_count', 4));
+  const [query, setQuery] = useState('');
+  const historyLoadedRef = useRef(false);
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
   const scrollRef = useRef(null);
+  const historyRef = useRef(null);
+  const pendingScrollRef = useRef(null);
+
+  useEffect(() => {
+    if (historyLoadedRef.current) writeSkeletonCount('znam_chat_count', chats.length);
+  }, [chats.length]);
 
   const trimmed = text.trim();
   const outOfTokens = (tokens ?? 0) <= 0;
@@ -81,6 +125,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
         const list = await listChats();
         const next = list.slice(0, MAX_CHATS);
         if (!cancelled) setChats(next);
+        historyLoadedRef.current = true;
         writeSkeletonCount('znam_chat_count', next.length);
       } catch {
         /* prazno — napaka se pokaže ob interakciji */
@@ -119,18 +164,27 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     }
   }, [activeChat?.id, activeChat?.messages.length, lastMessage?.text, lastMessage?.reasoning, sending]);
 
+  // Ob prvem prikazu se seznam začne na vrhu; ob vrnitvi obnovimo položaj.
+  useLayoutEffect(() => {
+    if (activeChat || historyLoading) return;
+    const el = historyRef.current;
+    if (!el) return;
+    if (pendingScrollRef.current != null) {
+      el.scrollTop = pendingScrollRef.current;
+      pendingScrollRef.current = null;
+    } else {
+      el.scrollTop = 0;
+    }
+  }, [activeChat, historyLoading]);
+
   const runSend = async () => {
     if (!canSend) return;
 
     let chat = activeChat;
+    const isFirstQuestion = !chat;
     if (!chat) {
-      const title = trimmed
-        ? trimmed.length > 48
-          ? `${trimmed.slice(0, 47)}…`
-          : trimmed
-        : 'Nov pogovor';
       try {
-        const created = await createChat(title);
+        const created = await createChat('Nov pogovor');
         setChats((prev) => [created, ...prev].slice(0, MAX_CHATS));
         chat = { id: created.id, title: created.title, messages: [] };
         setActiveChat(chat);
@@ -149,7 +203,11 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
       c ? { ...c, messages: [...c.messages, userMsg, assistantMsg] } : c
     );
     setChats((prev) =>
-      prev.map((c) => (c.id === chatId ? { ...c, updatedAt: Date.now() } : c))
+      prev.map((c) =>
+        c.id === chatId
+          ? { ...c, updatedAt: Date.now(), preview: previewText(trimmed, image) }
+          : c
+      )
     );
 
     setText('');
@@ -170,6 +228,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     };
 
     const buffer = { reasoning: '', text: '' };
+    let responseText = '';
     let timer = null;
     const flush = () => {
       if (buffer.reasoning) {
@@ -185,6 +244,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     };
     const onDelta = (field, delta) => {
       buffer[field] += delta;
+      if (field === 'text') responseText += delta;
       if (timer == null) {
         timer = setTimeout(() => {
           timer = null;
@@ -196,11 +256,30 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     try {
       const result = await sendMessage(chatId, { text: trimmed, image: image || null }, onDelta);
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
+      if (isFirstQuestion && responseText.trim()) {
+        try {
+          const answerExcerpt = responseText.trim().slice(0, 300);
+          const titleSource = `Vprašanje: ${trimmed}\nOdgovor: ${answerExcerpt}`;
+          const generated = await apiGenerateChatTitle(chatId, titleSource);
+          setChats((prev) =>
+            prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
+          );
+          setActiveChat((c) => (c?.id === chatId ? { ...c, title: generated.title } : c));
+        } catch (err) {
+          onToast?.(friendlyError(err));
+        }
+      }
     } catch (err) {
       applyDelta(assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
     } finally {
       if (timer != null) clearTimeout(timer);
       flush();
+      const assistantPreview = previewText(responseText, null);
+      if (assistantPreview) {
+        setChats((prev) =>
+          prev.map((c) => (c.id === chatId ? { ...c, preview: assistantPreview } : c))
+        );
+      }
       setSending(false);
     }
   };
@@ -256,6 +335,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   };
 
   const openChat = async (id) => {
+    pendingScrollRef.current = historyRef.current?.scrollTop ?? 0;
     setOpeningChatId(id);
     try {
       const chat = await getChat(id);
@@ -272,6 +352,17 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     setChatAnim('enter-back');
     setActiveChat(null);
   };
+
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? chats.filter(
+        (c) =>
+          (c.title || '').toLowerCase().includes(q) ||
+          (c.preview || '').toLowerCase().includes(q)
+      )
+    : chats;
+  const groups = groupByDay(filtered);
+
   return (
     <div className="tutor">
       <div
@@ -328,68 +419,115 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
             </div>
           </div>
         ) : (
-          <div className="tutor__history">
-            <div className="tutor__intro">
-              <Bot size={40} strokeWidth={1.75} aria-hidden="true" className="tutor__intro-icon" />
-              <p className="tutor__intro-text">Tukaj se lahko pogovarjaš s svojim inštruktorjem.</p>
-            </div>
+          <>
+            <div className="tutor__history" ref={historyRef}>
+              {(historyLoading ? skeletonChatCount > 0 : chats.length > 0) && (
+                <div className="searchfield tutor__searchfield">
+                  <Search className="searchfield__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <input
+                    className="searchfield__input"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Išči pogovore"
+                    aria-label="Išči pogovore"
+                    enterKeyHint="search"
+                  />
+                </div>
+              )}
 
-            {historyLoading ? (
-              <ul className="chatlist" role="status" aria-label="Nalagam pogovore">
-                {Array.from({ length: skeletonChatCount }).map((_, i) => (
-                  <li key={i}>
-                    <div className="chatitem chatitem--skeleton">
-                      <div className="chatitem__hit">
-                        <h3 className="chatitem__title">
-                          <span className="skeleton skeleton--title" />
-                        </h3>
-                        <p className="chatitem__meta">
-                          <span className="skeleton skeleton--meta" />
-                        </p>
-                      </div>
-                      <span className="icon-btn icon-btn--small chatitem__options" aria-hidden="true">
-                        <MoreVertical className="skeleton-icon" size={20} strokeWidth={1.75} />
-                      </span>
+              {!historyLoading && chats.length === 0 && (
+                <div className="tutor__intro">
+                  <Bot size={40} strokeWidth={1.75} aria-hidden="true" className="tutor__intro-icon" />
+                  <p className="tutor__intro-text">Tukaj se lahko pogovarjaš s svojim inštruktorjem.</p>
+                </div>
+              )}
+
+              {historyLoading ? (
+                <div role="status" aria-label="Nalagam pogovore">
+                  {                  skeletonChatCount > 0 ? (
+                    <>
+                      <section className="chatgroup chatgroup--skeleton">
+                        <h2 className="chatgroup__title">
+                          <span className="skeleton skeleton--group-title" />
+                        </h2>
+                        <ul className="chatlist">
+                          {Array.from({ length: skeletonChatCount }).map((_, i) => (
+                            <li key={i}>
+                              <div className="chatitem chatitem--skeleton">
+                                <div className="chatitem__hit">
+                                  <div className="chatitem__top">
+                                    <span className="skeleton skeleton--title" />
+                                    <span className="skeleton skeleton--time" />
+                                  </div>
+                                  <span className="skeleton skeleton--preview" />
+                                </div>
+                                <span className="icon-btn icon-btn--small chatitem__options" aria-hidden="true">
+                                  <MoreVertical className="skeleton-icon" size={20} strokeWidth={1.75} />
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    </>
+                  ) : (
+                    <div className="tutor__intro">
+                      <Bot size={40} strokeWidth={1.75} aria-hidden="true" className="skeleton-icon" />
+                      <p className="tutor__intro-text">
+                        <span className="skeleton skeleton--intro" />
+                      </p>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            ) : chats.length > 0 ? (
-              <ul className="chatlist">
-                {chats.map((c) => (
-                  <li key={c.id}>
-                    <div className="chatitem">
-                      <button
-                        type="button"
-                        className="chatitem__hit"
-                        onClick={() => openChat(c.id)}
-                        disabled={openingChatId === c.id}
-                      >
-                        <h3 className="chatitem__title">{c.title}</h3>
-                        {openingChatId === c.id ? (
-                          <p className="chatitem__meta">
-                            <Spinner size="sm" decorative />
-                          </p>
-                        ) : (
-                          <p className="chatitem__meta">
-                            {c.messageCount} {msgCountLabel(c.messageCount)}
-                          </p>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn--small chatitem__options"
-                        onClick={() => setChatOptions(c)}
-                        aria-label={`Možnosti za ${c.title}`}
-                      >
-                        <MoreVertical size={20} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+                  )}
+                </div>
+              ) : !historyLoading && chats.length > 0 && groups.length === 0 ? (
+                <p className="tutor__empty">Ni zadetkov za »{query}«.</p>
+              ) : (
+                groups.map((group) => (
+                  <section className="chatgroup" key={group.label}>
+                    <h2 className="chatgroup__title">{group.label}</h2>
+                    <ul className="chatlist">
+                      {group.items.map((c) => (
+                        <li key={c.id}>
+                          <div className="chatitem">
+                            <button
+                              type="button"
+                              className="chatitem__hit"
+                              onClick={() => openChat(c.id)}
+                              disabled={openingChatId === c.id}
+                            >
+                              <div className="chatitem__top">
+                                <h3 className="chatitem__title">{c.title}</h3>
+                                <time className="chatitem__time" dateTime={new Date(c.updatedAt).toISOString()}>
+                                  {formatTime(c.updatedAt)}
+                                </time>
+                              </div>
+                              <p className="chatitem__preview">
+                                {openingChatId === c.id ? (
+                                  <Spinner size="sm" decorative />
+                                ) : (
+                                  c.preview || ''
+                                )}
+                              </p>
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn icon-btn--small chatitem__options"
+                              onClick={() => setChatOptions(c)}
+                              aria-label={`Možnosti za ${c.title}`}
+                            >
+                              <MoreVertical size={20} strokeWidth={1.75} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))
+              )}
+            </div>
+            <div className="tutor__history-fade" aria-hidden="true" />
+          </>
         )}
       </div>
 

@@ -56,6 +56,18 @@ export async function renameChat(id, title) {
   return data.chat;
 }
 
+export async function generateChatTitle(id, content) {
+  const res = await fetch(`/api/chats/${encodeURIComponent(id)}/title`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+    credentials: 'include',
+  });
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return data.chat;
+}
+
 export async function deleteChat(id) {
   const res = await fetch(`/api/chats/${encodeURIComponent(id)}`, {
     method: 'DELETE',

@@ -45,7 +45,8 @@ export function DeckDetailPage({
 
   const [adding, setAdding] = useState(false);
   const [deckOptions, setDeckOptions] = useState(false);
-  const [deletingDeck, setDeletingDeck] = useState(false);
+  const [deleteRequested, setDeleteRequested] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -209,12 +210,14 @@ export function DeckDetailPage({
         <DeckOptionsSheet
           deck={deck}
           onRename={() => setRenaming(true)}
-          onDelete={() => setDeletingDeck(true)}
+          onDelete={() => setDeleteRequested(true)}
           onShare={() => setSharing(true)}
           onReset={() => setResetRequested(true)}
           onClose={() => {
-            if (deletingDeck) {
-              onDeleteDeck(deck.id);
+            if (deleteRequested) {
+              setDeleteRequested(false);
+              setDeckOptions(false);
+              setConfirmDelete(true);
             } else if (resetRequested) {
               setResetRequested(false);
               setDeckOptions(false);
@@ -239,6 +242,21 @@ export function DeckDetailPage({
             onToast('Napredek ponastavljen.');
           }}
           onCancel={() => setConfirmReset(false)}
+        />
+      )}
+
+      {confirmDelete && (
+        <Dialog
+          title="Izbriši komplet?"
+          description={`Komplet »${deck.name}« in vsi flashcardi v njem bodo trajno izbrisani.`}
+          confirmLabel="Izbriši"
+          cancelLabel="Prekliči"
+          danger
+          onConfirm={() => {
+            setConfirmDelete(false);
+            onDeleteDeck(deck.id);
+          }}
+          onCancel={() => setConfirmDelete(false)}
         />
       )}
 
