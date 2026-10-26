@@ -193,107 +193,187 @@
   align-self: center;
 }
 
-.deck-summary {
-  margin-bottom: var(--space-6);
+/* Junak kompleta: naslov, krožni napredek, statistika in glavno dejanje. */
+.deck-hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
 }
 
-.deck-summary__row {
+/* Mehak barvni sij v kotu kartice. */
+.deck-hero::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: -90px;
+  right: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--accent-soft), transparent 68%);
+  pointer-events: none;
+}
+
+.deck-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.deck-hero__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
-.deck-summary__left {
+.deck-hero__heading {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 
-.deck-summary__back {
+.deck-hero__back {
   margin-left: calc(-1 * var(--space-2));
 }
 
-.deck-summary__left .deck-summary__name {
-  margin-bottom: 0;
+.deck-hero__title {
   min-width: 0;
+}
+
+.deck-hero__name {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.deck-summary__meta {
-  font-size: var(--fs-small);
-  color: var(--text-secondary);
+.deck-hero__options {
+  flex-shrink: 0;
 }
 
-.deck-summary__progress {
+.deck-hero__overview {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
-.deck-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+.deck-hero__summary {
+  flex: 1;
+  min-width: 0;
 }
 
-.deck-stats {
-  margin-top: var(--space-4);
-}
-
-.deck-stats__line {
+.deck-hero__meta {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
   gap: var(--space-2);
   font-size: var(--fs-small);
   color: var(--text-secondary);
-  margin-bottom: var(--space-3);
+  margin: 0 0 var(--space-3);
+  text-align: center;
 }
 
-.deck-stats__levels {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.deck-hero__levels {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
-.deck-stat {
+@media (max-width: 420px) {
+  .deck-hero__overview {
+    gap: var(--space-3);
+  }
+
+  .deck-hero__overview .progress-ring {
+    width: 104px;
+    height: 104px;
+  }
+}
+
+.deck-hero__actions {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3);
-  background-color: var(--surface);
+  gap: var(--space-3);
+}
+
+.deck-level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  transition: border-color 120ms ease-out;
 }
 
-.deck-stat__value {
+.deck-level__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+}
+
+.deck-level__value {
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: var(--fs-h3);
   line-height: 1;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
-.deck-stat__label {
-  font-size: var(--fs-note);
-  color: var(--text-secondary);
+.deck-level__label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.deck-stat--well .deck-stat__value {
+.deck-level--well .deck-level__icon {
+  background-color: var(--success-soft);
   color: var(--success);
 }
 
-.deck-stat--ok .deck-stat__value {
+.deck-level--ok .deck-level__icon {
+  background-color: var(--accent-soft);
   color: var(--accent);
 }
 
-.deck-stat--poor .deck-stat__value {
-  color: var(--text-secondary);
+.deck-level--poor .deck-level__icon {
+  background-color: var(--error-soft);
+  color: var(--error);
+}
+
+.deck-level--well .deck-level__value {
+  color: var(--success);
+}
+
+.deck-level--ok .deck-level__value {
+  color: var(--accent);
+}
+
+.deck-level--poor .deck-level__value {
+  color: var(--error);
 }
 
 .optionsmenu {

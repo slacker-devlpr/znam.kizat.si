@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Play, ChevronLeft, Check, RefreshCw, X } from 'lucide-react';
-import { ProgressBar } from '../../practice/components/ProgressBar.jsx';
+import { ProgressRing } from '../../practice/components/ProgressRing.jsx';
 import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { CardForm } from '../components/CardForm.jsx';
@@ -10,6 +10,7 @@ import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 import { CardTypeBadge } from '../components/CardTypeBadge.jsx';
 import { deckProgress } from '../../shared/content.js';
+import { cardCountLabel } from '../../shared/lib/utils.js';
 
 const CARD_STATUS = {
   well: { label: 'Obvladam', icon: Check, cls: 'well' },
@@ -67,65 +68,76 @@ export function DeckDetailPage({
 
   return (
     <div className="page page-deck">
-      <section className="deck-summary">
-        <div className="deck-summary__row">
-          <div className="deck-summary__left">
+      <section className="deck-hero" aria-label={`Povzetek kompleta ${deck.name}`}>
+        <div className="deck-hero__header">
+          <div className="deck-hero__heading">
             <button
               type="button"
-              className="icon-btn icon-btn--small deck-summary__back"
+              className="icon-btn icon-btn--small deck-hero__back"
               onClick={onBack}
               aria-label="Nazaj"
             >
               <ChevronLeft size={28} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <h1 className="page-title deck-summary__name">{deck.name}</h1>
+            <div className="deck-hero__title">
+              <h1 className="deck-hero__name">{deck.name}</h1>
+            </div>
           </div>
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn deck-hero__options"
             onClick={() => setDeckOptions(true)}
             aria-label="Možnosti kompleta"
           >
             <MoreVertical size={24} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
-        <div className="deck-summary__progress">
-          <ProgressBar value={p.percent} />
-          <span className="deckcard__fraction">{p.percent} %</span>
+
+        <p className="deck-hero__meta">
+          <span>{cardCountLabel(p.total)}</span>
+          <span aria-hidden="true">·</span>
+          <span>vadil {deck.practised}-krat</span>
+        </p>
+        <div className="deck-hero__overview">
+          <ProgressRing value={p.percent} label="Napredek kompleta" />
+          <div className="deck-hero__summary">
+            <div className="deck-hero__levels">
+              {['well', 'ok', 'poor'].map((key) => {
+                const status = CARD_STATUS[key];
+                const StatusIcon = status.icon;
+                return (
+                  <div key={key} className={`deck-level deck-level--${status.cls}`}>
+                    <span className="deck-level__icon" aria-hidden="true">
+                      <StatusIcon size={15} strokeWidth={2} />
+                    </span>
+                    <span className="deck-level__label">{status.label}</span>
+                    <span className="deck-level__value">{p[key]}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
-        <div className="deck-stats">
-          <div className="deck-stats__line">
-            <span>{p.total} flashcardov</span>
-            <span aria-hidden="true">·</span>
-            <span>vadil {deck.practised}-krat</span>
-          </div>
-          <div className="deck-stats__levels">
-            <div className="deck-stat deck-stat--well">
-              <span className="deck-stat__value">{p.well}</span>
-              <span className="deck-stat__label">Obvladam</span>
-            </div>
-            <div className="deck-stat deck-stat--ok">
-              <span className="deck-stat__value">{p.ok}</span>
-              <span className="deck-stat__label">Delno znam</span>
-            </div>
-            <div className="deck-stat deck-stat--poor">
-              <span className="deck-stat__value">{p.poor}</span>
-              <span className="deck-stat__label">Ne znam</span>
-            </div>
-          </div>
+
+        <div className="deck-hero__actions">
+          <button
+            type="button"
+            className="btn btn--primary btn--full"
+            onClick={() => onPractice(deck)}
+          >
+            <Play size={20} strokeWidth={2} aria-hidden="true" />
+            Začni vadbo
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary btn--full"
+            onClick={() => setAdding(true)}
+          >
+            <Plus size={20} strokeWidth={2} aria-hidden="true" />
+            Dodaj flashcarde
+          </button>
         </div>
       </section>
-
-      <div className="deck-actions">
-        <button type="button" className="btn btn--primary btn--full" onClick={() => onPractice(deck)}>
-          <Play size={20} strokeWidth={2} aria-hidden="true" />
-          Začni vadbo
-        </button>
-        <button type="button" className="btn btn--secondary btn--full" onClick={() => setAdding(true)}>
-          <Plus size={20} strokeWidth={2} aria-hidden="true" />
-          Dodaj flashcarde
-        </button>
-      </div>
 
       <section className="cardlist">
         <h2 className="cardlist__heading">Flashcardi</h2>

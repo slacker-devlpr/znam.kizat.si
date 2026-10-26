@@ -19,7 +19,7 @@
 
 .skeleton--preview {
   display: block;
-  width: 80%;
+  width: 40%;
   height: var(--lh-small);
   margin-top: 2px;
 }

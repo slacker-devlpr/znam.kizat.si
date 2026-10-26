@@ -38,14 +38,49 @@
     min-width: 0;
   }
 
-  /* Gumba za dejanja v kompletu drug ob drugem. */
-  .deck-actions {
-    flex-direction: row;
+  /* Kazalniki obvladanja (Obvladam / Delno znam / Ne znam) gredo na širokih
+     zaslonih v tri stolpce kot navpične kartice. */
+  .deck-hero__levels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
   }
 
-  .deck-actions .btn {
-    width: auto;
-    flex: 1;
+  .deck-level {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-3);
+    text-align: center;
+  }
+
+  .deck-level__icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .deck-level__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .deck-level__value {
+    order: 1;
+    font-size: var(--fs-h2);
+    line-height: 1;
+  }
+
+  .deck-level__label {
+    flex: none;
+    order: 2;
+    min-width: 0;
+    max-width: 100%;
+    font-size: var(--fs-note);
+    line-height: var(--lh-note);
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* Pogovor s tutorjem ostane berljivo ozek. */
