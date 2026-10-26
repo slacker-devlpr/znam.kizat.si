@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bot, ChevronLeft, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { Spinner } from '../../shared/components/Spinner.jsx';
