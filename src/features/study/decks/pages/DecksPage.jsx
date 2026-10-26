@@ -15,6 +15,9 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
   const [confirmReset, setConfirmReset] = useState(null);
   const [deleteRequested, setDeleteRequested] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const sortedDecks = [...decks].sort(
+    (a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
+  );
 
   return (
     <div className="page page-decks">
@@ -33,7 +36,7 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
         </div>
       ) : (
         <ul className="decklist">
-          {decks.map((deck) => (
+          {sortedDecks.map((deck) => (
             <li key={deck.id}>
               <DeckCard
                 deck={deck}

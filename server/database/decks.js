@@ -3,7 +3,7 @@ import { getPool, fetchCards, mapDeck, ownedDeck, ownedCard } from './core.js';
 
 export async function listDecks(userId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised FROM decks WHERE user_id = $1 ORDER BY created_at, id',
+    'SELECT id, name, practised, created_at, updated_at FROM decks WHERE user_id = $1 ORDER BY updated_at DESC, created_at DESC, id',
     [userId]
   );
   const decks = [];
@@ -24,11 +24,12 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [] }
   const client = await p.connect();
   const deckId = id || crypto.randomUUID();
   const safePractised = Math.max(0, Math.floor(Number(practised) || 0));
+  const now = Date.now();
   try {
     await client.query('BEGIN');
     await client.query(
-      'INSERT INTO decks (id, user_id, name, practised, created_at) VALUES ($1, $2, $3, $4, $5)',
-      [deckId, userId, name, safePractised, Date.now()]
+      'INSERT INTO decks (id, user_id, name, practised, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)',
+      [deckId, userId, name, safePractised, now]
     );
     let position = 0;
     for (const card of cards) {
@@ -51,8 +52,8 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [] }
 
 export async function renameDeck(userId, id, name) {
   const { rows } = await getPool().query(
-    'UPDATE decks SET name = $3 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised',
-    [id, userId, name]
+    'UPDATE decks SET name = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised, created_at, updated_at',
+    [id, userId, name, Date.now()]
   );
   if (rows.length === 0) return null;
   return mapDeck(rows[0], await fetchCards(id));
@@ -100,6 +101,7 @@ export async function addCards(userId, deckId, cards) {
         score,
       });
     }
+    await client.query('UPDATE decks SET updated_at = $2 WHERE id = $1', [deckId, Date.now()]);
     await client.query('COMMIT');
     return created;
   } catch (err) {
@@ -150,6 +152,12 @@ export async function updateCard(userId, id, patch) {
     `UPDATE cards SET ${sets.join(', ')} WHERE id = $${i} RETURNING id, front, back, type, score`,
     values
   );
+  if (rows.length) {
+    await getPool().query('UPDATE decks SET updated_at = $2 WHERE id = $1', [
+      owned.deck_id,
+      Date.now(),
+    ]);
+  }
   return rows.length ? rows[0] : null;
 }
 
@@ -157,6 +165,10 @@ export async function deleteCard(userId, id) {
   const owned = await ownedCard(userId, id);
   if (!owned) return false;
   await getPool().query('DELETE FROM cards WHERE id = $1', [id]);
+  await getPool().query('UPDATE decks SET updated_at = $2 WHERE id = $1', [
+    owned.deck_id,
+    Date.now(),
+  ]);
   return true;
 }
 
@@ -166,7 +178,7 @@ export async function moveCard(userId, id, toDeckId) {
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      `SELECT 1 FROM cards c JOIN decks d ON d.id = c.deck_id
+      `SELECT c.deck_id FROM cards c JOIN decks d ON d.id = c.deck_id
         WHERE c.id = $1 AND d.user_id = $2`,
       [id, userId]
     );
@@ -190,6 +202,12 @@ export async function moveCard(userId, id, toDeckId) {
       'UPDATE cards SET deck_id = $2, position = $3 WHERE id = $1 RETURNING id, front, back, type, score',
       [id, toDeckId, posRows[0].next]
     );
+    const now = Date.now();
+    await client.query('UPDATE decks SET updated_at = $2 WHERE id IN ($1, $3)', [
+      owned.rows[0].deck_id,
+      now,
+      toDeckId,
+    ]);
     await client.query('COMMIT');
     return rows.length ? rows[0] : null;
   } catch (err) {
@@ -220,7 +238,10 @@ export async function applyScores(userId, deckId, scores) {
         [cardId, clamped, deckId]
       );
     }
-    await client.query('UPDATE decks SET practised = practised + 1 WHERE id = $1', [deckId]);
+    await client.query('UPDATE decks SET practised = practised + 1, updated_at = $2 WHERE id = $1', [
+      deckId,
+      Date.now(),
+    ]);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -246,6 +267,7 @@ export async function resetDeckProgress(userId, deckId) {
       return null;
     }
     await client.query('UPDATE cards SET score = 0 WHERE deck_id = $1', [deckId]);
+    await client.query('UPDATE decks SET updated_at = $2 WHERE id = $1', [deckId, Date.now()]);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -255,4 +277,3 @@ export async function resetDeckProgress(userId, deckId) {
   }
   return getDeck(userId, deckId);
 }
-

@@ -66,9 +66,12 @@ export function initDb() {
           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           practised INTEGER NOT NULL DEFAULT 0,
-          created_at BIGINT NOT NULL
+          created_at BIGINT NOT NULL,
+          updated_at BIGINT NOT NULL DEFAULT 0
         )
       `);
+      await p.query('ALTER TABLE decks ADD COLUMN IF NOT EXISTS updated_at BIGINT NOT NULL DEFAULT 0');
+      await p.query('UPDATE decks SET updated_at = created_at WHERE updated_at = 0');
       await p.query(`
         CREATE TABLE IF NOT EXISTS cards (
           id TEXT PRIMARY KEY,
@@ -179,13 +182,19 @@ export async function fetchCards(deckId) {
 }
 
 export function mapDeck(row, cards) {
-  return { id: row.id, name: row.name, practised: row.practised, cards };
+  return {
+    id: row.id,
+    name: row.name,
+    practised: row.practised,
+    updatedAt: Number(row.updated_at ?? row.created_at ?? 0),
+    cards,
+  };
 }
 
 // Komplet pripada uporabniku; sicer vrne null (prepreči dostop do tujih podatkov).
 export async function ownedDeck(userId, deckId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised FROM decks WHERE id = $1 AND user_id = $2',
+    'SELECT id, name, practised, created_at, updated_at FROM decks WHERE id = $1 AND user_id = $2',
     [deckId, userId]
   );
   return rows.length ? rows[0] : null;

@@ -205,20 +205,6 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
 }
 
-/* Mehak barvni sij v kotu kartice. */
-.deck-hero::before {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  top: -90px;
-  right: -70px;
-  width: 220px;
-  height: 220px;
-  border-radius: var(--radius-full);
-  background: radial-gradient(circle, var(--accent-soft), transparent 68%);
-  pointer-events: none;
-}
-
 .deck-hero > * {
   position: relative;
   z-index: 1;

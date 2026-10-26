@@ -101,7 +101,7 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
     );
     const newDeckId = crypto.randomUUID();
     await client.query(
-      'INSERT INTO decks (id, user_id, name, practised, created_at) VALUES ($1, $2, $3, 0, $4)',
+      'INSERT INTO decks (id, user_id, name, practised, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $4)',
       [newDeckId, toUserId, src.rows[0].name, Date.now()]
     );
     let position = 0;
@@ -121,4 +121,3 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
     client.release();
   }
 }
-

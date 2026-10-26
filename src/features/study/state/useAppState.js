@@ -172,12 +172,14 @@ export function useAppState({ user, onSignOut } = {}) {
   };
 
   const completePractice = (deckId, scores) => {
+    const updatedAt = Date.now();
     setDecks((ds) =>
       ds.map((d) =>
         d.id === deckId
           ? {
               ...d,
               practised: d.practised + 1,
+              updatedAt,
               cards: d.cards.map((c) =>
                 scores && scores[c.id] !== undefined ? { ...c, score: scores[c.id] } : c
               ),
@@ -188,9 +190,12 @@ export function useAppState({ user, onSignOut } = {}) {
     run(() => api('POST', `/decks/${deckId}/complete`, { scores }));
   };
   const resetDeckProgress = (deckId) => {
+    const updatedAt = Date.now();
     setDecks((ds) =>
       ds.map((d) =>
-        d.id === deckId ? { ...d, cards: d.cards.map((c) => ({ ...c, score: 0 })) } : d
+        d.id === deckId
+          ? { ...d, updatedAt, cards: d.cards.map((c) => ({ ...c, score: 0 })) }
+          : d
       )
     );
     run(() => api('POST', `/decks/${deckId}/reset`));
@@ -198,12 +203,13 @@ export function useAppState({ user, onSignOut } = {}) {
 
   // Kompleti
   const createDeck = (name) => {
-    const deck = { id: makeId('d'), name, practised: 0, cards: [] };
+    const deck = { id: makeId('d'), name, practised: 0, updatedAt: Date.now(), cards: [] };
     setDecks((ds) => [...ds, deck]);
     run(() => api('POST', '/decks', { id: deck.id, name }));
   };
   const renameDeck = (id, name) => {
-    setDecks((ds) => ds.map((d) => (d.id === id ? { ...d, name } : d)));
+    const updatedAt = Date.now();
+    setDecks((ds) => ds.map((d) => (d.id === id ? { ...d, name, updatedAt } : d)));
     run(() => api('PATCH', `/decks/${id}`, { name }));
   };
   const deleteDeck = (id) => {
@@ -211,7 +217,7 @@ export function useAppState({ user, onSignOut } = {}) {
     if (!deck) return;
     setDecks((ds) => ds.filter((d) => d.id !== id));
     showToast('Komplet izbrisan.', () => {
-      setDecks((ds) => [...ds, deck]);
+      setDecks((ds) => [...ds, { ...deck, updatedAt: Date.now() }]);
       run(() =>
         api('POST', '/decks', {
           id: deck.id,
@@ -226,6 +232,7 @@ export function useAppState({ user, onSignOut } = {}) {
 
   // Flashcardi
   const addCard = (deckId, card) => {
+    const updatedAt = Date.now();
     const newCard = {
       id: makeId('c'),
       front: card.front,
@@ -234,11 +241,14 @@ export function useAppState({ user, onSignOut } = {}) {
       score: 0,
     };
     setDecks((ds) =>
-      ds.map((d) => (d.id === deckId ? { ...d, cards: [...d.cards, newCard] } : d))
+      ds.map((d) =>
+        d.id === deckId ? { ...d, updatedAt, cards: [...d.cards, newCard] } : d
+      )
     );
     run(() => api('POST', `/decks/${deckId}/cards`, { cards: [newCard] }));
   };
   const addCards = (deckId, cards) => {
+    const updatedAt = Date.now();
     const newCards = cards.map((c) => ({
       id: makeId('c'),
       front: c.front,
@@ -247,15 +257,22 @@ export function useAppState({ user, onSignOut } = {}) {
       score: 0,
     }));
     setDecks((ds) =>
-      ds.map((d) => (d.id === deckId ? { ...d, cards: [...d.cards, ...newCards] } : d))
+      ds.map((d) =>
+        d.id === deckId ? { ...d, updatedAt, cards: [...d.cards, ...newCards] } : d
+      )
     );
     run(() => api('POST', `/decks/${deckId}/cards`, { cards: newCards }));
   };
   const editCard = (deckId, cardId, patch) => {
+    const updatedAt = Date.now();
     setDecks((ds) =>
       ds.map((d) =>
         d.id === deckId
-          ? { ...d, cards: d.cards.map((c) => (c.id === cardId ? { ...c, ...patch } : c)) }
+          ? {
+              ...d,
+              updatedAt,
+              cards: d.cards.map((c) => (c.id === cardId ? { ...c, ...patch } : c)),
+            }
           : d
       )
     );
@@ -265,14 +282,21 @@ export function useAppState({ user, onSignOut } = {}) {
     const deck = decks.find((d) => d.id === deckId);
     const card = deck?.cards.find((c) => c.id === cardId);
     if (!card) return;
+    const updatedAt = Date.now();
     setDecks((ds) =>
       ds.map((d) =>
-        d.id === deckId ? { ...d, cards: d.cards.filter((c) => c.id !== cardId) } : d
+        d.id === deckId
+          ? { ...d, updatedAt, cards: d.cards.filter((c) => c.id !== cardId) }
+          : d
       )
     );
     showToast('Flashcard izbrisan.', () => {
       setDecks((ds) =>
-        ds.map((d) => (d.id === deckId ? { ...d, cards: [...d.cards, card] } : d))
+        ds.map((d) =>
+          d.id === deckId
+            ? { ...d, updatedAt: Date.now(), cards: [...d.cards, card] }
+            : d
+        )
       );
       run(() => api('POST', `/decks/${deckId}/cards`, { cards: [card] }));
     });
@@ -282,10 +306,13 @@ export function useAppState({ user, onSignOut } = {}) {
     const from = decks.find((d) => d.id === fromDeckId);
     const card = from?.cards.find((c) => c.id === cardId);
     if (!card) return;
+    const updatedAt = Date.now();
     setDecks((ds) =>
       ds.map((d) => {
-        if (d.id === fromDeckId) return { ...d, cards: d.cards.filter((c) => c.id !== cardId) };
-        if (d.id === toDeckId) return { ...d, cards: [...d.cards, card] };
+        if (d.id === fromDeckId) {
+          return { ...d, updatedAt, cards: d.cards.filter((c) => c.id !== cardId) };
+        }
+        if (d.id === toDeckId) return { ...d, updatedAt, cards: [...d.cards, card] };
         return d;
       })
     );
