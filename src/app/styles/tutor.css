@@ -119,8 +119,8 @@
 .skeleton--preview {
   display: block;
   width: 80%;
-  height: var(--fs-note);
-  margin-top: 6px;
+  height: var(--lh-small);
+  margin-top: 2px;
 }
 
 .skeleton--group-title {

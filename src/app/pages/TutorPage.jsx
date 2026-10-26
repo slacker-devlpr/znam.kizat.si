@@ -55,6 +55,34 @@ function groupByDay(list) {
   return groups;
 }
 
+function readSkeletonGroups(count) {
+  try {
+    const raw = localStorage.getItem('znam_chat_groups');
+    if (raw != null) {
+      const sizes = JSON.parse(raw);
+      if (
+        Array.isArray(sizes) &&
+        sizes.every((size) => Number.isInteger(size) && size > 0) &&
+        sizes.reduce((total, size) => total + size, 0) <= MAX_CHATS
+      ) {
+        return sizes;
+      }
+    }
+  } catch {
+    /* Fall back to the previously stored chat count. */
+  }
+  return count > 0 ? [count] : [];
+}
+
+function writeSkeletonGroups(list) {
+  try {
+    const sizes = groupByDay(list).map((group) => group.items.length);
+    localStorage.setItem('znam_chat_groups', JSON.stringify(sizes));
+  } catch {
+    /* Ignore unavailable storage. */
+  }
+}
+
 function previewText(text, image) {
   const one = sanitizeChatPreview(text);
   if (one) return one;
@@ -100,6 +128,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [openingChatId, setOpeningChatId] = useState(null);
   const [skeletonChatCount] = useState(() => readSkeletonCount('znam_chat_count', 4));
+  const [skeletonGroups] = useState(() => readSkeletonGroups(skeletonChatCount));
   const [query, setQuery] = useState('');
   const historyLoadedRef = useRef(false);
 
@@ -110,8 +139,11 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const pendingScrollRef = useRef(null);
 
   useEffect(() => {
-    if (historyLoadedRef.current) writeSkeletonCount('znam_chat_count', chats.length);
-  }, [chats.length]);
+    if (historyLoadedRef.current) {
+      writeSkeletonCount('znam_chat_count', chats.length);
+      writeSkeletonGroups(chats);
+    }
+  }, [chats]);
 
   const trimmed = text.trim();
   const outOfTokens = (tokens ?? 0) <= 0;
@@ -127,6 +159,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
         if (!cancelled) setChats(next);
         historyLoadedRef.current = true;
         writeSkeletonCount('znam_chat_count', next.length);
+        writeSkeletonGroups(next);
       } catch {
         /* prazno — napaka se pokaže ob interakciji */
       } finally {
@@ -421,7 +454,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
         ) : (
           <>
             <div className="tutor__history" ref={historyRef}>
-              {(historyLoading ? skeletonChatCount > 0 : chats.length > 0) && (
+              {(historyLoading ? skeletonGroups.length > 0 : chats.length > 0) && (
                 <div className="searchfield tutor__searchfield">
                   <Search className="searchfield__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
                   <input
@@ -445,31 +478,33 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
 
               {historyLoading ? (
                 <div role="status" aria-label="Nalagam pogovore">
-                  {                  skeletonChatCount > 0 ? (
+                  {skeletonGroups.length > 0 ? (
                     <>
-                      <section className="chatgroup chatgroup--skeleton">
-                        <h2 className="chatgroup__title">
-                          <span className="skeleton skeleton--group-title" />
-                        </h2>
-                        <ul className="chatlist">
-                          {Array.from({ length: skeletonChatCount }).map((_, i) => (
-                            <li key={i}>
-                              <div className="chatitem chatitem--skeleton">
-                                <div className="chatitem__hit">
-                                  <div className="chatitem__top">
-                                    <span className="skeleton skeleton--title" />
-                                    <span className="skeleton skeleton--time" />
+                      {skeletonGroups.map((groupSize, groupIndex) => (
+                        <section className="chatgroup chatgroup--skeleton" key={groupIndex}>
+                          <h2 className="chatgroup__title">
+                            <span className="skeleton skeleton--group-title" />
+                          </h2>
+                          <ul className="chatlist">
+                            {Array.from({ length: groupSize }).map((_, i) => (
+                              <li key={i}>
+                                <div className="chatitem chatitem--skeleton">
+                                  <div className="chatitem__hit">
+                                    <div className="chatitem__top">
+                                      <span className="skeleton skeleton--title" />
+                                      <span className="skeleton skeleton--time" />
+                                    </div>
+                                    <span className="skeleton skeleton--preview" />
                                   </div>
-                                  <span className="skeleton skeleton--preview" />
+                                  <span className="icon-btn icon-btn--small chatitem__options" aria-hidden="true">
+                                    <MoreVertical className="skeleton-icon" size={20} strokeWidth={1.75} />
+                                  </span>
                                 </div>
-                                <span className="icon-btn icon-btn--small chatitem__options" aria-hidden="true">
-                                  <MoreVertical className="skeleton-icon" size={20} strokeWidth={1.75} />
-                                </span>
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      </section>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      ))}
                     </>
                   ) : (
                     <div className="tutor__intro">
