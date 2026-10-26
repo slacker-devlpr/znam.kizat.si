@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { LandingPage } from './landing/LandingPage.jsx';
-import { AppShell } from './app/AppShell.jsx';
-import { LoadingScreen } from './app/components/LoadingScreen.jsx';
-import { api } from './app/lib/api.js';
+import { LandingPage } from './features/landing/LandingPage.jsx';
+import { AppShell } from './features/study/AppShell.jsx';
+import { LoadingScreen } from './features/study/shared/components/LoadingScreen.jsx';
+import { api } from './features/study/shared/lib/api.js';
 
 const TITLE_LANDING = 'Znam – Brezplačen AI tutor in pametno učenje';
 const TITLE_APP = 'znam.kizat.si';
