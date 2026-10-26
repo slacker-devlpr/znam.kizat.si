@@ -28,7 +28,10 @@ function dayLabel(ts) {
 
 export function groupByDay(list) {
   const groups = [];
-  for (const chat of list) {
+  const newestFirst = [...list].sort(
+    (a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
+  );
+  for (const chat of newestFirst) {
     const label = dayLabel(chat.updatedAt);
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.items.push(chat);

@@ -98,12 +98,33 @@
 
 .flashcard {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--space-2);
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--space-3);
+}
+
+.flashcard__preview-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.flashcard__preview-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-input);
 }
 
 .flashcard__text {
@@ -173,6 +194,7 @@
 }
 
 .flashcard__front {
+  display: block;
   font-size: var(--fs-body);
   font-weight: 500;
   margin-bottom: var(--space-1);
@@ -182,6 +204,7 @@
 }
 
 .flashcard__back {
+  display: block;
   font-size: var(--fs-small);
   color: var(--text-secondary);
   overflow: hidden;
@@ -191,6 +214,39 @@
 
 .flashcard__options {
   align-self: center;
+}
+
+.flashcard-preview__type {
+  margin: 0 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-note);
+  text-align: center;
+}
+
+.flashcard-preview__stage {
+  width: 100%;
+  perspective: 1200px;
+}
+
+.flashcard-preview__stage .card3d__inner {
+  min-height: 220px;
+}
+
+.flashcard-preview__answer {
+  border-radius: 3px;
+  background-color: var(--success-soft);
+  color: var(--success);
+}
+
+.flashcard-preview__blank {
+  border-bottom: 2px dashed var(--accent);
+}
+
+.flashcard-preview__hint {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  text-align: center;
 }
 
 /* Junak kompleta: naslov, krožni napredek, statistika in glavno dejanje. */
