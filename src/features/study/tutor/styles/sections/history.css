@@ -18,10 +18,34 @@
 }
 
 .skeleton--preview {
+  position: relative;
   display: block;
-  width: 40%;
+  width: 65%;
   height: var(--lh-small);
   margin-top: 2px;
+  background-color: transparent;
+  animation: none;
+}
+
+.skeleton--preview::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-full);
+  background-color: var(--border);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.chatgroup--skeleton .chatlist > li:nth-child(3n + 2) .skeleton--preview {
+  width: 45%;
+}
+
+.chatgroup--skeleton .chatlist > li:nth-child(3n) .skeleton--preview {
+  width: 55%;
 }
 
 .skeleton--group-title {
@@ -64,6 +88,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  height: calc(var(--space-3) * 2 + var(--lh-small) * 2 + 4px);
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-input);

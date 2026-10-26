@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Bot, ChevronLeft } from 'lucide-react';
+import { Bot, ChevronLeft, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { Spinner } from '../../shared/components/Spinner.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
@@ -27,6 +27,18 @@ function Reasoning({ text, active }) {
 }
 
 export function TutorConversation({ chat, sending, scrollRef, onBack }) {
+  const [expandedImage, setExpandedImage] = useState(null);
+
+  useEffect(() => {
+    if (!expandedImage) return undefined;
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setExpandedImage(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expandedImage]);
+
   return (
     <div className="tutor__chat">
       <header className="tutor__header">
@@ -47,7 +59,14 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
             <div key={message.id} className="msg msg--user">
               <div className="msg__bubble">
                 {message.image && (
-                  <img className="msg__image" src={message.image} alt="Priložena slika" />
+                  <button
+                    type="button"
+                    className="msg__image-button"
+                    onClick={() => setExpandedImage(message.image)}
+                    aria-label="Povečaj priloženo sliko"
+                  >
+                    <img className="msg__image" src={message.image} alt="" />
+                  </button>
                 )}
                 {message.text && <p className="msg__text">{message.text}</p>}
               </div>
@@ -75,6 +94,30 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
           )
         )}
       </div>
+      {expandedImage && (
+        <div
+          className="msg-image-overlay"
+          onClick={() => setExpandedImage(null)}
+        >
+          <div
+            className="msg-image-viewer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Povečana priložena slika"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="icon-btn msg-image-viewer__close"
+              onClick={() => setExpandedImage(null)}
+              aria-label="Zapri povečano sliko"
+            >
+              <X size={24} aria-hidden="true" />
+            </button>
+            <img src={expandedImage} alt="Povečana priložena slika" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
