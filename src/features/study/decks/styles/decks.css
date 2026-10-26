@@ -119,6 +119,11 @@
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out;
+}
+
+.flashcard__preview-trigger:active {
+  transform: scale(0.98);
 }
 
 .flashcard__preview-trigger:focus-visible {
