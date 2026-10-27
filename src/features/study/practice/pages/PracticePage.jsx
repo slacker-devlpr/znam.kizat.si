@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Check, Minus, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
+import { playPracticeSound } from '../lib/sounds.js';
 
 const ANSWERS = {
   know: { label: 'Znam', icon: Check, cls: 'well' },
@@ -110,8 +111,18 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
   const [confirmExit, setConfirmExit] = useState(false);
   const reviewedCards = useRef(new Set());
+  const previousShowing = useRef(null);
 
   const current = queue[0];
+  useEffect(() => {
+    if (!current) return;
+    const showing = `${current.card.id}-${current.showing}`;
+    if (previousShowing.current && previousShowing.current !== showing) {
+      playPracticeSound('next');
+    }
+    previousShowing.current = showing;
+  }, [current]);
+
   const totalShowings = answered + queue.length;
   // Pri eni sami kartici ni vmesnega napredka — drsnik naj bo že na koncu.
   const progress =
@@ -123,6 +134,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const flip = () => {
     if (leaving || finished || flipped) return;
+    playPracticeSound('flip');
     setFlipped(true);
   };
 
@@ -145,6 +157,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const answer = (kind) => {
     if (!flipped || leaving || finished || !current) return;
+    playPracticeSound('click');
     const { card, showing } = current;
 
     const cur = scores[card.id] ?? 0;
@@ -173,6 +186,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
   };
 
   const confirmEarlyExit = () => {
+    playPracticeSound('click');
     setConfirmExit(false);
     finish(scores, reviewedCards.current.size > 0);
   };
@@ -228,7 +242,14 @@ export function PracticePage({ deck, onExit, onComplete }) {
             </div>
           </div>
           <div className="practice-done__cta">
-            <button type="button" className="btn btn--primary btn--full" onClick={onExit}>
+            <button
+              type="button"
+              className="btn btn--primary btn--full"
+              onClick={() => {
+                playPracticeSound('click');
+                onExit();
+              }}
+            >
               Nadaljuj
             </button>
           </div>
@@ -249,7 +270,10 @@ export function PracticePage({ deck, onExit, onComplete }) {
         <button
           type="button"
           className="icon-btn"
-          onClick={() => setConfirmExit(true)}
+          onClick={() => {
+            playPracticeSound('click');
+            setConfirmExit(true);
+          }}
           aria-label="Končaj vadbo"
         >
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -341,7 +365,10 @@ export function PracticePage({ deck, onExit, onComplete }) {
           confirmLabel="Končaj"
           cancelLabel="Nadaljuj z vadbo"
           onConfirm={confirmEarlyExit}
-          onCancel={() => setConfirmExit(false)}
+          onCancel={() => {
+            playPracticeSound('click');
+            setConfirmExit(false);
+          }}
         />
       )}
     </div>

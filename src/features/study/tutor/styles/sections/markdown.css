@@ -185,8 +185,9 @@
   stroke-width: 1;
 }
 
-.tutor-graph__legend {
+.markdown .tutor-graph__legend {
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2) var(--space-4);
