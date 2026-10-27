@@ -252,7 +252,7 @@ export function SettingsPage({
   return (
     <div className="page page-settings">
       <section className="settings-section">
-        <h2 className="settings-section__title">Videz</h2>
+        <h2 className="settings-section__title">Splošno</h2>
         <div className="settings-card">
           <div className="settings-row">
             <span className="settings-row__title">Temni način</span>
