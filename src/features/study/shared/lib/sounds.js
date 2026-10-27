@@ -13,6 +13,11 @@ const SOUND_CUES = {
     { frequency: 620, duration: 0.07, volume: 0.016 },
     { frequency: 830, delay: 0.045, duration: 0.09, volume: 0.012 },
   ],
+  success: [
+    { frequency: 520, duration: 0.13, volume: 0.014 },
+    { frequency: 660, delay: 0.09, duration: 0.15, volume: 0.012 },
+    { frequency: 790, delay: 0.19, duration: 0.2, volume: 0.01 },
+  ],
 };
 
 export function readUiSoundsEnabled() {

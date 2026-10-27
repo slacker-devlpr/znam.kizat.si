@@ -151,6 +151,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
     }
     setStats({ up, down, same });
     setPraise(scoreMessage({ up, down, same }));
+    playUiSound('success');
     setFinished(true);
     if (shouldPersist) onComplete(nextScores);
   };
