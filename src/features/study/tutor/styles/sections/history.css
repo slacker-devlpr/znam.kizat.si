@@ -50,8 +50,8 @@
 
 .skeleton--group-title {
   display: block;
-  width: 28%;
-  max-width: 160px;
+  width: 14%;
+  max-width: 80px;
   height: var(--lh-note);
 }
 

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
 const WIDTH = 640;
 const HEIGHT = 360;
@@ -320,50 +320,6 @@ function GraphSvg({ graph }) {
   );
 }
 
-function GraphDataTable({ graph }) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
-
-  return (
-    <div className={`tutor-graph__data${open ? ' tutor-graph__data--open' : ''}`}>
-      <button
-        type="button"
-        className="tutor-graph__data-toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span>Prikaži podatke</span>
-        <span className="tutor-graph__data-chevron" aria-hidden="true" />
-      </button>
-      <div id={panelId} className="tutor-graph__data-panel" aria-hidden={!open}>
-        <div className="tutor-graph__table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Niz</th>
-                <th scope="col">{graph.xLabel}</th>
-                <th scope="col">{graph.yLabel}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {graph.series.flatMap((item, seriesIndex) =>
-                item.points.map((point, pointIndex) => (
-                  <tr key={`${seriesIndex}-${pointIndex}`}>
-                    <th scope="row">{item.name}</th>
-                    <td>{point ? (graph.hasBars ? point.x : formatTick(point.x)) : '—'}</td>
-                    <td>{point ? formatTick(point.y) : 'Prekinitev'}</td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function Graph({ source }) {
   let parsed;
   try {
@@ -392,7 +348,6 @@ export function Graph({ source }) {
           ))}
         </ul>
       )}
-      <GraphDataTable graph={graph} />
     </figure>
   );
 }
