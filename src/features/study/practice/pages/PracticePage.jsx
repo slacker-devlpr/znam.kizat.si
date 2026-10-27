@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Check, Minus, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
-import { playPracticeSound } from '../lib/sounds.js';
+import { playUiSound } from '../../shared/lib/sounds.js';
 
 const ANSWERS = {
   know: { label: 'Znam', icon: Check, cls: 'well' },
@@ -118,7 +118,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
     if (!current) return;
     const showing = `${current.card.id}-${current.showing}`;
     if (previousShowing.current && previousShowing.current !== showing) {
-      playPracticeSound('next');
+      playUiSound('next');
     }
     previousShowing.current = showing;
   }, [current]);
@@ -134,7 +134,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const flip = () => {
     if (leaving || finished || flipped) return;
-    playPracticeSound('flip');
+    playUiSound('flip');
     setFlipped(true);
   };
 
@@ -157,7 +157,6 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   const answer = (kind) => {
     if (!flipped || leaving || finished || !current) return;
-    playPracticeSound('click');
     const { card, showing } = current;
 
     const cur = scores[card.id] ?? 0;
@@ -186,7 +185,6 @@ export function PracticePage({ deck, onExit, onComplete }) {
   };
 
   const confirmEarlyExit = () => {
-    playPracticeSound('click');
     setConfirmExit(false);
     finish(scores, reviewedCards.current.size > 0);
   };
@@ -245,10 +243,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
             <button
               type="button"
               className="btn btn--primary btn--full"
-              onClick={() => {
-                playPracticeSound('click');
-                onExit();
-              }}
+              onClick={onExit}
             >
               Nadaljuj
             </button>
@@ -270,10 +265,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
         <button
           type="button"
           className="icon-btn"
-          onClick={() => {
-            playPracticeSound('click');
-            setConfirmExit(true);
-          }}
+          onClick={() => setConfirmExit(true)}
           aria-label="Končaj vadbo"
         >
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -365,10 +357,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
           confirmLabel="Končaj"
           cancelLabel="Nadaljuj z vadbo"
           onConfirm={confirmEarlyExit}
-          onCancel={() => {
-            playPracticeSound('click');
-            setConfirmExit(false);
-          }}
+          onCancel={() => setConfirmExit(false)}
         />
       )}
     </div>

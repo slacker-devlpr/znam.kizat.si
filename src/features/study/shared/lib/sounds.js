@@ -3,7 +3,7 @@ let audioUnavailable = false;
 
 const SOUND_CUES = {
   click: [{ frequency: 1050, endFrequency: 760, duration: 0.035, volume: 0.018 }],
-  flip: [{ frequency: 480, endFrequency: 690, duration: 0.09, volume: 0.022, type: 'triangle' }],
+  flip: [{ frequency: 340, endFrequency: 210, duration: 0.075, volume: 0.014, type: 'triangle' }],
   next: [
     { frequency: 620, duration: 0.07, volume: 0.016 },
     { frequency: 830, delay: 0.045, duration: 0.09, volume: 0.012 },
@@ -24,7 +24,7 @@ function getAudioContext() {
       audioContext = new AudioContextConstructor();
     } catch (error) {
       audioUnavailable = true;
-      console.warn('Practice sounds are unavailable.', error);
+      console.warn('Interface sounds are unavailable.', error);
       return null;
     }
   }
@@ -53,7 +53,7 @@ function playTone(context, cue) {
   oscillator.stop(endAt);
 }
 
-export function playPracticeSound(name) {
+export function playUiSound(name) {
   const context = getAudioContext();
   const cues = SOUND_CUES[name];
   if (!context || !cues) return;
@@ -61,7 +61,7 @@ export function playPracticeSound(name) {
   const play = () => cues.forEach((cue) => playTone(context, cue));
   if (context.state === 'suspended') {
     context.resume().then(play).catch((error) => {
-      console.warn('Could not start practice sounds.', error);
+      console.warn('Could not start interface sounds.', error);
     });
   } else {
     play();

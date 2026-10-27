@@ -3,6 +3,7 @@ import { LandingPage } from './features/landing/LandingPage.jsx';
 import { AppShell } from './features/study/AppShell.jsx';
 import { LoadingScreen } from './features/study/shared/components/LoadingScreen.jsx';
 import { api } from './features/study/shared/lib/api.js';
+import { playUiSound } from './features/study/shared/lib/sounds.js';
 
 const TITLE_LANDING = 'Znam – Brezplačen AI tutor in pametno učenje';
 const TITLE_APP = 'znam.kizat.si';
@@ -35,6 +36,18 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
   const [bootingVariant] = useState(() => (readAuthHint() ? 'app' : 'landing'));
+
+  useEffect(() => {
+    const handleButtonClick = (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest('button, [role="button"]');
+      if (!button || button.matches(':disabled, [aria-disabled="true"], .card3d')) return;
+      playUiSound('click');
+    };
+
+    document.addEventListener('click', handleButtonClick, true);
+    return () => document.removeEventListener('click', handleButtonClick, true);
+  }, []);
 
   // Ob zagonu preveri, ali seja (HttpOnly piškotek) še velja.
   useEffect(() => {
@@ -84,4 +97,3 @@ export default function App() {
 
   return <LandingPage onAuth={handleAuth} />;
 }
-
