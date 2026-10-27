@@ -221,7 +221,17 @@ function PasswordForm({ onClose, onToast }) {
   );
 }
 
-export function SettingsPage({ email, tokens, nextTopUpHours, theme, onToggleTheme, onToast, onSignOut }) {
+export function SettingsPage({
+  email,
+  tokens,
+  nextTopUpHours,
+  theme,
+  onToggleTheme,
+  soundsEnabled,
+  onToggleSounds,
+  onToast,
+  onSignOut,
+}) {
   const [pwOpen, setPwOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -253,6 +263,19 @@ export function SettingsPage({ email, tokens, nextTopUpHours, theme, onToggleThe
               className={`switch${theme === 'dark' ? ' switch--on' : ''}`}
               onClick={onToggleTheme}
               aria-label="Temni način"
+            >
+              <span className="switch__thumb" />
+            </button>
+          </div>
+          <div className="settings-row">
+            <span className="settings-row__title">Zvočni učinki</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundsEnabled}
+              className={`switch${soundsEnabled ? ' switch--on' : ''}`}
+              onClick={onToggleSounds}
+              aria-label="Zvočni učinki"
             >
               <span className="switch__thumb" />
             </button>

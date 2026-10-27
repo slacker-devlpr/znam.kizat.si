@@ -11,6 +11,7 @@ import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 import { CardTypeBadge, cardTypeLabel } from '../components/CardTypeBadge.jsx';
 import { deckProgress } from '../../shared/content.js';
 import { cardCountLabel } from '../../shared/lib/utils.js';
+import { playUiSound } from '../../shared/lib/sounds.js';
 
 const CARD_STATUS = {
   well: { label: 'Obvladam', icon: Check, cls: 'well' },
@@ -322,7 +323,10 @@ export function DeckDetailPage({
               <button
                 type="button"
                 className={`card3d${previewFlipped ? ' card3d--flipped' : ''}`}
-                onClick={() => setPreviewFlipped((flipped) => !flipped)}
+                onClick={() => {
+                  playUiSound('flip');
+                  setPreviewFlipped((flipped) => !flipped);
+                }}
                 aria-label={previewFlipped ? 'Pokaži sprednjo stran' : 'Pokaži zadnjo stran'}
               >
                 <span className="card3d__inner">

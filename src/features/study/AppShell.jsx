@@ -24,6 +24,8 @@ export function AppShell({ user, onSignOut }) {
     toast,
     theme,
     toggleTheme,
+    soundsEnabled,
+    toggleSounds,
     showToast,
     hideToast,
     startPractice,
@@ -79,6 +81,8 @@ export function AppShell({ user, onSignOut }) {
           nextTopUpHours={nextTopUpHours}
           theme={theme}
           onToggleTheme={toggleTheme}
+          soundsEnabled={soundsEnabled}
+          onToggleSounds={toggleSounds}
           onToast={showToast}
           onSignOut={onSignOut}
         />

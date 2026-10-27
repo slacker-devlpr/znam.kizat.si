@@ -1,14 +1,36 @@
 let audioContext;
 let audioUnavailable = false;
+let soundsEnabled;
+const SOUNDS_ENABLED_KEY = 'znam_sounds_enabled';
 
 const SOUND_CUES = {
-  click: [{ frequency: 1050, endFrequency: 760, duration: 0.035, volume: 0.018 }],
+  click: [{ frequency: 440, endFrequency: 280, duration: 0.065, volume: 0.018, type: 'triangle' }],
   flip: [{ frequency: 340, endFrequency: 210, duration: 0.075, volume: 0.014, type: 'triangle' }],
   next: [
     { frequency: 620, duration: 0.07, volume: 0.016 },
     { frequency: 830, delay: 0.045, duration: 0.09, volume: 0.012 },
   ],
 };
+
+export function readUiSoundsEnabled() {
+  if (soundsEnabled !== undefined) return soundsEnabled;
+
+  try {
+    soundsEnabled = localStorage.getItem(SOUNDS_ENABLED_KEY) !== 'false';
+  } catch {
+    soundsEnabled = true;
+  }
+  return soundsEnabled;
+}
+
+export function setUiSoundsEnabled(enabled) {
+  soundsEnabled = enabled;
+  try {
+    localStorage.setItem(SOUNDS_ENABLED_KEY, String(enabled));
+  } catch {
+    // Keep the setting for this session if storage is unavailable.
+  }
+}
 
 function getAudioContext() {
   if (audioUnavailable || typeof window === 'undefined') return null;
@@ -54,6 +76,8 @@ function playTone(context, cue) {
 }
 
 export function playUiSound(name) {
+  if (!readUiSoundsEnabled()) return;
+
   const context = getAudioContext();
   const cues = SOUND_CUES[name];
   if (!context || !cues) return;

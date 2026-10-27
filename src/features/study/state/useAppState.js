@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { makeId, writeSkeletonCount } from '../shared/lib/utils.js';
 import { api } from '../shared/lib/api.js';
 import { buildPracticeSelection } from '../practice/lib/practice.js';
+import { readUiSoundsEnabled, setUiSoundsEnabled } from '../shared/lib/sounds.js';
 
 export function useAppState({ user, onSignOut } = {}) {
   const [page, setPage] = useState('decks');
@@ -16,6 +17,7 @@ export function useAppState({ user, onSignOut } = {}) {
   const [theme, setTheme] = useState(
     () => document.documentElement.getAttribute('data-theme') || 'light'
   );
+  const [soundsEnabled, setSoundsEnabled] = useState(readUiSoundsEnabled);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(null);
   const [tokens, setTokens] = useState(user?.tokens ?? 0);
@@ -31,6 +33,14 @@ export function useAppState({ user, onSignOut } = {}) {
       } catch (e) {
         /* ignore */
       }
+      return next;
+    });
+  };
+
+  const toggleSounds = () => {
+    setSoundsEnabled((previous) => {
+      const next = !previous;
+      setUiSoundsEnabled(next);
       return next;
     });
   };
@@ -357,6 +367,8 @@ export function useAppState({ user, onSignOut } = {}) {
     toast,
     theme,
     toggleTheme,
+    soundsEnabled,
+    toggleSounds,
     showToast,
     hideToast,
     startPractice,
