@@ -24,6 +24,14 @@
   --success-soft-hover: #d6ece0;
   --error-soft-hover: #f6dcdc;
 
+  /* Grafi — barvna paleta nizov podatkov */
+  --chart-1: var(--accent);
+  --chart-2: #e07a5f;
+  --chart-3: #2e9e6b;
+  --chart-4: #8e6cce;
+  --chart-5: #d2a12e;
+  --chart-6: #3887a8;
+
   color-scheme: light;
 
   /* Tipografija */
@@ -84,6 +92,14 @@
   --success-soft: #14301f;
   --success-soft-hover: #1a3d28;
   --error-soft-hover: #472b2b;
+
+  /* Grafi — barvna paleta nizov podatkov */
+  --chart-1: var(--accent);
+  --chart-2: #f08a6f;
+  --chart-3: #4cc38a;
+  --chart-4: #a88ce0;
+  --chart-5: #e0b64f;
+  --chart-6: #5ba3c4;
 
   color-scheme: dark;
 }
