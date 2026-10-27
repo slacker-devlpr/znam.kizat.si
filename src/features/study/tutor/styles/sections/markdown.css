@@ -115,4 +115,86 @@
   padding: var(--space-1) 0;
 }
 
+.markdown .tutor-graph {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+}
+
+.tutor-graph__title {
+  margin-bottom: var(--space-2);
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+}
+
+.tutor-graph__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-body);
+}
+
+.tutor-graph__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.tutor-graph__axis {
+  stroke: var(--text-secondary);
+  stroke-width: 1.25;
+}
+
+.tutor-graph__tick,
+.tutor-graph__label {
+  fill: var(--text-secondary);
+  font-size: 12px;
+}
+
+.tutor-graph__label {
+  font-size: 13px;
+}
+
+.tutor-graph__line {
+  fill: none;
+  stroke: var(--series-color);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.tutor-graph__point {
+  fill: var(--series-color);
+}
+
+.tutor-graph__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.tutor-graph__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.tutor-graph__legend-marker {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background-color: var(--series-color);
+}
+
 /* Vnosno polje */

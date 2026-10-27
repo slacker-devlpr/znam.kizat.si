@@ -104,6 +104,11 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--space-3);
+  transition: transform 120ms ease-out;
+}
+
+.flashcard:has(.flashcard__preview-trigger:active) {
+  transform: scale(0.98);
 }
 
 .flashcard__preview-trigger {
@@ -119,11 +124,6 @@
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 120ms ease-out;
-}
-
-.flashcard__preview-trigger:active {
-  transform: scale(0.98);
 }
 
 .flashcard__preview-trigger:focus-visible {
