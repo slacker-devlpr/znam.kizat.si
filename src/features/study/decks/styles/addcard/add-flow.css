@@ -152,8 +152,8 @@
   bottom: 0;
   height: 2px;
   border-radius: var(--radius-full);
-  background-color: var(--accent);
-  box-shadow: 0 0 10px 1px var(--accent-soft);
+  background-color: var(--deck-accent, var(--accent));
+  box-shadow: 0 0 10px 1px var(--deck-soft, var(--accent-soft));
 }
 
 .scanning__beam::after {
@@ -163,12 +163,12 @@
   right: 0;
   bottom: 0;
   height: 40px;
-  background: linear-gradient(to bottom, transparent, var(--accent-soft));
+  background: linear-gradient(to bottom, transparent, var(--deck-soft, var(--accent-soft)));
 }
 
 .scanning__spark {
   position: absolute;
-  color: var(--accent);
+  color: var(--deck-accent, var(--accent));
   animation: scanning-twinkle 1.7s ease-in-out infinite;
 }
 
