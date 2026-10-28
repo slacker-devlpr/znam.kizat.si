@@ -8,6 +8,7 @@ const SOUND_CUES = {
     { frequency: 180, endFrequency: 82, duration: 0.11, volume: 0.024, type: 'triangle' },
     { frequency: 680, endFrequency: 260, duration: 0.035, volume: 0.007, type: 'triangle' },
   ],
+  slider: [{ frequency: 260, endFrequency: 170, duration: 0.04, volume: 0.012, type: 'triangle' }],
   flip: [{ frequency: 340, endFrequency: 210, duration: 0.075, volume: 0.014, type: 'triangle' }],
   next: [
     { frequency: 620, duration: 0.07, volume: 0.016 },

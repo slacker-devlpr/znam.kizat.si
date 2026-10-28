@@ -3,6 +3,7 @@ import { ArrowRight, ArrowRightLeft, Check, RefreshCw, TextCursorInput, X } from
 import { Sheet, useSheetClose, SHEET_CLOSE_MS } from '../../shared/components/Sheet.jsx';
 import { cardTypeLabel } from '../../decks/components/CardTypeBadge.jsx';
 import { cardCountLabel } from '../../shared/lib/utils.js';
+import { playUiSound } from '../../shared/lib/sounds.js';
 
 const LEVELS = [
   { id: 'poor', label: 'Ne znam', icon: X, match: (score) => score === 0 },
@@ -211,7 +212,10 @@ function PracticeSettings({
             step={1}
             value={count}
             disabled={matchedCount === 0}
-            onChange={(e) => onCountChange(Number(e.target.value))}
+            onChange={(e) => {
+              playUiSound('slider');
+              onCountChange(Number(e.target.value));
+            }}
           />
         </div>
       </div>
