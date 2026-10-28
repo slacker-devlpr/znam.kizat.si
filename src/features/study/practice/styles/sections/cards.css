@@ -27,6 +27,33 @@
   min-width: 0;
 }
 
+.practice .progress__bar {
+  background-color: var(--deck-accent, var(--accent));
+}
+
+.practice .practice-done .btn--primary {
+  background-color: var(--deck-accent, var(--accent));
+  color: var(--on-accent);
+}
+
+@media (hover: hover) {
+  .practice .practice-done .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 14%);
+  }
+}
+
+.practice .practice-done .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 22%);
+}
+
+[data-theme='dark'] .practice .practice-done .btn--primary:hover {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 14%);
+}
+
+[data-theme='dark'] .practice .practice-done .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 22%);
+}
+
 .practice__count {
   font-size: var(--fs-small);
   font-weight: 600;

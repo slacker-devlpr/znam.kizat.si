@@ -1,7 +1,7 @@
-export function ProgressBar({ value }) {
+export function ProgressBar({ value, className = '' }) {
   return (
     <div
-      className="progress"
+      className={`progress${className ? ` ${className}` : ''}`}
       role="progressbar"
       aria-valuenow={value}
       aria-valuemin={0}

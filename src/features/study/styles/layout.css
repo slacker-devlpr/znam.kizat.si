@@ -80,6 +80,16 @@
   .icon-btn:hover {
     background-color: var(--accent-soft);
   }
+
+  .deckcard__options:hover,
+  .deck-hero__options:hover,
+  .flashcard__options:hover,
+  .chatitem__options:hover,
+  .deck-hero__back:hover,
+  .tutor__back:hover {
+    background-color: transparent;
+    transform: scale(1.08);
+  }
 }
 
 .icon-btn:active {
@@ -145,7 +155,6 @@
 }
 
 .app-loading__bar {
-  flex: 1;
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 

@@ -4,6 +4,7 @@ import {
   listDecks,
   createDeck,
   renameDeck,
+  setDeckColor,
   deleteDeck,
   addCards,
   getCard,
@@ -57,6 +58,7 @@ import {
   cleanText,
   cleanId,
   cleanCardInput,
+  cleanDeckColor,
   MAX_DECK_NAME,
   MAX_CARD_TEXT,
   MAX_CHAT_TITLE,
@@ -297,12 +299,20 @@ export async function handleApi(req, res) {
           name,
           practised: Number(body.practised) || 0,
           cards,
+          color: cleanDeckColor(body.color),
         });
         return sendJson(res, 201, { deck });
       }
       if (seg.length === 2 && method === 'PATCH') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
         const body = await readJson(req);
+        if (body.color !== undefined) {
+          const color = cleanDeckColor(body.color);
+          if (!color) return sendError(res, 400, 'Neveljavna barva kompleta.');
+          const deck = await setDeckColor(user.id, seg[1], color);
+          if (!deck) return sendError(res, 404, 'Komplet ne obstaja.');
+          return sendJson(res, 200, { deck });
+        }
         const deck = await renameDeck(user.id, seg[1], cleanText(body.name, MAX_DECK_NAME));
         if (!deck) return sendError(res, 404, 'Komplet ne obstaja.');
         return sendJson(res, 200, { deck });

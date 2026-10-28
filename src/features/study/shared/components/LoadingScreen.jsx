@@ -4,7 +4,8 @@
 import { readSkeletonCount } from '../lib/utils.js';
 import { nav } from '../content.js';
 import { content as landingContent } from '../../../landing/content.js';
-import { GraduationCap, Layers, MoreVertical, Play, Plus, Settings, Sparkles, Bot } from 'lucide-react';
+import { GraduationCap, Layers, Plus, Settings, Sparkles, Bot } from 'lucide-react';
+import { DeckCard } from '../../decks/components/DeckCard.jsx';
 
 const navIcons = {
   layers: Layers,
@@ -56,31 +57,10 @@ function AppSkeleton() {
             <ul className="decklist">
               {Array.from({ length: count }).map((_, i) => (
                 <li key={i}>
-                  <div className="deckcard">
-                    <div className="deckcard__hit">
-                      <h3 className="deckcard__name">
-                        <span className="skeleton app-loading__name" />
-                      </h3>
-                      <p className="deckcard__meta">
-                        <span className="skeleton app-loading__meta" />
-                      </p>
-                    </div>
-                    <span className="icon-btn icon-btn--small deckcard__options" aria-hidden="true">
-                      <MoreVertical className="skeleton-icon" size={20} strokeWidth={1.75} />
-                    </span>
-                    <div className="deckcard__footer">
-                      <div className="deckcard__progress">
-                        <span className="progress app-loading__bar" />
-                        <span className="deckcard__fraction">
-                          <span className="skeleton--text" aria-hidden="true">67 %</span>
-                        </span>
-                      </div>
-                      <span className="btn btn--primary btn--sm app-loading__play" aria-hidden="true">
-                        <Play className="skeleton-icon" size={18} strokeWidth={2} />
-                        Vadi
-                      </span>
-                    </div>
-                  </div>
+                  <DeckCard
+                    deck={{ name: '', cards: [], color: null }}
+                    skeleton
+                  />
                 </li>
               ))}
             </ul>

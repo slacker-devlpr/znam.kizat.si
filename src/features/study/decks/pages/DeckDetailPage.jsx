@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Play, ChevronLeft, Check, RefreshCw, X } from 'lucide-react';
 import { ProgressRing } from '../../practice/components/ProgressRing.jsx';
 import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
@@ -12,12 +12,20 @@ import { CardTypeBadge, cardTypeLabel } from '../components/CardTypeBadge.jsx';
 import { deckProgress } from '../../shared/content.js';
 import { cardCountLabel } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const CARD_STATUS = {
   well: { label: 'Obvladam', icon: Check, cls: 'well' },
   ok: { label: 'Delno znam', icon: RefreshCw, cls: 'ok' },
   poor: { label: 'Ne znam', icon: X, cls: 'poor' },
 };
+
+const DECK_FILTERS = [
+  { id: 'all', label: 'Vsi' },
+  { id: 'well', label: 'Obvladam' },
+  { id: 'ok', label: 'Delno znam' },
+  { id: 'poor', label: 'Ne znam' },
+];
 
 function cardStatus(score) {
   if (score === 3) return CARD_STATUS.well;
@@ -49,6 +57,7 @@ export function DeckDetailPage({
   decks,
   onBack,
   onRenameDeck,
+  onSetDeckColor,
   onDeleteDeck,
   onAddCard,
   onAddCards,
@@ -78,19 +87,55 @@ export function DeckDetailPage({
   const [editing, setEditing] = useState(null);
   const [moving, setMoving] = useState(null);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const filterRef = useRef(null);
+  const [filterFade, setFilterFade] = useState({ start: false, end: false });
 
   const otherDecks = decks.filter((d) => d.id !== deck.id);
 
   const q = query.trim().toLowerCase();
-  const visibleCards = q
-    ? deck.cards.filter(
-        (c) => c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q)
-      )
-    : deck.cards;
+  const counts = {
+    all: p.total,
+    well: p.well,
+    ok: p.ok,
+    poor: p.poor,
+  };
+  const availableFilters = DECK_FILTERS.filter((f) => counts[f.id] > 0);
+  const activeFilter = availableFilters.some((f) => f.id === filter) ? filter : 'all';
+
+  const visibleCards = deck.cards.filter((c) => {
+    const matchesQuery = !q || c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q);
+    const matchesFilter = activeFilter === 'all' || cardStatus(c.score).cls === activeFilter;
+    return matchesQuery && matchesFilter;
+  });
+
+  const clearFilters = () => {
+    setQuery('');
+    setFilter('all');
+  };
+
+  useEffect(() => {
+    const el = filterRef.current;
+    if (!el) return;
+    const update = () => {
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      setFilterFade({
+        start: el.scrollLeft > 1,
+        end: el.scrollLeft < maxScroll - 1,
+      });
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [deck.cards.length, p.well, p.ok, p.poor]);
 
   return (
-    <div className="page page-deck">
-      <section className="deck-hero" aria-label={`Povzetek kompleta ${deck.name}`}>
+    <div className="page page-deck" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
+      <section className="deck-hero" data-deck-color={deck.color || DEFAULT_DECK_COLOR} aria-label={`Povzetek kompleta ${deck.name}`}>
         <div className="deck-hero__header">
           <div className="deck-hero__heading">
             <button
@@ -115,25 +160,22 @@ export function DeckDetailPage({
           </button>
         </div>
 
-        <p className="deck-hero__meta">
-          <span>{cardCountLabel(p.total)}</span>
-          <span aria-hidden="true">·</span>
-          <span>vadil {deck.practised}-krat</span>
-        </p>
         <div className="deck-hero__overview">
-          <ProgressRing value={p.percent} label="Napredek kompleta" />
+          <ProgressRing value={p.percent} size={92} stroke={10} label="Napredek kompleta" />
           <div className="deck-hero__summary">
-            <div className="deck-hero__levels">
+            <p className="deck-hero__meta">
+              <span>{cardCountLabel(p.total)}</span>
+              <span aria-hidden="true">·</span>
+              <span>vadil {deck.practised}-krat</span>
+            </p>
+            <div className="deck-hero__stats">
               {['well', 'ok', 'poor'].map((key) => {
                 const status = CARD_STATUS[key];
-                const StatusIcon = status.icon;
                 return (
-                  <div key={key} className={`deck-level deck-level--${status.cls}`}>
-                    <span className="deck-level__icon" aria-hidden="true">
-                      <StatusIcon size={15} strokeWidth={2} />
-                    </span>
-                    <span className="deck-level__label">{status.label}</span>
-                    <span className="deck-level__value">{p[key]}</span>
+                  <div key={key} className={`stat stat--${status.cls}`}>
+                    <span className="stat__dot" aria-hidden="true" />
+                    <span className="stat__value">{p[key]}</span>
+                    <span className="stat__label">{status.label}</span>
                   </div>
                 );
               })}
@@ -144,38 +186,77 @@ export function DeckDetailPage({
         <div className="deck-hero__actions">
           <button
             type="button"
-            className="btn btn--primary btn--full"
+            className="btn btn--primary"
             onClick={() => onPractice(deck)}
           >
-            <Play size={20} strokeWidth={2} aria-hidden="true" />
-            Začni vadbo
+            <Play size={18} strokeWidth={2} aria-hidden="true" />
+            Vadi
           </button>
           <button
             type="button"
-            className="btn btn--secondary btn--full"
+            className="btn btn--secondary"
             onClick={() => setAdding(true)}
           >
-            <Plus size={20} strokeWidth={2} aria-hidden="true" />
-            Dodaj flashcarde
+            <Plus size={18} strokeWidth={2} aria-hidden="true" />
+            Dodaj
           </button>
         </div>
       </section>
 
       <section className="cardlist">
-        <h2 className="cardlist__heading">Flashcardi</h2>
+        <div className="cardlist__head">
+          <h2 className="cardlist__heading">Flashcardi</h2>
+        </div>
 
         {deck.cards.length > 0 && (
-          <div className="searchfield">
-            <Search className="searchfield__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
-            <input
-              type="search"
-              className="searchfield__input"
-              placeholder="Išči flashcarde"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Išči flashcarde"
-            />
-          </div>
+          <>
+            <div className="searchfield">
+              <Search className="searchfield__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+              <input
+                type="search"
+                className="searchfield__input"
+                placeholder="Išči flashcarde"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Išči flashcarde"
+              />
+            </div>
+
+            <div className="deckfilter-shell">
+              <div
+                ref={filterRef}
+                className="deckfilter"
+                role="group"
+                aria-label="Filtriraj flashcarde po znanju"
+              >
+                {availableFilters.map((f) => {
+                  const active = activeFilter === f.id;
+                  const cls = f.id === 'all' ? 'all' : CARD_STATUS[f.id].cls;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`deckfilter__chip deckfilter__chip--${cls}${active ? ' is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => setFilter(f.id)}
+                    >
+                      <span className="deckfilter__dot" aria-hidden="true" />
+                      <span>{f.label}</span>
+                      <span className="deckfilter__count">{counts[f.id]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span
+                className={`deckfilter-fade deckfilter-fade--start${filterFade.start ? ' is-visible' : ''}`}
+                aria-hidden="true"
+              />
+              <span
+                className={`deckfilter-fade deckfilter-fade--end${filterFade.end ? ' is-visible' : ''}`}
+                aria-hidden="true"
+              />
+            </div>
+          </>
         )}
 
         {deck.cards.length === 0 ? (
@@ -185,6 +266,9 @@ export function DeckDetailPage({
         ) : visibleCards.length === 0 ? (
           <div className="empty">
             <p className="empty__text">Ni zadetkov za »{query}«.</p>
+            <button type="button" className="btn btn--tertiary btn--sm" onClick={clearFilters}>
+              Počisti iskanje
+            </button>
           </div>
         ) : (
           <ul className="cardlist__items">
@@ -235,6 +319,7 @@ export function DeckDetailPage({
 
       {adding && (
         <AddCardSheet
+          color={deck.color}
           onClose={() => setAdding(false)}
           onAddCard={(card) => {
             onAddCard(card);
@@ -254,6 +339,7 @@ export function DeckDetailPage({
         <DeckOptionsSheet
           deck={deck}
           onRename={() => setRenaming(true)}
+          onChangeColor={(color) => onSetDeckColor(deck.id, color)}
           onDelete={() => setDeleteRequested(true)}
           onShare={() => setSharing(true)}
           onReset={() => setResetRequested(true)}
@@ -371,6 +457,7 @@ export function DeckDetailPage({
           title="Preimenuj komplet"
           initialValue={deck.name}
           submitLabel="Shrani"
+          color={deck.color}
           onSubmit={(name) => {
             onRenameDeck(deck.id, name);
             onToast('Komplet preimenovan.');
@@ -410,7 +497,7 @@ export function DeckDetailPage({
       )}
 
       {editing && (
-        <Sheet title="Uredi flashcard" onClose={() => setEditing(null)}>
+        <Sheet title="Uredi flashcard" onClose={() => setEditing(null)} dataDeckColor={deck.color}>
           <CardForm
             initialFront={editing.front}
             initialBack={editing.back}
@@ -437,7 +524,7 @@ export function DeckDetailPage({
                   onToast(`Flashcard premaknjen v komplet ${d.name}.`);
                 }}
               >
-                <Layers size={24} strokeWidth={1.75} aria-hidden="true" />
+                <Layers size={24} strokeWidth={1.75} aria-hidden="true" className="deck-color-icon" data-deck-color={d.color || DEFAULT_DECK_COLOR} />
                 <span>{d.name}</span>
               </SheetAction>
             ))}

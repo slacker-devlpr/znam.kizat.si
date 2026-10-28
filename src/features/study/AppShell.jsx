@@ -34,6 +34,7 @@ export function AppShell({ user, onSignOut }) {
     resetDeckProgress,
     createDeck,
     renameDeck,
+    setDeckColor,
     deleteDeck,
     addCard,
     addCards,
@@ -111,6 +112,7 @@ export function AppShell({ user, onSignOut }) {
             decks={decks}
             onBack={closeDeck}
             onRenameDeck={renameDeck}
+            onSetDeckColor={setDeckColor}
             onDeleteDeck={(id) => {
               deleteDeck(id);
               closeDeck();
@@ -141,6 +143,7 @@ export function AppShell({ user, onSignOut }) {
           onOpenDeck={openDeck}
           onCreateDeck={createDeck}
           onRenameDeck={renameDeck}
+          onSetDeckColor={setDeckColor}
           onDeleteDeck={deleteDeck}
           onPractice={startPractice}
           onResetProgress={resetDeckProgress}

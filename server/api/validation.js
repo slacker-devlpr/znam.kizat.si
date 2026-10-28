@@ -1,4 +1,5 @@
 import { ApiError } from '../accounts/users.js';
+import { isDeckColor } from '../../shared/deckColors.js';
 
 export const MAX_DECK_NAME = 100;
 export const MAX_CARD_TEXT = 4000;
@@ -15,6 +16,12 @@ export function cleanText(value, maxLen) {
 // Omeji identifikatorje (id), ki jih pošlje odjemalec, na varno dolžino.
 export function cleanId(value) {
   return typeof value === 'string' ? value.slice(0, 64) : '';
+}
+
+// Preveri in normalizira barvo kompleta (ena od barv v shared/deckColors.js).
+export function cleanDeckColor(value) {
+  const id = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return isDeckColor(id) ? id : '';
 }
 
 export function cleanCardInput(card) {

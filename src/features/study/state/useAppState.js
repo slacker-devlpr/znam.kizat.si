@@ -4,6 +4,7 @@ import { makeId, writeSkeletonCount } from '../shared/lib/utils.js';
 import { api } from '../shared/lib/api.js';
 import { buildPracticeSelection } from '../practice/lib/practice.js';
 import { readUiSoundsEnabled, setUiSoundsEnabled } from '../shared/lib/sounds.js';
+import { pickUnusedDeckColor } from '../../../../shared/deckColors.js';
 
 export function useAppState({ user, onSignOut } = {}) {
   const [page, setPage] = useState('decks');
@@ -213,14 +214,27 @@ export function useAppState({ user, onSignOut } = {}) {
 
   // Kompleti
   const createDeck = (name) => {
-    const deck = { id: makeId('d'), name, practised: 0, updatedAt: Date.now(), cards: [] };
+    const usedColors = decks.map((d) => d.color).filter(Boolean);
+    const deck = {
+      id: makeId('d'),
+      name,
+      practised: 0,
+      color: pickUnusedDeckColor(usedColors),
+      updatedAt: Date.now(),
+      cards: [],
+    };
     setDecks((ds) => [...ds, deck]);
-    run(() => api('POST', '/decks', { id: deck.id, name }));
+    run(() => api('POST', '/decks', { id: deck.id, name, color: deck.color }));
   };
   const renameDeck = (id, name) => {
     const updatedAt = Date.now();
     setDecks((ds) => ds.map((d) => (d.id === id ? { ...d, name, updatedAt } : d)));
     run(() => api('PATCH', `/decks/${id}`, { name }));
+  };
+  const setDeckColor = (id, color) => {
+    const updatedAt = Date.now();
+    setDecks((ds) => ds.map((d) => (d.id === id ? { ...d, color, updatedAt } : d)));
+    run(() => api('PATCH', `/decks/${id}`, { color }));
   };
   const deleteDeck = (id) => {
     const deck = decks.find((d) => d.id === id);
@@ -234,6 +248,7 @@ export function useAppState({ user, onSignOut } = {}) {
           name: deck.name,
           practised: deck.practised,
           cards: deck.cards,
+          color: deck.color,
         })
       );
     });
@@ -377,6 +392,7 @@ export function useAppState({ user, onSignOut } = {}) {
     resetDeckProgress,
     createDeck,
     renameDeck,
+    setDeckColor,
     deleteDeck,
     addCard,
     addCards,

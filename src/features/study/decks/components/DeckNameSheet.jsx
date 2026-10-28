@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Sheet, SheetCloseButton, useSheetClose } from '../../shared/components/Sheet.jsx';
 import { Field } from '../../shared/components/Field.jsx';
+import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 export function DeckNameSheet({
   title,
@@ -9,6 +10,7 @@ export function DeckNameSheet({
   submitLabel,
   onSubmit,
   onClose,
+  color,
 }) {
   const [name, setName] = useState(initialValue);
   const canSave = name.trim() !== '';
@@ -23,12 +25,13 @@ export function DeckNameSheet({
         submitLabel={submitLabel}
         onSubmit={onSubmit}
         onClose={onClose}
+        color={color}
       />
     </Sheet>
   );
 }
 
-function DeckNameForm({ label, name, onNameChange, canSave, submitLabel, onSubmit, onClose }) {
+function DeckNameForm({ label, name, onNameChange, canSave, submitLabel, onSubmit, onClose, color }) {
   const close = useSheetClose();
 
   const submit = (e) => {
@@ -40,7 +43,7 @@ function DeckNameForm({ label, name, onNameChange, canSave, submitLabel, onSubmi
   };
 
   return (
-    <form className="namesheet" onSubmit={submit}>
+    <form className="namesheet" data-deck-color={color || DEFAULT_DECK_COLOR} onSubmit={submit}>
       <Field
         id="deck-name"
         label={label}

@@ -1,5 +1,32 @@
 /* Kompleti, flashcardi, povzetek kompleta, meni možnosti in prazna stanja. */
 
+/* Barve kompletov — usklajene z barvnimi žetoni aplikacije. */
+.deckcard,
+.deck-hero,
+.page-deck {
+  --deck-accent: var(--accent);
+  --deck-soft: var(--accent-soft);
+}
+
+[data-deck-color='blue'] { --deck-accent: #3b5bff; --deck-soft: #e8ecff; }
+[data-deck-color='teal'] { --deck-accent: #3887a8; --deck-soft: #e4f1f6; }
+[data-deck-color='green'] { --deck-accent: #2e9e6b; --deck-soft: #e7f5ef; }
+[data-deck-color='cyan'] { --deck-accent: #2e9eb0; --deck-soft: #e2f4f7; }
+[data-deck-color='purple'] { --deck-accent: #8e6cce; --deck-soft: #f0ebf9; }
+[data-deck-color='rose'] { --deck-accent: #c25b8c; --deck-soft: #f8e7ef; }
+[data-deck-color='coral'] { --deck-accent: #e07a5f; --deck-soft: #fcebe6; }
+[data-deck-color='amber'] { --deck-accent: #d2a12e; --deck-soft: #faf1dd; }
+
+[data-theme='dark'] [data-deck-color='blue'] { --deck-accent: #6b83ff; --deck-soft: #1e2440; }
+[data-theme='dark'] [data-deck-color='teal'] { --deck-accent: #5ba3c4; --deck-soft: #10262f; }
+[data-theme='dark'] [data-deck-color='green'] { --deck-accent: #4cc38a; --deck-soft: #14301f; }
+[data-theme='dark'] [data-deck-color='cyan'] { --deck-accent: #5bc2d4; --deck-soft: #0f272d; }
+[data-theme='dark'] [data-deck-color='purple'] { --deck-accent: #a88ce0; --deck-soft: #241b38; }
+[data-theme='dark'] [data-deck-color='rose'] { --deck-accent: #d67fa6; --deck-soft: #2b1420; }
+[data-theme='dark'] [data-deck-color='coral'] { --deck-accent: #f08a6f; --deck-soft: #2e1a14; }
+[data-theme='dark'] [data-deck-color='amber'] { --deck-accent: #e0b64f; --deck-soft: #2a2209; }
+
+
 .decklist {
   list-style: none;
   display: flex;
@@ -18,12 +45,41 @@
 
 @media (hover: hover) {
   .deckcard:hover {
-    border-color: var(--accent);
+    border-color: var(--deck-accent);
   }
 }
 
 .deckcard:active {
-  background-color: var(--accent-soft);
+  background-color: var(--deck-soft);
+}
+
+/* Napredek in glavni gumb »Vadi« v barvi kompleta. */
+.deckcard .progress__bar {
+  background-color: var(--deck-accent);
+}
+
+.deckcard .btn--primary {
+  background-color: var(--deck-accent);
+}
+
+@media (hover: hover) {
+  .deckcard .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent), #000 14%);
+  }
+}
+
+.deckcard .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent), #000 22%);
+}
+
+[data-theme='dark'] .deckcard .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent), #fff 22%);
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .deckcard .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent), #fff 14%);
+  }
 }
 
 .deckcard__hit {
@@ -38,10 +94,28 @@
   cursor: pointer;
 }
 
+.deckcard__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-bottom: var(--space-1);
+}
+
+.deckcard__dot {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background-color: var(--deck-accent);
+}
+
 .deckcard__name {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
-  margin-bottom: var(--space-1);
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -49,6 +123,7 @@
 
 .deckcard__meta {
   font-size: var(--fs-small);
+  line-height: var(--lh-small);
   color: var(--text-secondary);
   margin-bottom: var(--space-3);
 }
@@ -80,13 +155,123 @@
 }
 
 .cardlist {
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.cardlist__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .cardlist__heading {
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
-  margin-bottom: var(--space-3);
+  margin: 0;
+}
+
+.deckfilter {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-1) 0 var(--space-3);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.deckfilter::-webkit-scrollbar {
+  display: none;
+}
+
+.deckfilter-shell {
+  position: relative;
+}
+
+.deckfilter-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.deckfilter-fade--start {
+  left: 0;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+
+.deckfilter-fade--end {
+  right: 0;
+  background: linear-gradient(to left, var(--bg), transparent);
+}
+
+.deckfilter-fade.is-visible {
+  opacity: 1;
+}
+
+.deckfilter__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+
+.deckfilter__dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.deckfilter__chip--all .deckfilter__dot { background-color: var(--deck-accent); }
+.deckfilter__chip--well .deckfilter__dot { background-color: var(--success); }
+.deckfilter__chip--ok .deckfilter__dot { background-color: var(--accent); }
+.deckfilter__chip--poor .deckfilter__dot { background-color: var(--error); }
+
+.deckfilter__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.deckfilter__chip.is-active {
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.deckfilter__chip--all.is-active { background-color: var(--deck-accent); }
+.deckfilter__chip--well.is-active { background-color: var(--success); }
+.deckfilter__chip--ok.is-active { background-color: var(--accent); }
+.deckfilter__chip--poor.is-active { background-color: var(--error); }
+
+.deckfilter__chip.is-active .deckfilter__dot {
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+.deckfilter__chip.is-active .deckfilter__count {
+  color: inherit;
+  opacity: 0.85;
+}
+
+@media (hover: hover) {
+  .deckfilter__chip:hover:not(.is-active) {
+    border-color: var(--deck-accent);
+  }
 }
 
 .cardlist__items {
@@ -103,7 +288,7 @@
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   transition: transform 120ms ease-out;
 }
 
@@ -260,10 +445,18 @@
   overflow: hidden;
   margin-bottom: var(--space-4);
   padding: var(--space-4);
-  background-color: var(--surface);
-  border: 1px solid var(--border);
+  background-color: color-mix(in srgb, var(--deck-soft) 55%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 22%, var(--border));
   border-radius: var(--radius-panel);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+}
+
+.deck-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--deck-accent) 18%, transparent), transparent 60%);
 }
 
 .deck-hero > * {
@@ -276,7 +469,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .deck-hero__heading {
@@ -291,10 +484,16 @@
 }
 
 .deck-hero__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
+  flex: 1;
 }
 
 .deck-hero__name {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-h2);
   line-height: var(--lh-h2);
   margin: 0;
@@ -311,7 +510,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .deck-hero__summary {
@@ -322,61 +521,42 @@
 .deck-hero__meta {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  width: 100%;
   gap: var(--space-2);
   font-size: var(--fs-small);
   color: var(--text-secondary);
-  margin: 0 0 var(--space-3);
-  text-align: center;
+  margin: 0 0 var(--space-2);
 }
 
-.deck-hero__levels {
+.deck-hero__stats {
   display: flex;
-  flex-direction: column;
   gap: var(--space-2);
 }
 
-@media (max-width: 420px) {
-  .deck-hero__overview {
-    gap: var(--space-3);
-  }
-
-  .deck-hero__overview .progress-ring {
-    width: 104px;
-    height: 104px;
-  }
-}
-
-.deck-hero__actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.deck-level {
+.stat {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background-color: var(--bg);
+  padding: var(--space-2) var(--space-2);
+  background-color: color-mix(in srgb, var(--surface) 70%, transparent);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  transition: border-color 120ms ease-out;
+  border-radius: var(--radius-input);
 }
 
-.deck-level__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.stat__dot {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  width: 9px;
+  height: 9px;
   border-radius: var(--radius-full);
 }
 
-.deck-level__value {
+.stat--well .stat__dot { background-color: var(--success); }
+.stat--ok .stat__dot { background-color: var(--accent); }
+.stat--poor .stat__dot { background-color: var(--error); }
+
+.stat__value {
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: var(--fs-h3);
@@ -385,42 +565,275 @@
   font-variant-numeric: tabular-nums;
 }
 
-.deck-level__label {
-  flex: 1;
+.stat__label {
   min-width: 0;
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  color: var(--text);
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.deck-level--well .deck-level__icon {
-  background-color: var(--success-soft);
-  color: var(--success);
+@media (max-width: 420px) {
+  .deck-hero__overview {
+    gap: var(--space-3);
+  }
+
+  .stat {
+    justify-content: center;
+  }
+
+  .stat__label {
+    display: none;
+  }
 }
 
-.deck-level--ok .deck-level__icon {
-  background-color: var(--accent-soft);
-  color: var(--accent);
+.deck-hero__actions {
+  display: flex;
+  gap: var(--space-3);
 }
 
-.deck-level--poor .deck-level__icon {
-  background-color: var(--error-soft);
-  color: var(--error);
+.deck-hero__actions .btn {
+  flex: 1;
 }
 
-.deck-level--well .deck-level__value {
-  color: var(--success);
+.deck-hero .progress-ring {
+  width: 92px;
+  height: 92px;
 }
 
-.deck-level--ok .deck-level__value {
-  color: var(--accent);
+.deck-hero .progress-ring__value {
+  font-size: var(--fs-h2);
 }
 
-.deck-level--poor .deck-level__value {
-  color: var(--error);
+.deck-hero .progress-ring__unit {
+  font-size: var(--fs-note);
+}
+
+.deck-hero .progress-ring__bar {
+  stroke: var(--deck-accent);
+}
+
+.deck-hero .btn--primary {
+  background-color: var(--deck-accent);
+}
+
+.deck-hero .btn--secondary {
+  background-color: color-mix(in srgb, var(--deck-accent) 18%, var(--surface));
+  color: var(--deck-accent);
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 32%, var(--border));
+}
+
+@media (hover: hover) {
+  .deck-hero .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent), #000 14%);
+  }
+
+  .deck-hero .btn--secondary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent) 28%, var(--surface));
+  }
+}
+
+.deck-hero .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent), #000 22%);
+}
+
+.deck-hero .btn--secondary:active {
+  background-color: color-mix(in srgb, var(--deck-accent) 34%, var(--surface));
+}
+
+[data-theme='dark'] .deck-hero .btn--primary:hover {
+  background-color: color-mix(in srgb, var(--deck-accent), #fff 14%);
+}
+
+[data-theme='dark'] .deck-hero .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent), #fff 22%);
+}
+
+/* Obrazci za preimenovanje in deljenje uporabijo barvo kompleta. */
+.namesheet .btn--primary,
+.sharesheet .btn--primary {
+  background-color: var(--deck-accent, var(--accent));
+  color: var(--on-accent);
+}
+
+.namesheet .btn--secondary {
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+.namesheet .field__input:focus,
+.sharesheet .field__input:focus {
+  border-color: var(--deck-accent, var(--accent));
+}
+
+@media (hover: hover) {
+  .namesheet .btn--primary:hover,
+  .sharesheet .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 14%);
+  }
+
+  .namesheet .btn--secondary:hover {
+    background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)), var(--deck-accent, var(--accent)) 16%);
+  }
+}
+
+.namesheet .btn--primary:active,
+.sharesheet .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 22%);
+}
+
+.namesheet .btn--secondary:active {
+  background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)), var(--deck-accent, var(--accent)) 22%);
+}
+
+[data-theme='dark'] .namesheet .btn--primary:hover,
+[data-theme='dark'] .sharesheet .btn--primary:hover {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 14%);
+}
+
+[data-theme='dark'] .namesheet .btn--primary:active,
+[data-theme='dark'] .sharesheet .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 22%);
+}
+
+/* Tudi izbira vadbe in dodajanje flashcardov uporabita barvo kompleta. */
+.sheet[data-deck-color] .btn--primary {
+  background-color: var(--deck-accent, var(--accent));
+  color: var(--on-accent);
+}
+
+.sheet[data-deck-color] .btn--secondary {
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .field__input:focus {
+  border-color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .card-type-option--selected,
+.sheet[data-deck-color] .card-type-filter--selected {
+  border-color: var(--deck-accent, var(--accent));
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .card-type-option:focus-visible,
+.sheet[data-deck-color] .card-type-filter:focus-visible,
+.sheet[data-deck-color] .level-chip:focus-visible,
+.sheet[data-deck-color] .practice-range:focus-visible {
+  outline-color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .addchoose__icon {
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .addsource__option:hover {
+  border-color: var(--deck-accent, var(--accent));
+  color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .review__item--on {
+  border-color: var(--deck-accent, var(--accent));
+  background-color: var(--deck-soft, var(--accent-soft));
+}
+
+.sheet[data-deck-color] .review__toggle--on {
+  background-color: var(--deck-accent, var(--accent));
+  border-color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .practice-range-track::before {
+  background-color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .practice-range::-webkit-slider-thumb {
+  background-color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .practice-range::-moz-range-thumb {
+  background-color: var(--deck-accent, var(--accent));
+}
+
+.sheet[data-deck-color] .cloze-preview__blank,
+.sheet[data-deck-color] .review__blank {
+  border-bottom-color: var(--deck-accent, var(--accent));
+}
+
+@media (hover: hover) {
+  .sheet[data-deck-color] .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 14%);
+  }
+
+  .sheet[data-deck-color] .btn--secondary:hover {
+    background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)), var(--deck-accent, var(--accent)) 16%);
+  }
+
+  .sheet[data-deck-color] .addchoose__option:hover {
+    border-color: var(--deck-accent, var(--accent));
+  }
+}
+
+.sheet[data-deck-color] .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 22%);
+}
+
+.sheet[data-deck-color] .btn--secondary:active {
+  background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)), var(--deck-accent, var(--accent)) 22%);
+}
+
+[data-theme='dark'] .sheet[data-deck-color] .btn--primary:hover {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 14%);
+}
+
+[data-theme='dark'] .sheet[data-deck-color] .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 22%);
+}
+
+.deck-color-icon {
+  flex-shrink: 0;
+  color: var(--deck-accent, var(--accent));
+}
+
+/* Pogovorno okno »Končaj vadbo?« uporabi barvo kompleta. */
+.dialog[data-deck-color] .btn--primary {
+  background-color: var(--deck-accent, var(--accent));
+  color: var(--on-accent);
+}
+
+.dialog[data-deck-color] .btn--secondary {
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+@media (hover: hover) {
+  .dialog[data-deck-color] .btn--primary:hover {
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 14%);
+  }
+
+  .dialog[data-deck-color] .btn--secondary:hover {
+    background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)), var(--deck-accent, var(--accent)) 16%);
+  }
+}
+
+.dialog[data-deck-color] .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 22%);
+}
+
+.dialog[data-deck-color] .btn--secondary:active {
+  background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)), var(--deck-accent, var(--accent)) 22%);
+}
+
+[data-theme='dark'] .dialog[data-deck-color] .btn--primary:hover {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 14%);
+}
+
+[data-theme='dark'] .dialog[data-deck-color] .btn--primary:active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 22%);
 }
 
 .optionsmenu {
@@ -459,6 +872,70 @@
 @media (hover: hover) {
   .optionsmenu__item--danger:hover {
     background-color: var(--error-soft);
+  }
+}
+
+.deckcolor {
+  padding: var(--space-1) 0;
+}
+
+.deckcolor__label {
+  display: block;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-3);
+}
+
+.deckcolor__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+}
+
+.deckcolor__swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-full);
+  background-color: var(--deck-accent);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.deckcolor__swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.deckcolor__swatch--selected {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
+.app-loading .deckcard .app-loading__play {
+  background-color: var(--border);
+  color: transparent;
+}
+
+.app-loading .deckcard .app-loading__play:hover,
+.app-loading .deckcard .app-loading__play:active {
+  background-color: var(--border);
+}
+
+.app-loading .deckcard .app-loading__bar .progress__bar {
+  width: 0;
+}
+
+@media (hover: hover) {
+  .deckcolor__swatch:hover {
+    transform: scale(1.08);
   }
 }
 

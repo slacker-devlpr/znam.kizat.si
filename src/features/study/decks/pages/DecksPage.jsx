@@ -6,7 +6,7 @@ import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 
-export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDeleteDeck, onPractice, onResetProgress, onToast }) {
+export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onSetDeckColor, onDeleteDeck, onPractice, onResetProgress, onToast }) {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(null);
   const [options, setOptions] = useState(null);
@@ -66,6 +66,7 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
           title="Preimenuj komplet"
           initialValue={renaming.name}
           submitLabel="Shrani"
+          color={renaming.color}
           onSubmit={(name) => {
             onRenameDeck(renaming.id, name);
             onToast('Komplet preimenovan.');
@@ -78,6 +79,7 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onDel
         <DeckOptionsSheet
           deck={options}
           onRename={() => setRenaming(options)}
+          onChangeColor={(color) => onSetDeckColor(options.id, color)}
           onDelete={() => setDeleteRequested(true)}
           onShare={() => setSharing(options)}
           onReset={() => setResetRequested(true)}

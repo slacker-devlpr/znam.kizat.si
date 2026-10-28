@@ -31,7 +31,7 @@ function ReviewFront({ card }) {
   );
 }
 
-export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
+export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
   const [step, setStep] = useState('choose');
   const stepRef = useRef(step);
   stepRef.current = step;
@@ -264,6 +264,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
           onClose={() => {}}
           dismissable={false}
           leaving
+          dataDeckColor={color}
         >
           {renderBody(outgoing)}
         </Sheet>
@@ -274,6 +275,7 @@ export function AddCardSheet({ onClose, onAddCard, onAddCards, onTokensChange, t
         onClose={onClose}
         dismissable={step !== 'scanning'}
         footer={renderFooter(step)}
+        dataDeckColor={color}
       >
         {renderBody(step)}
         <input

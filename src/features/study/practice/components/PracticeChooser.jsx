@@ -4,6 +4,7 @@ import { Sheet, useSheetClose, SHEET_CLOSE_MS } from '../../shared/components/Sh
 import { cardTypeLabel } from '../../decks/components/CardTypeBadge.jsx';
 import { cardCountLabel } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const LEVELS = [
   { id: 'poor', label: 'Ne znam', icon: X, match: (score) => score === 0 },
@@ -68,6 +69,7 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
     <Sheet
       title="Kako želiš vaditi?"
       onClose={onClose}
+      dataDeckColor={deck.color || DEFAULT_DECK_COLOR}
       footer={
         <PracticeStartButton
           config={config}

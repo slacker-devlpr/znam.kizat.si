@@ -4,6 +4,7 @@ import { ProgressBar } from '../components/ProgressBar.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const ANSWERS = {
   know: { label: 'Znam', icon: Check, cls: 'well' },
@@ -192,7 +193,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
 
   if (finished) {
     return (
-      <div className="practice">
+      <div className="practice" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
         <div className="practice-done">
           <div className="practice-done__burst" aria-hidden="true">
             {CONFETTI.map((c) => (
@@ -261,7 +262,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const answerText = current.reverse ? current.card.front : current.card.back;
 
   return (
-    <div className="practice">
+    <div className="practice" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
       <header className="practice__top">
         <button
           type="button"
@@ -357,6 +358,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
           description="Tvoj napredek do zdaj se shrani, flashcardi pa dobijo nov nivo."
           confirmLabel="Končaj"
           cancelLabel="Nadaljuj z vadbo"
+          dataDeckColor={deck.color || DEFAULT_DECK_COLOR}
           onConfirm={confirmEarlyExit}
           onCancel={() => setConfirmExit(false)}
         />

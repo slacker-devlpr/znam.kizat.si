@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Sheet, useSheetClose } from '../../shared/components/Sheet.jsx';
 import { api } from '../../shared/lib/api.js';
+import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 // Vnos e-poštnega naslova sošolca in pošiljanje povabila za deljenje kompleta.
 export function ShareDeckSheet({ deck, onClose, onToast }) {
@@ -42,7 +43,12 @@ function ShareDeckForm({ deck, onClose, onToast }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form
+      onSubmit={submit}
+      noValidate
+      className="sharesheet"
+      data-deck-color={deck.color || DEFAULT_DECK_COLOR}
+    >
       <p className="auth-card__desc">
         Vnesi e-poštni naslov sošolca. Ko bo povabilo sprejel, se bo komplet dodal v
         njegov račun.

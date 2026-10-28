@@ -11,7 +11,7 @@ export function useSheetClose() {
   return useContext(SheetCloseContext);
 }
 
-export function Sheet({ title, onClose, children, footer, dismissable = true, leaving }) {
+export function Sheet({ title, onClose, children, footer, dismissable = true, leaving, dataDeckColor }) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
@@ -53,6 +53,7 @@ export function Sheet({ title, onClose, children, footer, dismissable = true, le
     >
       <div
         className={`sheet${isClosing ? ' sheet--closing' : ''}`}
+        data-deck-color={dataDeckColor}
         role="dialog"
         aria-modal="true"
         aria-label={title}

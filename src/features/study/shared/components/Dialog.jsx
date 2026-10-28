@@ -15,6 +15,7 @@ export function Dialog({
   children,
   className = '',
   role = 'alertdialog',
+  dataDeckColor,
 }) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
@@ -65,6 +66,7 @@ export function Dialog({
     >
       <div
         className={`dialog${closing ? ' dialog--closing' : ''}${className ? ` ${className}` : ''}`}
+        data-deck-color={dataDeckColor}
         role={role}
         aria-modal="true"
         aria-label={title}

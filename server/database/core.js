@@ -1,5 +1,6 @@
 // Podatkovna plast: PostgreSQL (pg) za komplete, flashcarde in pogovore.
 import pg from 'pg';
+import { DEFAULT_DECK_COLOR } from '../../shared/deckColors.js';
 
 const { Pool } = pg;
 
@@ -66,11 +67,17 @@ export function initDb() {
           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           practised INTEGER NOT NULL DEFAULT 0,
+          color TEXT DEFAULT 'blue',
           created_at BIGINT NOT NULL,
           updated_at BIGINT NOT NULL DEFAULT 0
         )
       `);
       await p.query('ALTER TABLE decks ADD COLUMN IF NOT EXISTS updated_at BIGINT NOT NULL DEFAULT 0');
+      await p.query('ALTER TABLE decks ADD COLUMN IF NOT EXISTS color TEXT');
+      await p.query(
+        "UPDATE decks SET color = (ARRAY['blue','teal','green','cyan','purple','rose','coral','amber'])[floor(random() * 8 + 1)::int] WHERE color IS NULL"
+      );
+      await p.query("ALTER TABLE decks ALTER COLUMN color SET DEFAULT 'blue'");
       await p.query('UPDATE decks SET updated_at = created_at WHERE updated_at = 0');
       await p.query(`
         CREATE TABLE IF NOT EXISTS cards (
@@ -186,6 +193,7 @@ export function mapDeck(row, cards) {
     id: row.id,
     name: row.name,
     practised: row.practised,
+    color: row.color || DEFAULT_DECK_COLOR,
     updatedAt: Number(row.updated_at ?? row.created_at ?? 0),
     cards,
   };
@@ -194,7 +202,7 @@ export function mapDeck(row, cards) {
 // Komplet pripada uporabniku; sicer vrne null (prepreči dostop do tujih podatkov).
 export async function ownedDeck(userId, deckId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised, created_at, updated_at FROM decks WHERE id = $1 AND user_id = $2',
+    'SELECT id, name, practised, color, created_at, updated_at FROM decks WHERE id = $1 AND user_id = $2',
     [deckId, userId]
   );
   return rows.length ? rows[0] : null;

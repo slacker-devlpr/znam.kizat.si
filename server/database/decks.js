@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
+import { isDeckColor, pickUnusedDeckColor } from '../../shared/deckColors.js';
 import { getPool, fetchCards, mapDeck, ownedDeck, ownedCard } from './core.js';
 
 export async function listDecks(userId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised, created_at, updated_at FROM decks WHERE user_id = $1 ORDER BY updated_at DESC, created_at DESC, id',
+    'SELECT id, name, practised, color, created_at, updated_at FROM decks WHERE user_id = $1 ORDER BY updated_at DESC, created_at DESC, id',
     [userId]
   );
   const decks = [];
@@ -19,17 +20,25 @@ export async function getDeck(userId, id) {
   return mapDeck(row, await fetchCards(id));
 }
 
-export async function createDeck(userId, { id, name, practised = 0, cards = [] }) {
+export async function createDeck(userId, { id, name, practised = 0, cards = [], color }) {
   const p = getPool();
   const client = await p.connect();
   const deckId = id || crypto.randomUUID();
   const safePractised = Math.max(0, Math.floor(Number(practised) || 0));
+  let deckColor = isDeckColor(color) ? color : null;
   const now = Date.now();
   try {
     await client.query('BEGIN');
+    if (!deckColor) {
+      const used = await client.query(
+        'SELECT DISTINCT color FROM decks WHERE user_id = $1',
+        [userId]
+      );
+      deckColor = pickUnusedDeckColor(used.rows.map((r) => r.color));
+    }
     await client.query(
-      'INSERT INTO decks (id, user_id, name, practised, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)',
-      [deckId, userId, name, safePractised, now]
+      'INSERT INTO decks (id, user_id, name, practised, color, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)',
+      [deckId, userId, name, safePractised, deckColor, now]
     );
     let position = 0;
     for (const card of cards) {
@@ -52,8 +61,17 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [] }
 
 export async function renameDeck(userId, id, name) {
   const { rows } = await getPool().query(
-    'UPDATE decks SET name = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised, created_at, updated_at',
+    'UPDATE decks SET name = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised, color, created_at, updated_at',
     [id, userId, name, Date.now()]
+  );
+  if (rows.length === 0) return null;
+  return mapDeck(rows[0], await fetchCards(id));
+}
+
+export async function setDeckColor(userId, id, color) {
+  const { rows } = await getPool().query(
+    'UPDATE decks SET color = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised, color, created_at, updated_at',
+    [id, userId, color, Date.now()]
   );
   if (rows.length === 0) return null;
   return mapDeck(rows[0], await fetchCards(id));
