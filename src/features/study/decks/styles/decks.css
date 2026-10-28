@@ -172,6 +172,11 @@
   margin: 0;
 }
 
+/* Polje za iskanje uporabi barvo kompleta. */
+.page-deck .searchfield__input:focus {
+  border-color: var(--deck-accent, var(--accent));
+}
+
 .deckfilter {
   display: flex;
   gap: var(--space-2);
@@ -521,9 +526,10 @@
 .deck-hero__meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-2);
-  font-size: var(--fs-small);
+  font-size: clamp(11px, 3.4vw, var(--fs-small));
+  white-space: nowrap;
   color: var(--text-secondary);
   margin: 0 0 var(--space-2);
 }
