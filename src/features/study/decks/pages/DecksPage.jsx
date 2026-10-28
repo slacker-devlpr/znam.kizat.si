@@ -79,7 +79,10 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onSet
         <DeckOptionsSheet
           deck={options}
           onRename={() => setRenaming(options)}
-          onChangeColor={(color) => onSetDeckColor(options.id, color)}
+          onChangeColor={(color) => {
+            onSetDeckColor(options.id, color);
+            setOptions((prev) => (prev ? { ...prev, color } : prev));
+          }}
           onDelete={() => setDeleteRequested(true)}
           onShare={() => setSharing(options)}
           onReset={() => setResetRequested(true)}

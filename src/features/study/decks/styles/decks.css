@@ -274,9 +274,10 @@
 }
 
 @media (hover: hover) {
-  .deckfilter__chip:hover:not(.is-active) {
-    border-color: var(--deck-accent);
-  }
+  .deckfilter__chip--all:hover:not(.is-active) { border-color: var(--deck-accent); }
+  .deckfilter__chip--well:hover:not(.is-active) { border-color: var(--success); }
+  .deckfilter__chip--ok:hover:not(.is-active) { border-color: var(--accent); }
+  .deckfilter__chip--poor:hover:not(.is-active) { border-color: var(--error); }
 }
 
 .cardlist__items {
