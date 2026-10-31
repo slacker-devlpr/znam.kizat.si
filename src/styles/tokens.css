@@ -71,7 +71,7 @@
   --max-width: 480px;
   --gutter: var(--space-4);
   --btn-height: 52px;
-  --topbar-height: 64px;
+  --topbar-height: 52px;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 

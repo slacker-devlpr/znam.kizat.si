@@ -86,7 +86,8 @@
   .flashcard__options:hover,
   .chatitem__options:hover,
   .deck-hero__back:hover,
-  .tutor__back:hover {
+  .tutor__back:hover,
+  .practice__exit:hover {
     background-color: transparent;
     transform: scale(1.08);
   }

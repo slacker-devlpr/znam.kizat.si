@@ -266,7 +266,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
       <header className="practice__top">
         <button
           type="button"
-          className="icon-btn"
+          className="icon-btn practice__exit"
           onClick={() => setConfirmExit(true)}
           aria-label="Končaj vadbo"
         >
