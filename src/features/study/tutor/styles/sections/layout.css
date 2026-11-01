@@ -78,10 +78,10 @@
   overscroll-behavior-y: contain;
 }
 
-/* Gradientni prehod ob spodnjem robu seznama, kjer vsebina postopoma zbledi,
-   da se rob posode ne vidi. Spodnji odmik seznama (zgoraj) je dovolj velik,
-   da se zadnja vrstica popolnoma umakne nad ta prehod. */
-.tutor__history-fade {
+/* Gradientni prehod ob spodnjem robu drsne posode (seznam pogovorov in klepet),
+   kjer vsebina postopoma zbledi, da se rob posode ne vidi. Spodnji odmik obeh
+   seznamov je dovolj velik, da se zadnja vrstica popolnoma umakne nad ta prehod. */
+.tutor__fade {
   position: absolute;
   left: 0;
   right: 0;

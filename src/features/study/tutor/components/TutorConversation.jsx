@@ -94,6 +94,7 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
           )
         )}
       </div>
+      <div className="tutor__fade" aria-hidden="true" />
       {expandedImage && (
         <div
           className="msg-image-overlay"

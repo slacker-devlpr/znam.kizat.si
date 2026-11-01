@@ -134,7 +134,7 @@ export function TutorHistory({
           ))
         )}
       </div>
-      <div className="tutor__history-fade" aria-hidden="true" />
+      <div className="tutor__fade" aria-hidden="true" />
     </>
   );
 }
