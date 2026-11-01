@@ -74,7 +74,7 @@
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--space-4) 0 calc(var(--space-8) + 96px);
+  padding: var(--space-4) 0 calc(var(--space-4) + 48px);
   overscroll-behavior-y: contain;
 }
 
@@ -86,7 +86,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 96px;
+  height: 48px;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
