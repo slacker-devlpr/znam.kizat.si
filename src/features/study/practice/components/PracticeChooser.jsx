@@ -184,7 +184,7 @@ function PracticeSettings({
                 onClick={() => onTypeToggle(id)}
               >
                 <Icon size={17} strokeWidth={2} aria-hidden="true" />
-                <span>{cardTypeLabel(id)}</span>
+                <span className="card-type-filter__label">{cardTypeLabel(id)}</span>
                 <span className="card-type-filter__count">{n}</span>
               </button>
             );

@@ -45,6 +45,10 @@
   color: var(--accent);
 }
 
+.card-type-filter__label {
+  color: var(--text);
+}
+
 .card-type-filter__count {
   opacity: 0.75;
 }
