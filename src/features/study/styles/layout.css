@@ -15,6 +15,43 @@
   padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
 
+.page-transition--forward {
+  animation: page-enter-forward 220ms ease-out;
+}
+
+.page-transition--back {
+  animation: page-enter-back 220ms ease-out;
+}
+
+@keyframes page-enter-forward {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes page-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition--forward,
+  .page-transition--back {
+    animation: none;
+  }
+}
+
 .page {
   padding-top: var(--space-6);
 }
@@ -58,6 +95,88 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Krediti v zgornji vrstici in mehurček, ki se odpre navzdol. */
+.apptopbar__credits {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.credits-popover {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  width: 280px;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  animation: credits-pop-in 160ms ease-out;
+}
+
+.credits-popover--closing {
+  animation: credits-pop-out 160ms ease-out forwards;
+}
+
+.credits-popover__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.credits-popover__title svg {
+  color: var(--accent);
+}
+
+.credits-popover__desc {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+}
+
+.credits-popover__next {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text);
+}
+
+.credits-popover__next strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@keyframes credits-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes credits-pop-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
 }
 
 .icon-btn {

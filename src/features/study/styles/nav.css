@@ -8,12 +8,23 @@
   padding: 0 var(--space-2);
   border: 1px solid var(--accent);
   border-radius: var(--radius-full);
-  background-color: var(--accent-soft);
-  color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
   font-family: var(--font-body);
   font-size: var(--fs-small);
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 120ms ease-out, transform 120ms ease-out;
+}
+
+@media (hover: hover) {
+  button.token-badge:hover {
+    background-color: var(--accent-hover);
+  }
+}
+
+button.token-badge:active {
+  transform: scale(0.96);
 }
 
 /* Spodnja navigacija v obliki kapsule (tabbar). */

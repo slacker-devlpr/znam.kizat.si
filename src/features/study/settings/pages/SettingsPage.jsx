@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, KeyRound, LogOut, Trash2 } from 'lucide-react';
+import { ChevronRight, KeyRound, LogOut, Sparkles, Trash2 } from 'lucide-react';
 import { Sheet, SheetCloseButton, useSheetClose } from '../../shared/components/Sheet.jsx';
 import { Field } from '../../shared/components/Field.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
@@ -302,7 +302,15 @@ export function SettingsPage({
       </section>
 
       <section className="settings-section">
-        <h2 className="settings-section__title">AI krediti</h2>
+        <h2 className="settings-section__title settings-section__title--ai">
+          <Sparkles
+            size={20}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="settings-section__title-icon"
+          />
+          AI krediti
+        </h2>
         <div className="settings-card">
           <div className="settings-row">
             <span className="settings-row__title">Na voljo</span>

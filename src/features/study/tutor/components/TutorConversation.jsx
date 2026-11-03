@@ -26,17 +26,41 @@ function Reasoning({ text, active }) {
   );
 }
 
+// Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
+const IMAGE_CLOSE_MS = 200;
+
 export function TutorConversation({ chat, sending, scrollRef, onBack }) {
   const [expandedImage, setExpandedImage] = useState(null);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const timeoutRef = useRef(null);
+
+  const openImage = (src) => {
+    closingRef.current = false;
+    setClosing(false);
+    setExpandedImage(src);
+  };
+
+  const closeImage = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    timeoutRef.current = window.setTimeout(() => setExpandedImage(null), IMAGE_CLOSE_MS);
+  };
 
   useEffect(() => {
     if (!expandedImage) return undefined;
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setExpandedImage(null);
+      if (event.key === 'Escape') closeImage();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = '';
+      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+    };
   }, [expandedImage]);
 
   return (
@@ -62,7 +86,7 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
                   <button
                     type="button"
                     className="msg__image-button"
-                    onClick={() => setExpandedImage(message.image)}
+                    onClick={() => openImage(message.image)}
                     aria-label="Povečaj priloženo sliko"
                   >
                     <img className="msg__image" src={message.image} alt="" />
@@ -97,11 +121,11 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
       <div className="tutor__fade" aria-hidden="true" />
       {expandedImage && (
         <div
-          className="msg-image-overlay"
-          onClick={() => setExpandedImage(null)}
+          className={`msg-image-overlay${closing ? ' msg-image-overlay--closing' : ''}`}
+          onClick={closeImage}
         >
           <div
-            className="msg-image-viewer"
+            className={`msg-image-viewer${closing ? ' msg-image-viewer--closing' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-label="Povečana priložena slika"
@@ -110,7 +134,7 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
             <button
               type="button"
               className="icon-btn msg-image-viewer__close"
-              onClick={() => setExpandedImage(null)}
+              onClick={closeImage}
               aria-label="Zapri povečano sliko"
             >
               <X size={24} aria-hidden="true" />

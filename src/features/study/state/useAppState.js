@@ -5,9 +5,11 @@ import { api } from '../shared/lib/api.js';
 import { buildPracticeSelection } from '../practice/lib/practice.js';
 import { readUiSoundsEnabled, setUiSoundsEnabled } from '../shared/lib/sounds.js';
 import { pickUnusedDeckColor } from '../../../../shared/deckColors.js';
+import { nav } from '../shared/content.js';
 
 export function useAppState({ user, onSignOut } = {}) {
   const [page, setPage] = useState('decks');
+  const [pageTransition, setPageTransition] = useState('');
   const [activeDeckId, setActiveDeckId] = useState(null);
   const [deckAnim, setDeckAnim] = useState('');
   const [practiceDeckId, setPracticeDeckId] = useState(null);
@@ -349,6 +351,11 @@ export function useAppState({ user, onSignOut } = {}) {
   const chooserDeck = decks.find((d) => d.id === chooserDeckId);
 
   const navigate = (p) => {
+    if (p !== page) {
+      const currentIndex = nav.findIndex((item) => item.id === page);
+      const nextIndex = nav.findIndex((item) => item.id === p);
+      setPageTransition(nextIndex > currentIndex ? 'forward' : 'back');
+    }
     setPage(p);
     setActiveDeckId(null);
     setDeckAnim('');
@@ -373,6 +380,7 @@ export function useAppState({ user, onSignOut } = {}) {
 
   return {
     page,
+    pageTransition,
     activeDeck,
     deckAnim,
     practiceDeck,

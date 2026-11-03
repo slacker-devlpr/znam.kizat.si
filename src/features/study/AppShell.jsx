@@ -15,6 +15,7 @@ import { LoadingScreen } from './shared/components/LoadingScreen.jsx';
 export function AppShell({ user, onSignOut }) {
   const {
     page,
+    pageTransition,
     activeDeck,
     deckAnim,
     practiceDeck,
@@ -169,9 +170,16 @@ export function AppShell({ user, onSignOut }) {
         title="znam.kizat.si"
         remaining={tokens}
         total={TOKEN_CAP}
-        onTokenClick={() => navigate('settings')}
+        nextTopUpHours={nextTopUpHours}
       />
-      <main className="app__main">{renderPageContent()}</main>
+      <main className="app__main">
+        <div
+          key={page}
+          className={`page-transition${pageTransition ? ` page-transition--${pageTransition}` : ''}`}
+        >
+          {renderPageContent()}
+        </div>
+      </main>
       <BottomPillNav page={page} onNavigate={navigate} />
       {toast && <Toast message={toast.message} undo={toast.undo} onClose={hideToast} />}
       {chooserDeck && (
