@@ -6,6 +6,7 @@ import {
   hashToken,
   hoursUntilNextTopUp,
   makeToken,
+  normalizeEmail,
 } from './core.js';
 
 export async function createSession(userId) {

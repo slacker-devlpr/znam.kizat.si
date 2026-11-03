@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { pickUnusedDeckColor } from '../../shared/deckColors.js';
+import { DEFAULT_DECK_COLOR } from '../../shared/deckColors.js';
 import { getPool } from './core.js';
 
 // --- Deljenje kompletov s sošolci ---
@@ -90,7 +90,7 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
       return { status: 'declined' };
     }
 
-    const src = await client.query('SELECT id, name FROM decks WHERE id = $1', [r.deck_id]);
+    const src = await client.query('SELECT id, name, color FROM decks WHERE id = $1', [r.deck_id]);
     if (src.rows.length === 0) {
       await client.query(`UPDATE share_requests SET status = 'declined' WHERE id = $1`, [requestId]);
       await client.query('COMMIT');
@@ -101,14 +101,10 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
       [r.deck_id]
     );
     const newDeckId = crypto.randomUUID();
-    const usedColors = await client.query(
-      'SELECT DISTINCT color FROM decks WHERE user_id = $1',
-      [toUserId]
-    );
-    const newColor = pickUnusedDeckColor(usedColors.rows.map((r) => r.color));
+    const color = src.rows[0].color || DEFAULT_DECK_COLOR;
     await client.query(
       'INSERT INTO decks (id, user_id, name, practised, color, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $5, $5)',
-      [newDeckId, toUserId, src.rows[0].name, newColor, Date.now()]
+      [newDeckId, toUserId, src.rows[0].name, color, Date.now()]
     );
     let position = 0;
     for (const c of cards.rows) {
