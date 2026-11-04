@@ -2,11 +2,16 @@ import { Bot, MoreVertical, Search } from 'lucide-react';
 import { Spinner } from '../../shared/components/Spinner.jsx';
 import { formatTime } from '../lib/history.js';
 
-function ChatSkeletonGroup({ size }) {
+function ChatSkeletonGroup({ size, label }) {
   return (
     <section className="chatgroup chatgroup--skeleton">
       <h2 className="chatgroup__title">
-        <span className="skeleton skeleton--group-title" />
+        <span
+          className={`skeleton skeleton--group-title${label ? ' skeleton--group-title-remembered' : ''}`}
+          aria-hidden="true"
+        >
+          {label}
+        </span>
       </h2>
       <ul className="chatlist">
         {Array.from({ length: size }).map((_, i) => (
@@ -110,7 +115,9 @@ export function TutorHistory({
         {historyLoading ? (
           <div role="status" aria-label="Nalagam pogovore">
             {skeletonGroups.length > 0 ? (
-              skeletonGroups.map((size, index) => <ChatSkeletonGroup key={index} size={size} />)
+              skeletonGroups.map(({ size, label }, index) => (
+                <ChatSkeletonGroup key={index} size={size} label={label} />
+              ))
             ) : (
               <div className="tutor__intro">
                 <Bot size={40} strokeWidth={1.75} aria-hidden="true" className="skeleton-icon" />

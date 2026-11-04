@@ -44,25 +44,38 @@ export function readSkeletonGroups(count) {
   try {
     const raw = localStorage.getItem('znam_chat_groups');
     if (raw != null) {
-      const sizes = JSON.parse(raw);
+      const groups = JSON.parse(raw);
       if (
-        Array.isArray(sizes) &&
-        sizes.every((size) => Number.isInteger(size) && size > 0) &&
-        sizes.reduce((total, size) => total + size, 0) <= MAX_CHATS
+        Array.isArray(groups) &&
+        groups.every((group) =>
+          Number.isInteger(group) && group > 0
+            ? true
+            : group &&
+              Number.isInteger(group.size) &&
+              group.size > 0 &&
+              (group.label == null || typeof group.label === 'string')
+        ) &&
+        groups.reduce((total, group) => total + (typeof group === 'number' ? group : group.size), 0) <=
+          MAX_CHATS
       ) {
-        return sizes;
+        return groups.map((group) =>
+          typeof group === 'number' ? { size: group, label: null } : group
+        );
       }
     }
   } catch {
     /* Fall back to the previously stored chat count. */
   }
-  return count > 0 ? [count] : [];
+  return count > 0 ? [{ size: count, label: null }] : [];
 }
 
 export function writeSkeletonGroups(list) {
   try {
-    const sizes = groupByDay(list).map((group) => group.items.length);
-    localStorage.setItem('znam_chat_groups', JSON.stringify(sizes));
+    const groups = groupByDay(list).map((group) => ({
+      size: group.items.length,
+      label: group.label,
+    }));
+    localStorage.setItem('znam_chat_groups', JSON.stringify(groups));
   } catch {
     /* Ignore unavailable storage. */
   }

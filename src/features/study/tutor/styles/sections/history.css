@@ -55,6 +55,12 @@
   height: var(--lh-note);
 }
 
+.skeleton--group-title-remembered {
+  width: max-content;
+  max-width: 100%;
+  color: transparent;
+}
+
 .skeleton--intro {
   display: block;
   width: 230px;
