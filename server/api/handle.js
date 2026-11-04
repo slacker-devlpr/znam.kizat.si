@@ -24,6 +24,7 @@ import {
 } from '../database/db.js';
 import {
   ApiError,
+  normalizeEmail,
   getUserByEmail,
   getUserWithTokens,
   createVerificationCode,
@@ -96,7 +97,7 @@ export async function handleApi(req, res) {
       if (seg.length === 2 && seg[1] === 'register' && method === 'POST') {
         const body = await readJson(req);
         const ip = clientIp(req);
-        const normalized = String(body.email || '').trim().toLowerCase();
+        const normalized = normalizeEmail(body.email);
         await rateLimit(`reg:ip:${ip}`, RATE.registerIp);
         await rateLimit(`reg:em:${normalized}`, RATE.registerEmail);
         const { email, code } = await createVerificationCode(body.email);
@@ -110,7 +111,7 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && seg[1] === 'verify' && method === 'POST') {
         const body = await readJson(req);
-        const normalized = String(body.email || '').trim().toLowerCase();
+        const normalized = normalizeEmail(body.email);
         await rateLimit(`verify:ip:${clientIp(req)}`, RATE.verifyIp);
         await rateLimit(`verify:em:${normalized}`, RATE.verifyEmail);
         const result = await verifyCode(body.email, body.code);
@@ -128,7 +129,7 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && seg[1] === 'login' && method === 'POST') {
         const body = await readJson(req);
-        const normalized = String(body.email || '').trim().toLowerCase();
+        const normalized = normalizeEmail(body.email);
         await rateLimit(`login:ip:${clientIp(req)}`, RATE.loginIp);
         await rateLimit(`login:em:${normalized}`, RATE.loginEmail);
         const result = await login(body.email, body.password);
@@ -143,7 +144,7 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && seg[1] === 'forgot-password' && method === 'POST') {
         const body = await readJson(req);
-        const normalized = String(body.email || '').trim().toLowerCase();
+        const normalized = normalizeEmail(body.email);
         await rateLimit(`forgot:ip:${clientIp(req)}`, RATE.forgotIp);
         await rateLimit(`forgot:em:${normalized}`, RATE.forgotEmail);
         const result = await requestPasswordReset(body.email);

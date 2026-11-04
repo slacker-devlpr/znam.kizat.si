@@ -26,6 +26,7 @@ export function useAppState({ user, onSignOut } = {}) {
   const [tokens, setTokens] = useState(user?.tokens ?? 0);
   const [nextTopUpHours, setNextTopUpHours] = useState(user?.nextTopUpHours ?? null);
   const [shareRequests, setShareRequests] = useState([]);
+  const [sharingDeck, setSharingDeck] = useState(null);
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -57,6 +58,7 @@ export function useAppState({ user, onSignOut } = {}) {
     setDecks(next);
     setDbError(null);
     writeSkeletonCount('znam_deck_count', next.length);
+    return next;
   };
 
   const reloadDecks = async () => {
@@ -76,9 +78,10 @@ export function useAppState({ user, onSignOut } = {}) {
   // Tiho osveži komplete (brez polnega zaslona za nalaganje).
   const refreshDecks = async () => {
     try {
-      await fetchDecks();
+      return await fetchDecks();
     } catch (err) {
       if (err.status === 401) onSignOut?.();
+      return null;
     }
   };
 
@@ -100,20 +103,37 @@ export function useAppState({ user, onSignOut } = {}) {
   };
 
   // Sprejme ali zavrne zahtevo za deljenje kompleta.
-  const respondShare = async (requestId, accept) => {
+  const respondShare = async (requestId, accept, request) => {
+    setShareRequests((rs) => rs.filter((r) => r.id !== requestId));
+    if (accept) {
+      setSharingDeck({ requestId, name: request.deckName, deckId: null });
+      showToast(`Komplet »${request.deckName}« se nalaga.`);
+    }
+
     try {
       const data = await api('POST', '/shares/respond', { requestId, accept });
-      setShareRequests((rs) => rs.filter((r) => r.id !== requestId));
       if (accept) {
         if (data.deck) {
-          await refreshDecks();
-          showToast(`Komplet »${data.deck.name}« je dodan.`);
-        } else if (data.gone) {
+          setSharingDeck({ requestId, name: data.deck.name, deckId: data.deck.id });
+          const refreshedDecks = await refreshDecks();
+          if (refreshedDecks?.some((deck) => deck.id === data.deck.id)) {
+            setSharingDeck(null);
+            showToast(`Komplet »${data.deck.name}« je dodan.`);
+          } else {
+            showToast(`Komplet »${data.deck.name}« je sprejet, vendar ga še ni bilo mogoče naložiti.`);
+          }
+        } else if (data.status === 'gone') {
+          setSharingDeck(null);
           showToast('Komplet je bil medtem izbrisan.');
+        } else {
+          setSharingDeck(null);
+          showToast('Povabilo za komplet je bilo že obravnavano.');
         }
       }
       return true;
     } catch (err) {
+      setSharingDeck(null);
+      setShareRequests((rs) => [request, ...rs.filter((r) => r.id !== requestId)]);
       if (err.status === 401) {
         onSignOut?.();
         return false;
@@ -420,6 +440,7 @@ export function useAppState({ user, onSignOut } = {}) {
     refreshTokens,
     applyTokens,
     shareRequests,
+    sharingDeck,
     respondShare,
   };
 }

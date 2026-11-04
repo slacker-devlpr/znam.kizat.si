@@ -106,11 +106,28 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
       'INSERT INTO decks (id, user_id, name, practised, color, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $5, $5)',
       [newDeckId, toUserId, src.rows[0].name, color, Date.now()]
     );
-    let position = 0;
-    for (const c of cards.rows) {
+    if (cards.rows.length > 0) {
+      const values = [];
+      const params = [];
+      for (let position = 0; position < cards.rows.length; position++) {
+        const c = cards.rows[position];
+        const offset = position * 6;
+        values.push(
+          `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, 0, $${offset + 6})`
+        );
+        params.push(
+          crypto.randomUUID(),
+          newDeckId,
+          c.front,
+          c.back,
+          c.type || 'oneway',
+          position
+        );
+      }
       await client.query(
-        'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, 0, $6)',
-        [crypto.randomUUID(), newDeckId, c.front, c.back, c.type || 'oneway', position++]
+        `INSERT INTO cards (id, deck_id, front, back, type, score, position)
+         VALUES ${values.join(', ')}`,
+        params
       );
     }
     await client.query(`UPDATE share_requests SET status = 'accepted' WHERE id = $1`, [requestId]);

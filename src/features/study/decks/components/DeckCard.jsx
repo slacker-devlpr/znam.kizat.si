@@ -30,7 +30,11 @@ export function DeckCard({ deck, onClick, onOptions, onPractice, skeleton = fals
         <div className="deckcard__title">
           <span className={`deckcard__dot${skeleton ? ' skeleton' : ''}`} aria-hidden="true" />
           <h3 className="deckcard__name">
-            {skeleton ? <span className="skeleton app-loading__name" /> : deck.name}
+            {skeleton && !deck.name ? (
+              <span className="skeleton app-loading__name" />
+            ) : (
+              deck.name
+            )}
           </h3>
         </div>
         <p className="deckcard__meta">

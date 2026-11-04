@@ -11,9 +11,19 @@ const titles = {
   choose: 'Dodaj flashcard',
   manual: 'Nov flashcard',
   source: 'Poslikaj ali naloži',
-  scanning: 'Prebiram zapiske',
+  scanning: 'Pripravljanje flashcardov',
   review: 'Preveri flashcarde',
 };
+
+const SCAN_LABELS = [
+  'Prebiram zapiske',
+  'Prepoznavam ključne informacije',
+  'Izbiram pomembne pojme',
+  'Oblikujem vprašanja',
+  'Pripravljam odgovore',
+  'Ustvarjam flashcarde',
+  'Skoraj končano',
+];
 
 function ReviewFront({ card }) {
   if (card.type !== 'cloze') return card.front;
@@ -39,6 +49,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
   const [selected, setSelected] = useState([]);
   const [error, setError] = useState('');
   const [outgoing, setOutgoing] = useState(null);
+  const [scanIndex, setScanIndex] = useState(0);
   const timerRef = useRef(null);
 
   const fileRef = useRef(null);
@@ -59,6 +70,17 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
   useEffect(() => () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (step !== 'scanning') return;
+    setScanIndex(0);
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== 'scanning' || scanIndex >= SCAN_LABELS.length - 1) return;
+    const id = window.setTimeout(() => setScanIndex((i) => i + 1), 2500);
+    return () => window.clearTimeout(id);
+  }, [step, scanIndex]);
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -189,7 +211,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
             <Sparkles className="scanning__spark scanning__spark--3" size={16} strokeWidth={1.75} />
           </div>
           <p>
-            Prebiram zapiske
+            {SCAN_LABELS[scanIndex]}
             <span className="scanning__dots" aria-hidden="true">
               <span>.</span>
               <span>.</span>

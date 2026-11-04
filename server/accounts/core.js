@@ -30,7 +30,20 @@ export class ApiError extends Error {
 }
 
 export function normalizeEmail(email) {
-  return String(email || '').trim().toLowerCase();
+  let normalized = String(email || '').trim().toLowerCase();
+  // Dijaška poddomena (npr. @dijaki.gimb.org) je vzdevek za glavno šolsko
+  // domeno (@gimb.org). Obe obliki shranimo in iščemo pod isto (glavno) domeno,
+  // tako da se študentski račun shrani in prijavi pod @gimb.org.
+  const at = normalized.lastIndexOf('@');
+  if (at !== -1) {
+    const local = normalized.slice(0, at);
+    let domain = normalized.slice(at + 1);
+    if (domain.startsWith('dijaki.')) {
+      domain = domain.slice('dijaki.'.length);
+      normalized = `${local}@${domain}`;
+    }
+  }
+  return normalized;
 }
 
 // Seznam dovoljenih e-poštnih domen za ustvarjanje računa. Bere se iz okoljske

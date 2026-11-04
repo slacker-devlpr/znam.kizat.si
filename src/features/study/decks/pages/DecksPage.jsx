@@ -6,7 +6,7 @@ import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 
-export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onSetDeckColor, onDeleteDeck, onPractice, onResetProgress, onToast }) {
+export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRenameDeck, onSetDeckColor, onDeleteDeck, onPractice, onResetProgress, onToast }) {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(null);
   const [options, setOptions] = useState(null);
@@ -29,13 +29,25 @@ export function DecksPage({ decks, onOpenDeck, onCreateDeck, onRenameDeck, onSet
         </button>
       </div>
 
-      {decks.length === 0 ? (
+      {decks.length === 0 && !sharingDeck ? (
         <div className="empty">
           <Layers size={40} strokeWidth={1.75} aria-hidden="true" className="empty__icon" />
           <p className="empty__text">Nimaš še nobenega kompleta. Ustvari prvega.</p>
         </div>
       ) : (
         <ul className="decklist">
+          {sharingDeck && (
+            <li
+              key={`sharing-${sharingDeck.requestId}`}
+              role="status"
+              aria-label={`Nalagam komplet ${sharingDeck.name}`}
+            >
+              <DeckCard
+                deck={{ name: sharingDeck.name, cards: [], color: null }}
+                skeleton
+              />
+            </li>
+          )}
           {sortedDecks.map((deck) => (
             <li key={deck.id}>
               <DeckCard

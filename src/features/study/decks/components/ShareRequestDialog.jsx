@@ -13,7 +13,7 @@ export function ShareRequestDialog({ request, onRespond }) {
     if (busy) return;
     setBusy(true);
     try {
-      await onRespond(request.id, accept);
+      await onRespond(request.id, accept, request);
     } finally {
       setBusy(false);
     }

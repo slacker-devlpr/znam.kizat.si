@@ -54,6 +54,7 @@ export function AppShell({ user, onSignOut }) {
     nextTopUpHours,
     applyTokens,
     shareRequests,
+    sharingDeck,
     respondShare,
   } = useAppState({ user, onSignOut });
 
@@ -141,6 +142,7 @@ export function AppShell({ user, onSignOut }) {
       >
         <DecksPage
           decks={decks}
+          sharingDeck={sharingDeck}
           onOpenDeck={openDeck}
           onCreateDeck={createDeck}
           onRenameDeck={renameDeck}
@@ -189,7 +191,7 @@ export function AppShell({ user, onSignOut }) {
           onClose={closeChooser}
         />
       )}
-      {shareRequests.length > 0 && (
+      {shareRequests.length > 0 && !sharingDeck && (
         <ShareRequestDialog request={shareRequests[0]} onRespond={respondShare} />
       )}
     </div>
