@@ -76,6 +76,9 @@ export async function changePassword(userId, currentPassword, newPassword) {
       salt,
       userId,
     ]);
+    // Invalidiraj vse prejšnje povezave za ponastavitev gesla, da ne ostanejo
+    // aktivne po uspešni spremembi gesla.
+    await client.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
     await client.query(
       'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
@@ -158,9 +161,10 @@ export async function resetPassword(token, newPassword) {
       'UPDATE users SET password_hash = $1, password_salt = $2 WHERE id = $3',
       [hash, salt, user.user_id]
     );
-    // Prekliči vse obstoječe prijave in porabi žeton (enkratna uporaba).
+    // Prekliči vse obstoječe prijave in invalidiraj vse ostale povezave za
+    // ponastavitev gesla, ker je geslo že spremenjeno.
     await client.query('DELETE FROM sessions WHERE user_id = $1', [user.user_id]);
-    await client.query('DELETE FROM password_reset_tokens WHERE token_hash = $1', [hashToken(token)]);
+    await client.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [user.user_id]);
     await client.query(
       'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
       [hashToken(sessionToken), user.user_id, now, now + SESSION_TTL_MS]

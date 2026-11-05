@@ -15,9 +15,9 @@ const SOUND_CUES = {
     { frequency: 830, delay: 0.045, duration: 0.09, volume: 0.012 },
   ],
   success: [
-    { frequency: 520, delay: 0.56, duration: 0.11, volume: 0.014 },
-    { frequency: 660, delay: 0.67, duration: 0.12, volume: 0.012 },
-    { frequency: 790, delay: 0.78, duration: 0.16, volume: 0.01 },
+    { frequency: 520, delay: 0.66, duration: 0.11, volume: 0.014 },
+    { frequency: 660, delay: 0.77, duration: 0.12, volume: 0.012 },
+    { frequency: 790, delay: 0.88, duration: 0.16, volume: 0.01 },
   ],
 };
 
