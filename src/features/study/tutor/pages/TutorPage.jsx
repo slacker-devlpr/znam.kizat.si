@@ -395,6 +395,10 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFileChange} />
       </div>
 
+      <p className="tutor__disclaimer">
+        Tutor se lahko zmoti. Preverite pomembne informacije.
+      </p>
+
       {chatOptions && (
         <Sheet title={chatOptions.title} onClose={() => setChatOptions(null)}>
           <div className="optionsmenu">

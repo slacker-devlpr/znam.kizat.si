@@ -17,9 +17,23 @@
   transition: background-color 120ms ease-out, transform 120ms ease-out;
 }
 
+/* Ko kreditov zmanjka (npr. 0/40), je številka obarvana z barvo napake
+   (--error, glej styling.txt). Ker rdeča številka na polni modri podlagi ne
+   bi bila berljiva, značka obenem preide na mehko podlago napake — enako
+   kot drugi opozorilni elementi v aplikaciji. */
+.token-badge--empty {
+  border-color: var(--error);
+  background-color: var(--error-soft);
+  color: var(--error);
+}
+
 @media (hover: hover) {
   button.token-badge:hover {
     background-color: var(--accent-hover);
+  }
+
+  button.token-badge--empty:hover {
+    background-color: var(--error-soft-hover);
   }
 }
 

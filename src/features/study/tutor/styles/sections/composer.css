@@ -103,3 +103,18 @@
   background-color: var(--accent-pressed);
   transform: scale(0.96);
 }
+
+/* Drobna opomba pod vnosnim poljem — namerno tiho, brez poudarka.
+   Negativni spodnji odmik jo pospravi v spodnji pas postavitve, ki je
+   namenjen navigacijski kapsuli; tako vnosno polje ostane nižje, stran
+   pa se zato ne podaljša. */
+.tutor__disclaimer {
+  flex-shrink: 0;
+  margin-top: var(--space-2);
+  margin-bottom: -12px;
+  font-family: var(--font-body);
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  color: var(--text-secondary);
+  text-align: center;
+}

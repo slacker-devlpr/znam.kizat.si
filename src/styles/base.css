@@ -79,6 +79,12 @@ h3 {
   text-align: center;
 }
 
+/* Ikona ob zlomu besedila obdrži svojo velikost — na ozkih zaslonih se kot
+   ožji element flexa sicer stisne v drobno pikico. */
+.credit-note > svg {
+  flex-shrink: 0;
+}
+
 /* Skeletni prikaz med nalaganjem (skupna osnova). */
 .skeleton {
   display: block;
