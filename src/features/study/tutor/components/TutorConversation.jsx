@@ -3,6 +3,7 @@ import { Bot, ChevronLeft, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { Spinner } from '../../shared/components/Spinner.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
+import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
 
 function Reasoning({ text, active }) {
   const bodyRef = useRef(null);
@@ -55,10 +56,10 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
       if (event.key === 'Escape') closeImage();
     };
     window.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
+      unlockScroll();
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
   }, [expandedImage]);

@@ -13,7 +13,7 @@ import {
   sendMessage,
   compressImage,
   generateChatTitle as apiGenerateChatTitle,
-  MAX_CHATS,
+  CHATS_PAGE_SIZE,
 } from '../lib/tutor.js';
 import {
   makeId,
@@ -39,11 +39,15 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const [chatOptions, setChatOptions] = useState(null);
   const [renaming, setRenaming] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [openingChatId, setOpeningChatId] = useState(null);
   const [skeletonChatCount] = useState(() => readSkeletonCount('znam_chat_count', 4));
   const [skeletonGroups] = useState(() => readSkeletonGroups(skeletonChatCount));
   const [query, setQuery] = useState('');
   const historyLoadedRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const chatsRef = useRef([]);
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
@@ -51,10 +55,12 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const historyRef = useRef(null);
   const pendingScrollRef = useRef(null);
 
+  // Skelet za naslednji obisk posnema prvo stran zgodovine, ki se naloži takoj.
   useEffect(() => {
+    chatsRef.current = chats;
     if (historyLoadedRef.current) {
-      writeSkeletonCount('znam_chat_count', chats.length);
-      writeSkeletonGroups(chats);
+      writeSkeletonCount('znam_chat_count', Math.min(chats.length, CHATS_PAGE_SIZE));
+      writeSkeletonGroups(chats.slice(0, CHATS_PAGE_SIZE));
     }
   }, [chats]);
 
@@ -62,17 +68,20 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const outOfTokens = (tokens ?? 0) <= 0;
   const canSend = (trimmed !== '' || image) && !sending && !outOfTokens;
 
-  // Naloži seznam pogovorov ob prvem prikazu (shranjeni so na strežniku).
+  // Naloži prvo stran pogovorov ob prvem prikazu (shranjeni so na strežniku).
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const list = await listChats();
-        const next = list.slice(0, MAX_CHATS);
-        if (!cancelled) setChats(next);
+        const page = await listChats();
+        if (!cancelled) {
+          chatsRef.current = page.chats;
+          setChats(page.chats);
+          setHasMore(page.hasMore);
+        }
         historyLoadedRef.current = true;
-        writeSkeletonCount('znam_chat_count', next.length);
-        writeSkeletonGroups(next);
+        writeSkeletonCount('znam_chat_count', page.chats.length);
+        writeSkeletonGroups(page.chats);
       } catch {
         /* prazno — napaka se pokaže ob interakciji */
       } finally {
@@ -83,6 +92,51 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
       cancelled = true;
     };
   }, []);
+
+  // Naloži naslednjo stran zgodovine (20 pogovorov na stran). Naslednja stran se
+  // začne tam, kjer se konča že naloženi del, zato je odmik enak dolžini seznama.
+  const loadMore = async () => {
+    if (loadingMoreRef.current || historyLoading || !hasMore) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const page = await listChats({ offset: chatsRef.current.length });
+      const known = new Set(chatsRef.current.map((chat) => chat.id));
+      const fresh = page.chats.filter((chat) => !known.has(chat.id));
+      if (fresh.length > 0) {
+        chatsRef.current = [...chatsRef.current, ...fresh];
+        setChats(chatsRef.current);
+      }
+      // Če stran ne prinese novih pogovorov, nadaljnje nalaganje ni smiselno.
+      setHasMore(page.hasMore && fresh.length > 0);
+    } catch {
+      /* ob napaki ostane hasMore — poskus se ponovi ob naslednjem drsenju */
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  };
+
+  // Ob drsenju proti dnu zgodovine naloži naslednjo stran.
+  const onHistoryScroll = (event) => {
+    const el = event.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 240) loadMore();
+  };
+
+  // Če prva stran ne napolni zaslona, se drsenje ne sproži — naloži še eno.
+  useEffect(() => {
+    if (historyLoading || activeChat || loadingMore || !hasMore) return;
+    const el = historyRef.current;
+    if (!el) return;
+    if (el.scrollHeight <= el.clientHeight + 16) loadMore();
+  }, [historyLoading, activeChat, loadingMore, hasMore, chats.length]);
+
+  // Iskanje pregleda celotno zgodovino, zato ob vpisu naloži še preostale strani.
+  useEffect(() => {
+    if (historyLoading || activeChat || loadingMore || !hasMore) return;
+    if (query.trim() === '') return;
+    loadMore();
+  }, [query, historyLoading, activeChat, loadingMore, hasMore]);
 
   // Samodejno večanje polja za vnos.
   useEffect(() => {
@@ -131,7 +185,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     if (!chat) {
       try {
         const created = await createChat('Nov pogovor');
-        setChats((prev) => [created, ...prev].slice(0, MAX_CHATS));
+        setChats((prev) => [created, ...prev]);
         chat = { id: created.id, title: created.title, messages: [] };
         setActiveChat(chat);
         setChatAnim('enter');
@@ -328,12 +382,15 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
             historyLoading={historyLoading}
             skeletonGroups={skeletonGroups}
             chats={chats}
+            hasMore={hasMore}
+            loadingMore={loadingMore}
             query={query}
             onQueryChange={setQuery}
             groups={groups}
             openingChatId={openingChatId}
             onOpenChat={openChat}
             onOptions={setChatOptions}
+            onScroll={onHistoryScroll}
           />
         )}
       </div>

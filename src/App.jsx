@@ -41,7 +41,13 @@ export default function App() {
     const handleButtonClick = (event) => {
       if (!(event.target instanceof Element)) return;
       const button = event.target.closest('button, [role="button"]');
-      if (!button || button.matches(':disabled, [aria-disabled="true"], .card3d')) return;
+      // Kartica in gumb za obračanje imata svoj zvok (»flip«).
+      if (
+        !button ||
+        button.matches(':disabled, [aria-disabled="true"], .card3d, .card3d__flip')
+      ) {
+        return;
+      }
       playUiSound('click');
     };
 

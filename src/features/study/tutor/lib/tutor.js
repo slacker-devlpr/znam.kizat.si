@@ -1,7 +1,9 @@
 // Pomožne funkcije za Tutorja. Pogovori in sporočila se zdaj shranjujejo na
 // strežniku (po uporabnikih), odjemalec pa odgovore prejema kot pretočni NDJSON.
-// Največje število prikazanih pogovorov na odjemalcu (strežnik hrani vse).
-export const MAX_CHATS = 20;
+import { readNdjsonStream } from '../../shared/lib/ndjson.js';
+
+// Velikost ene strani zgodovine pogovorov (strežnik vrne največ toliko).
+export const CHATS_PAGE_SIZE = 20;
 
 async function apiError(res) {
   let message = 'Prišlo je do napake na strežniku.';
@@ -16,11 +18,17 @@ async function apiError(res) {
   return err;
 }
 
-export async function listChats() {
-  const res = await fetch('/api/chats', { credentials: 'include' });
+// Naloži eno stran zgodovine (najnovejši pogovori so prvi).
+// Vrne { chats, hasMore } — hasMore pove, ali je na voljo še ena stran.
+export async function listChats({ limit = CHATS_PAGE_SIZE, offset = 0 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  const res = await fetch(`/api/chats?${params}`, { credentials: 'include' });
   if (!res.ok) throw await apiError(res);
   const data = await res.json();
-  return Array.isArray(data.chats) ? data.chats : [];
+  return {
+    chats: Array.isArray(data.chats) ? data.chats : [],
+    hasMore: data.hasMore === true,
+  };
 }
 
 export async function createChat(title) {
@@ -89,38 +97,8 @@ export async function sendMessage(chatId, { text, image }, onDelta) {
   if (!res.ok) {
     throw await apiError(res);
   }
-  if (!res.body) {
-    throw new Error('Strežnik ni vrnil odgovora.');
-  }
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let tokens = null;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
-    for (const line of lines) {
-      const s = line.trim();
-      if (!s) continue;
-      let evt;
-      try {
-        evt = JSON.parse(s);
-      } catch {
-        continue;
-      }
-      if (evt.type === 'reasoning') onDelta('reasoning', evt.delta);
-      else if (evt.type === 'text') onDelta('text', evt.delta);
-      else if (evt.type === 'done') tokens = typeof evt.tokens === 'number' ? evt.tokens : null;
-      else if (evt.type === 'error') throw new Error(evt.message || 'Prišlo je do napake.');
-    }
-  }
-
-  return { tokens };
+  return readNdjsonStream(res, onDelta);
 }
 
 // Če model vrne LaTeX oklepaje \[ ... \] ali \( ... \) namesto dolarskih,

@@ -162,6 +162,9 @@ export function AppShell({ user, onSignOut }) {
         deck={{ ...practiceDeck, cards: practiceCards }}
         onExit={exitPractice}
         onComplete={(scores) => completePractice(practiceDeck.id, scores)}
+        tokens={tokens}
+        nextTopUpHours={nextTopUpHours}
+        onTokensChange={applyTokens}
       />
     );
   }

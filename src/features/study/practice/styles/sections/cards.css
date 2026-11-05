@@ -82,6 +82,7 @@
 /* Kartica: prihod, odhod in 3D obračanje. */
 
 .practice-card {
+  position: relative; /* gumb tutorja sedi v kotu kartice */
   width: 100%;
   perspective: 1200px;
   animation: practice-in 260ms ease-out;
@@ -117,6 +118,9 @@
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* Kartica se obnaša kot gumb — med obračanjem naj se ne označuje besedilo. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .card3d__inner {
@@ -128,18 +132,34 @@
   transition: transform 300ms cubic-bezier(0.4, 0.2, 0.2, 1);
 }
 
+/* Prozoren gumb čez celotno sprednjo stran — dotik kartice jo obrne. Je pod
+   gumbom tutorja, zato ta ostane klikljiv. */
+.card3d__flip {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-card);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .card3d--flipped .card3d__inner {
   transform: rotateY(180deg);
 }
 
 .card3d__face {
+  /* Gumb tutorja sedi v kotu posamezne strani, zato se obrne skupaj s kartico. */
+  position: relative;
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  padding: var(--space-8) var(--space-6);
+  /* Vrh ima več zraka, da se gumb »Tutor« v kotu ne prekriva z vsebino. */
+  padding: calc(var(--space-8) + var(--space-6)) var(--space-6) var(--space-8);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   backface-visibility: hidden;

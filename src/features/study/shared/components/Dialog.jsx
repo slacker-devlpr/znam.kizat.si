@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 // Trajanje izhodne animacije pogovornega okna (ujemati se mora s CSS).
 export const DIALOG_CLOSE_MS = 200;
@@ -49,10 +50,10 @@ export function Dialog({
       if (e.key === 'Escape') requestDismiss();
     };
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      unlockScroll();
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
   }, []);

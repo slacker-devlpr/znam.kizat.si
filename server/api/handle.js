@@ -21,6 +21,7 @@ import {
   createShareRequest,
   listPendingShares,
   resolveShareRequest,
+  CHATS_PAGE_SIZE,
 } from '../database/db.js';
 import {
   ApiError,
@@ -58,6 +59,7 @@ import {
 import {
   cleanText,
   cleanId,
+  cleanPageNumber,
   cleanCardInput,
   cleanDeckColor,
   MAX_DECK_NAME,
@@ -67,6 +69,7 @@ import {
   MAX_IMAGE_CHARS,
 } from './validation.js';
 import { handleChatMessage } from './tutor.js';
+import { handleCardTutor } from './card-tutor.js';
 import { RATE } from './rate-limits.js';
 
 // Omejitve pogostosti (15-minutno okno) za prijavo, registracijo in AI.
@@ -225,13 +228,33 @@ export async function handleApi(req, res) {
           return sendApiError(res, new ApiError(502, friendlyAiError(err)));
         }
       }
+      if (seg[1] === 'card-tutor' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        return handleCardTutor(req, res, user);
+      }
     }
 
     // --- Pogovori (Tutor) — vsi podatki so vezani na uporabnika ---
     if (seg[0] === 'chats') {
       if (seg.length === 1 && method === 'GET') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
-        return sendJson(res, 200, { chats: await listChats(user.id) });
+        // Zgodovina se nalaga po straneh: ?limit=20&offset=20.
+        const limit = cleanPageNumber(url.searchParams.get('limit'), {
+          fallback: CHATS_PAGE_SIZE,
+          min: 1,
+          max: CHATS_PAGE_SIZE,
+        });
+        const offset = cleanPageNumber(url.searchParams.get('offset'), {
+          fallback: 0,
+          min: 0,
+          max: 100000,
+        });
+        // En pogovor čez velikost strani pove, ali obstaja še ena stran.
+        const page = await listChats(user.id, { limit: limit + 1, offset });
+        return sendJson(res, 200, {
+          chats: page.slice(0, limit),
+          hasMore: page.length > limit,
+        });
       }
       if (seg.length === 1 && method === 'POST') {
         if (!user) return sendError(res, 401, 'Prijavi se.');

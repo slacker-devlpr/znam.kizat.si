@@ -1,6 +1,7 @@
 // Obvestilo, da uporabnikova šola še ni podprta.
 // Prikaže se po zaprtju registracije, ko e-poštni naslov ni iz dovoljene šole.
 import { useEffect, useRef, useState } from 'react';
+import { lockScroll, unlockScroll } from '../study/shared/lib/scrollLock.js';
 
 const CLOSE_MS = 200;
 
@@ -23,10 +24,10 @@ export function SchoolNotice({ onClose }) {
       if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      unlockScroll();
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
     // requestClose uporablja samo reference — varno ujeti prvo vrednost.

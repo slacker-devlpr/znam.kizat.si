@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { AuthStepContent } from './AuthStepContent.jsx';
+import { lockScroll, unlockScroll } from '../study/shared/lib/scrollLock.js';
 
 // Omejitve ponovnega pošiljanja kode (usklajeno s strežnikom).
 const RESEND_COOLDOWN_SEC = 20;
@@ -78,10 +79,10 @@ export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllo
       if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      unlockScroll();
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
     // requestClose uporablja samo reference — varno ujeti prvo vrednost.

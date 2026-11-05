@@ -80,16 +80,19 @@ export function TutorHistory({
   historyLoading,
   skeletonGroups,
   chats,
+  hasMore,
+  loadingMore,
   query,
   onQueryChange,
   groups,
   openingChatId,
   onOpenChat,
   onOptions,
+  onScroll,
 }) {
   return (
     <>
-      <div className="tutor__history" ref={historyRef}>
+      <div className="tutor__history" ref={historyRef} onScroll={onScroll}>
         {(historyLoading ? skeletonGroups.length > 0 : chats.length > 0) && (
           <div className="searchfield tutor__searchfield">
             <Search className="searchfield__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -128,7 +131,8 @@ export function TutorHistory({
             )}
           </div>
         ) : chats.length > 0 && groups.length === 0 ? (
-          <p className="tutor__empty">Ni zadetkov za »{query}«.</p>
+          // Dokler se nalagajo še strani, zadetkov še ne razglasimo za prazne.
+          hasMore || loadingMore ? null : <p className="tutor__empty">Ni zadetkov za »{query}«.</p>
         ) : (
           groups.map((group) => (
             <ChatGroup
@@ -139,6 +143,12 @@ export function TutorHistory({
               onOptions={onOptions}
             />
           ))
+        )}
+
+        {!historyLoading && loadingMore && (
+          <div className="tutor__more" role="status" aria-label="Nalagam več pogovorov">
+            <Spinner size="sm" decorative />
+          </div>
         )}
       </div>
       <div className="tutor__fade" aria-hidden="true" />

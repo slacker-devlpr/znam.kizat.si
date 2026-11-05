@@ -1,5 +1,5 @@
 import { sanitizeChatPreview } from '../../../../../shared/chatPreview.js';
-import { MAX_CHATS } from './tutor.js';
+import { CHATS_PAGE_SIZE } from './tutor.js';
 
 const timeFmt = new Intl.DateTimeFormat('sl-SI', { hour: '2-digit', minute: '2-digit' });
 const dayMonthFmt = new Intl.DateTimeFormat('sl-SI', { day: 'numeric', month: 'long' });
@@ -55,8 +55,9 @@ export function readSkeletonGroups(count) {
               group.size > 0 &&
               (group.label == null || typeof group.label === 'string')
         ) &&
+        // Skelet posnema prvo stran zgodovine, ki se naloži ob odprtju.
         groups.reduce((total, group) => total + (typeof group === 'number' ? group : group.size), 0) <=
-          MAX_CHATS
+          CHATS_PAGE_SIZE
       ) {
         return groups.map((group) =>
           typeof group === 'number' ? { size: group, label: null } : group

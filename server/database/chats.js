@@ -3,7 +3,11 @@ import { getPool } from './core.js';
 
 // --- Pogovori (Tutor) — vsak uporabnik ima svoje pogovore in sporočila ---
 
-export async function listChats(userId) {
+// Velikost ene strani zgodovine pogovorov. Odjemalec naloži eno stran naenkrat
+// in ob drsenju proti dnu zahteva naslednjo.
+export const CHATS_PAGE_SIZE = 20;
+
+export async function listChats(userId, { limit = CHATS_PAGE_SIZE, offset = 0 } = {}) {
   const { rows } = await getPool().query(
     `SELECT c.id, c.title, c.created_at, c.updated_at,
             COUNT(m.id)::int AS message_count,
@@ -17,8 +21,9 @@ export async function listChats(userId) {
        LEFT JOIN messages m ON m.chat_id = c.id
       WHERE c.user_id = $1
       GROUP BY c.id
-      ORDER BY c.updated_at DESC, c.id`,
-    [userId]
+      ORDER BY c.updated_at DESC, c.id
+      LIMIT $2 OFFSET $3`,
+    [userId, limit, offset]
   );
   return rows.map((r) => {
     const lastText = sanitizeChatPreview(r.last_text);

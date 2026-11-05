@@ -1,9 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 export const SHEET_CLOSE_MS = 200;
-
-// Število trenutno odprtih plošč — drsnik telesa zaklenemo, dokler ni zaprta še zadnja.
-let openSheetCount = 0;
 
 const SheetCloseContext = createContext(null);
 
@@ -11,7 +9,16 @@ export function useSheetClose() {
   return useContext(SheetCloseContext);
 }
 
-export function Sheet({ title, onClose, children, footer, dismissable = true, leaving, dataDeckColor }) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  footer,
+  dismissable = true,
+  leaving,
+  dataDeckColor,
+  className,
+}) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
@@ -33,12 +40,10 @@ export function Sheet({ title, onClose, children, footer, dismissable = true, le
       if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
-    openSheetCount += 1;
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      openSheetCount -= 1;
-      if (openSheetCount <= 0) document.body.style.overflow = '';
+      unlockScroll();
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
     // requestClose uporablja samo referenco — varno ujeti prvo vrednost.
@@ -52,7 +57,7 @@ export function Sheet({ title, onClose, children, footer, dismissable = true, le
       onClick={requestClose}
     >
       <div
-        className={`sheet${isClosing ? ' sheet--closing' : ''}`}
+        className={`sheet${className ? ` ${className}` : ''}${isClosing ? ' sheet--closing' : ''}`}
         data-deck-color={dataDeckColor}
         role="dialog"
         aria-modal="true"

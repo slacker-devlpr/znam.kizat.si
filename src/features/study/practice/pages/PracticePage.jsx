@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Minus, RefreshCw, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bot, Check, Minus, RefreshCw, Sparkles, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
+import { CardTutorSheet } from '../components/CardTutorSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { CARD_TUTOR_COST } from '../lib/cardTutor.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const ANSWERS = {
@@ -91,7 +93,35 @@ function CountUp({ value }) {
   return display;
 }
 
-export function PracticePage({ deck, onExit, onComplete }) {
+// Gumb za pomoč tutorja je del vsake strani kartice, zato se skupaj z njo
+// obrne. Prikaže se le na vidni strani kartice.
+function CardTutorButton({ disabled, onOpen }) {
+  return (
+    <button
+      type="button"
+      className="practice-card__tutor"
+      onClick={onOpen}
+      disabled={disabled}
+      aria-label={`Pomoč tutorja (${CARD_TUTOR_COST} kredit)`}
+    >
+      <Bot size={16} strokeWidth={1.75} aria-hidden="true" />
+      <span>Tutor</span>
+      <span className="practice-card__tutor-cost" aria-hidden="true">
+        <Sparkles size={12} strokeWidth={1.75} aria-hidden="true" />
+        {CARD_TUTOR_COST}
+      </span>
+    </button>
+  );
+}
+
+export function PracticePage({
+  deck,
+  onExit,
+  onComplete,
+  tokens,
+  nextTopUpHours,
+  onTokensChange,
+}) {
   const [queue, setQueue] = useState(() =>
     shuffle(deck.cards).map((card) => ({
       card,
@@ -111,6 +141,9 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const [praise, setPraise] = useState('');
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
   const [confirmExit, setConfirmExit] = useState(false);
+  const [tutorOpen, setTutorOpen] = useState(false);
+  // Pogovor s tutorjem ostane shranjen, dokler je vidna ista stran kartice.
+  const [tutorSession, setTutorSession] = useState(null);
   const reviewedCards = useRef(new Set());
   const previousShowing = useRef(null);
 
@@ -139,6 +172,28 @@ export function PracticePage({ deck, onExit, onComplete }) {
     setFlipped(true);
   };
 
+  // Ključ pove, h kateri kartici in strani sodi pogovor s tutorjem.
+  const tutorKey = current
+    ? `${current.card.id}-${current.showing}-${flipped ? 'revealed' : 'hidden'}`
+    : '';
+
+  // Odpri pomoč tutorja. Dokler gleda isto stran kartice, se pogovor nadaljuje;
+  // po obračanju kartice (ali na drugi kartici) se začne nov pogovor.
+  const openTutor = () => {
+    if (leaving || !current) return;
+    setTutorSession((prev) =>
+      prev && prev.key === tutorKey ? prev : { key: tutorKey, messages: [] }
+    );
+    setTutorOpen(true);
+  };
+
+  // Sporočila pogovora hranimo zunaj plošče, da pogovor preživi zaprtje plošče.
+  const updateTutorMessages = (next) => {
+    setTutorSession((prev) =>
+      prev ? { ...prev, messages: typeof next === 'function' ? next(prev.messages) : next } : prev
+    );
+  };
+
   const finish = (nextScores, shouldPersist = true) => {
     let up = 0;
     let down = 0;
@@ -160,6 +215,8 @@ export function PracticePage({ deck, onExit, onComplete }) {
   const answer = (kind) => {
     if (!flipped || leaving || finished || !current) return;
     const { card, showing } = current;
+
+    setTutorOpen(false);
 
     const cur = scores[card.id] ?? 0;
     const next =
@@ -285,14 +342,21 @@ export function PracticePage({ deck, onExit, onComplete }) {
           className={`practice-card${leaving ? ' practice-card--leaving' : ''}`}
           key={`${current.card.id}-${current.showing}`}
         >
-          <button
-            type="button"
-            className={`card3d${flipped ? ' card3d--flipped' : ''}`}
-            onClick={flip}
-            aria-label={flipped ? 'Odgovor je prikazan' : 'Pokaži odgovor'}
-          >
+          <div className={`card3d${flipped ? ' card3d--flipped' : ''}`}>
             <span className="card3d__inner">
               <span className="card3d__face card3d__face--front">
+                {!flipped && (
+                  <>
+                    {/* Prozoren gumb čez celotno stran obrne kartico. */}
+                    <button
+                      type="button"
+                      className="card3d__flip"
+                      onClick={flip}
+                      aria-label="Pokaži odgovor"
+                    />
+                    <CardTutorButton disabled={leaving} onOpen={openTutor} />
+                  </>
+                )}
                 <span className="card3d__eyebrow">
                   {isCloze
                     ? 'Dopolni manjkajoči del'
@@ -309,6 +373,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
                 </span>
               </span>
               <span className="card3d__face card3d__face--back">
+                {flipped && <CardTutorButton disabled={leaving} onOpen={openTutor} />}
                 <span className="card3d__eyebrow">
                   {isCloze ? 'Pravilen odgovor' : 'Odgovor'}
                 </span>
@@ -325,7 +390,7 @@ export function PracticePage({ deck, onExit, onComplete }) {
                 </span>
               </span>
             </span>
-          </button>
+          </div>
         </div>
       </div>
 
@@ -361,6 +426,23 @@ export function PracticePage({ deck, onExit, onComplete }) {
           dataDeckColor={deck.color || DEFAULT_DECK_COLOR}
           onConfirm={confirmEarlyExit}
           onCancel={() => setConfirmExit(false)}
+        />
+      )}
+
+      {tutorOpen && tutorSession && (
+        <CardTutorSheet
+          key={tutorSession.key}
+          deckName={deck.name}
+          card={current.card}
+          reverse={current.reverse}
+          revealed={flipped}
+          dataDeckColor={deck.color || DEFAULT_DECK_COLOR}
+          tokens={tokens}
+          nextTopUpHours={nextTopUpHours}
+          onTokensChange={onTokensChange}
+          messages={tutorSession.messages}
+          onMessagesChange={updateTutorMessages}
+          onClose={() => setTutorOpen(false)}
         />
       )}
     </div>

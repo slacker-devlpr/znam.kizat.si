@@ -1,0 +1,217 @@
+/* Pomoč tutorja pri posamezni kartici med vadbo.
+   Gumb sedi v zgornjem desnem kotu kartice (viden na obeh straneh), pogovor
+   pa se odpre v plošči, ki uporablja enake sloge kot Tutor — v barvi kompleta. */
+
+.practice-card__tutor {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  color: var(--deck-accent, var(--accent));
+  font-family: var(--font-body);
+  font-size: var(--fs-note);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease-out, transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.practice-card__tutor-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px var(--space-1);
+  border-radius: var(--radius-full);
+  background-color: var(--deck-soft, var(--accent-soft));
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .practice-card__tutor:not(:disabled):hover {
+    background-color: var(--deck-soft, var(--accent-soft));
+  }
+}
+
+.practice-card__tutor:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.practice-card__tutor:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Pogovor v plošči. Zgornji del plošče se obnaša kot stran Tutorja: vsebina
+   sega vse do vnosnega polja, na dnu pa zbledi (glej .tutor__fade v tutor.css). */
+.cardtutor-sheet .sheet__body {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) calc(100% - 48px),
+    rgba(0, 0, 0, 0.4) calc(100% - 26px),
+    rgba(0, 0, 0, 0)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) calc(100% - 48px),
+    rgba(0, 0, 0, 0.4) calc(100% - 26px),
+    rgba(0, 0, 0, 0)
+  );
+}
+
+/* Brez odmika med pogovorom in vnosnim poljem — pogovor sega do njega. */
+.cardtutor-sheet .sheet__footer {
+  margin-top: 0;
+}
+
+.cardtutor__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Zadnje sporočilo se umakne nad prehod na dnu, ko je pogovor daljši od plošče. */
+  padding-bottom: calc(var(--space-4) + 48px);
+}
+
+/* Plošča uporabi barvo kompleta, iz katerega teče vadba. */
+.cardtutor-sheet .msg__bubble {
+  background-color: var(--deck-soft, var(--accent-soft));
+}
+
+.cardtutor-sheet .msg__avatar {
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+.cardtutor-sheet .typing__dot {
+  background-color: var(--deck-accent, var(--accent));
+}
+
+.cardtutor-sheet .markdown a,
+.cardtutor-sheet .markdown code {
+  color: var(--deck-accent, var(--accent));
+}
+
+.cardtutor-sheet .markdown code {
+  background-color: var(--deck-soft, var(--accent-soft));
+}
+
+/* Bloki kode ostanejo nevtralni, kot na strani Tutorja. */
+.cardtutor-sheet .markdown pre code {
+  background-color: transparent;
+  color: var(--text);
+}
+
+.cardtutor-sheet .credit-note {
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+}
+
+.cardtutor__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.cardtutor__intro-text {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+  max-width: 280px;
+}
+
+.cardtutor__suggestion {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--deck-accent, var(--accent));
+  border-radius: var(--radius-full);
+  background-color: var(--deck-soft, var(--accent-soft));
+  color: var(--deck-accent, var(--accent));
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .cardtutor__suggestion:not(:disabled):hover {
+    background-color: color-mix(
+      in srgb,
+      var(--deck-soft, var(--accent-soft)),
+      var(--deck-accent, var(--accent)) 16%
+    );
+  }
+}
+
+.cardtutor__suggestion:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.cardtutor__suggestion:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Vnosno polje v nogi plošče. */
+.cardtutor__composer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Gumb za pošiljanje uporabi barvo kompleta. */
+.cardtutor-sheet .tutor-send {
+  background-color: var(--deck-accent, var(--accent));
+}
+
+/* V plošči je vnosno polje prislonjeno na pogovor, zato senca ni potrebna. */
+.cardtutor-sheet .tutor-composer {
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .cardtutor-sheet .tutor-send:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 14%);
+  }
+}
+
+.cardtutor-sheet .tutor-send:not(:disabled):active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 22%);
+}
+
+[data-theme='dark'] .cardtutor-sheet .tutor-send:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 14%);
+}
+
+[data-theme='dark'] .cardtutor-sheet .tutor-send:not(:disabled):active {
+  background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #fff 22%);
+}
+
+.cardtutor__cost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.cardtutor__cost svg {
+  flex-shrink: 0;
+  color: var(--deck-accent, var(--accent));
+}

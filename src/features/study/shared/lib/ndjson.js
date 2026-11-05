@@ -1,0 +1,37 @@
+// Branje pretočnega odgovora NDJSON (en dogodek JSON na vrstico), ki ga
+// uporabljata Tutor in pomoč tutorja pri kartici. onDelta(field, delta) se
+// kliče za 'reasoning' in 'text'; funkcija vrne { tokens } iz dogodka 'done'.
+export async function readNdjsonStream(res, onDelta) {
+  if (!res.body) {
+    throw new Error('Strežnik ni vrnil odgovora.');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let tokens = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    for (const line of lines) {
+      const s = line.trim();
+      if (!s) continue;
+      let evt;
+      try {
+        evt = JSON.parse(s);
+      } catch {
+        continue;
+      }
+      if (evt.type === 'reasoning') onDelta('reasoning', evt.delta);
+      else if (evt.type === 'text') onDelta('text', evt.delta);
+      else if (evt.type === 'done') tokens = typeof evt.tokens === 'number' ? evt.tokens : null;
+      else if (evt.type === 'error') throw new Error(evt.message || 'Prišlo je do napake.');
+    }
+  }
+
+  return { tokens };
+}

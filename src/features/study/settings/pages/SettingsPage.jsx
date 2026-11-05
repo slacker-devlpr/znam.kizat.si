@@ -5,6 +5,7 @@ import { Field } from '../../shared/components/Field.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { api } from '../../shared/lib/api.js';
 import { hoursLabel } from '../../shared/lib/utils.js';
+import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
 import {
   TOKEN_CAP,
   TOKEN_START,
@@ -36,10 +37,10 @@ function PrivacyModal({ onClose }) {
       if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      unlockScroll();
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
     // requestClose uporablja samo reference — varno ujeti prvo vrednost.

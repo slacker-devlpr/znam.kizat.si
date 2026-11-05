@@ -7,6 +7,7 @@ export const MAX_CHAT_TITLE = 100;
 export const MAX_MESSAGE_TEXT = 20000;
 export const MAX_IMAGE_CHARS = 8_000_000;
 export const MAX_AI_INPUT_CHARS = 16000; // skupna dolžina vhoda v model (zgodovina)
+export const MAX_CARD_TUTOR_MESSAGES = 100; // največ sporočil v pogovoru o kartici
 const CARD_TYPES = new Set(['oneway', 'twoway', 'cloze']);
 
 export function cleanText(value, maxLen) {
@@ -16,6 +17,14 @@ export function cleanText(value, maxLen) {
 // Omeji identifikatorje (id), ki jih pošlje odjemalec, na varno dolžino.
 export function cleanId(value) {
   return typeof value === 'string' ? value.slice(0, 64) : '';
+}
+
+// Prebere celo število iz poizvedbe (npr. ?limit=20&offset=40) in ga omeji na
+// dovoljeno območje; neveljavna vrednost vrne privzeto.
+export function cleanPageNumber(value, { fallback = 0, min = 0, max = 100 } = {}) {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(parsed, min), max);
 }
 
 // Preveri in normalizira barvo kompleta (ena od barv v shared/deckColors.js).
@@ -61,6 +70,38 @@ export function buildAiInput(messages) {
     total += len;
   }
   return kept;
+}
+
+// Preveri in normalizira kontekst kartice za pomoč tutorja med vadbo.
+// Vrne null, če kartica nima obeh strani.
+export function cleanCardTutorContext(card) {
+  if (!card || typeof card !== 'object') return null;
+  const front = cleanText(card.front, MAX_CARD_TEXT);
+  const back = cleanText(card.back, MAX_CARD_TEXT);
+  if (!front || !back) return null;
+
+  return {
+    deckName: cleanText(card.deckName, MAX_DECK_NAME),
+    front,
+    back,
+    type: CARD_TYPES.has(card.type) ? card.type : 'oneway',
+    visibleSide: card.visibleSide === 'back' ? 'back' : 'front',
+    revealed: card.revealed === true,
+  };
+}
+
+// Pogovor o kartici ostane na odjemalcu; strežnik preveri vsako sporočilo in
+// skupno dolžino omeji (novejša sporočila imajo prednost).
+export function cleanCardTutorHistory(messages) {
+  const list = Array.isArray(messages) ? messages.slice(-MAX_CARD_TUTOR_MESSAGES) : [];
+  const cleaned = [];
+  for (const message of list) {
+    if (!message || (message.role !== 'user' && message.role !== 'assistant')) continue;
+    const text = cleanText(message.text, MAX_MESSAGE_TEXT);
+    if (!text.trim()) continue;
+    cleaned.push({ role: message.role, text, image: null });
+  }
+  return buildAiInput(cleaned);
 }
 
 // Pretočni odgovor za Tutorja (NDJSON: en dogodek na vrstico) s shranjevanjem
