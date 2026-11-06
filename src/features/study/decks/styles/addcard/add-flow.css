@@ -308,6 +308,7 @@
 }
 
 .review__front {
+  display: block;
   font-size: var(--fs-body);
   font-weight: 500;
   color: var(--text);
@@ -315,9 +316,28 @@
 }
 
 .review__back {
+  display: block;
   font-size: var(--fs-small);
   color: var(--text-secondary);
   margin-top: var(--space-1);
+}
+
+.review__edit {
+  flex-shrink: 0;
+  align-self: flex-start;
+  color: var(--text-secondary);
+}
+
+@media (hover: hover) {
+  .review__edit:hover {
+    background-color: transparent;
+    color: var(--text-secondary);
+  }
+}
+
+.review__edit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .addsource__error {
