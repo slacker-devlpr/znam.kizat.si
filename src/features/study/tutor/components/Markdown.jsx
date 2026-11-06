@@ -13,6 +13,16 @@ export function Markdown({ children }) {
         rehypePlugins={[rehypeKatex]}
         components={{
           a: ({ node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+          table: ({ node, ...props }) => (
+            <div
+              className="markdown__table-wrap"
+              role="region"
+              aria-label="Tabela; pomikajte se vodoravno za več stolpcev"
+              tabIndex={0}
+            >
+              <table {...props} />
+            </div>
+          ),
           pre: ({ children: code }) => {
             const language = code?.props?.className;
             if (language === 'language-graph') {
