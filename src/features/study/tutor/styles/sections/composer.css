@@ -22,12 +22,6 @@
   flex-shrink: 0;
 }
 
-@media (hover: hover) {
-  .tutor-composer__attach:hover {
-    background-color: transparent;
-  }
-}
-
 .tutor-composer__input {
   flex: 1;
   min-width: 0;

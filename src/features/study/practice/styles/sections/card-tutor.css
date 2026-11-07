@@ -1,52 +1,16 @@
 /* Pomoč tutorja pri posamezni kartici med vadbo.
-   Gumb sedi v zgornjem desnem kotu kartice (viden na obeh straneh), pogovor
-   pa se odpre v plošči, ki uporablja enake sloge kot Tutor — v barvi kompleta. */
+   Minimalen ikonski gumb z vprašajem v zgornjem kotu kartice (viden na obeh
+   straneh); pogovor se odpre v plošči, ki uporablja enake sloge kot Tutor.
+   Velikost, barvo, hover in pritisk prevzame obstoječi .icon-btn. */
 
-.practice-card__tutor {
+.practice__tutor {
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 36px;
-  padding: 0 var(--space-2) 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background-color: var(--surface);
-  color: var(--deck-accent, var(--accent));
-  font-family: var(--font-body);
-  font-size: var(--fs-note);
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease-out, transform 120ms ease-out,
-    opacity 120ms ease-out;
 }
 
-.practice-card__tutor-cost {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px var(--space-1);
-  border-radius: var(--radius-full);
-  background-color: var(--deck-soft, var(--accent-soft));
-  font-weight: 700;
-}
-
-@media (hover: hover) {
-  .practice-card__tutor:not(:disabled):hover {
-    background-color: var(--deck-soft, var(--accent-soft));
-  }
-}
-
-.practice-card__tutor:not(:disabled):active {
-  transform: scale(0.96);
-}
-
-.practice-card__tutor:disabled {
+.practice__tutor:disabled {
   opacity: 0.4;
   pointer-events: none;
 }
