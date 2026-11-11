@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import { ArrowRight, ArrowRightLeft, Check, Clock, Play, RefreshCw, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Check,
+  ChevronDown,
+  Clock,
+  Play,
+  RefreshCw,
+  X,
+} from 'lucide-react';
 import { Sheet, useSheetClose, SHEET_CLOSE_MS } from '../../shared/components/Sheet.jsx';
 import { cardTypeLabel } from '../../decks/components/CardTypeBadge.jsx';
 import { cardCountLabel, cardCountWord } from '../../shared/lib/utils.js';
@@ -20,10 +29,53 @@ const TYPES = [
 
 const cardTypeOf = (card) => card.type || 'oneway';
 
+// Privzeto število kartic v novi vadbi — če komplet nima toliko kartic,
+// se ponudi vse razpoložljive.
+const DEFAULT_PRACTICE_SIZE = 20;
+
 export function PracticeChooser({ deck, onSelect, onClose }) {
   const [selected, setSelected] = useState(() => LEVELS.map((l) => l.id));
   const [selectedTypes, setSelectedTypes] = useState(() => TYPES.map((t) => t.id));
-  const [count, setCount] = useState(deck.cards.length);
+  const [count, setCount] = useState(() =>
+    Math.min(DEFAULT_PRACTICE_SIZE, deck.cards.length)
+  );
+  const contentRef = useRef(null);
+  const [showScrollHint, setShowScrollHint] = useState(false);
+
+  // Če vsa vsebina ne pride v ploščo, pokaži namig, da je spodaj še možnosti.
+  useEffect(() => {
+    const content = contentRef.current;
+    const body = content?.closest('.sheet__body');
+    if (!body) return undefined;
+
+    const update = () => {
+      // Višino merimo na vsebini sami (ne prek scrollHeight), ker prehod med
+      // prikazom začasno premakne otroke in s tem poveča drsno območje.
+      const contentHeight = content.offsetHeight;
+      const hasMore =
+        contentHeight > body.clientHeight + 4 &&
+        body.scrollTop + body.clientHeight < contentHeight - 4;
+      setShowScrollHint(hasMore);
+    };
+
+    update();
+    const frame = requestAnimationFrame(update);
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(body);
+    observer?.observe(content);
+    body.addEventListener('scroll', update, { passive: true });
+    // Prehod med prikazom začasno premakne vsebino navzdol; izmeri še po njem.
+    content.addEventListener('animationend', update);
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      body.removeEventListener('scroll', update);
+      content.removeEventListener('animationend', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
 
   const matchingCards = (levels, types) =>
     deck.cards.filter(
@@ -71,16 +123,26 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
     <Sheet
       title="Kako želiš vaditi?"
       onClose={onClose}
+      className="sheet--chooser"
       dataDeckColor={deck.color || DEFAULT_DECK_COLOR}
       footer={
-        <PracticeStartButton
-          config={config}
-          disabled={matchedCount === 0}
-          onSelect={onSelect}
-        />
+        <div className="chooser-footer">
+          <PracticeStartButton
+            config={config}
+            disabled={matchedCount === 0}
+            onSelect={onSelect}
+          />
+          {showScrollHint && (
+            <span className="chooser-footer__hint" aria-hidden="true">
+              <ChevronDown size={14} strokeWidth={2.25} />
+              Pomakni se za več možnosti
+            </span>
+          )}
+        </div>
       }
     >
       <PracticeSettings
+        rootRef={contentRef}
         deck={deck}
         selected={selected}
         selectedTypes={selectedTypes}
@@ -122,6 +184,7 @@ function PracticeStartButton({ config, disabled, onSelect }) {
 }
 
 function PracticeSettings({
+  rootRef,
   deck,
   selected,
   selectedTypes,
@@ -159,55 +222,51 @@ function PracticeSettings({
     : 'Ni izbranih kartic.';
 
   return (
-    <div className="practice-chooser">
-      <div className={`chooser-deck${matchedCount === 0 ? ' chooser-deck--empty' : ''}`}>
-        <span className="chooser-deck__layer chooser-deck__layer--back" aria-hidden="true" />
-        <span className="chooser-deck__layer chooser-deck__layer--mid" aria-hidden="true" />
-        <div className="chooser-deck__card">
-          <div className="chooser-deck__head">
-            <span className="chooser-deck__eyebrow" title={deck.name}>
-              {deck.name}
-            </span>
-          </div>
-
-          <p className="chooser-deck__count">
-            <span className="chooser-deck__value">{count}</span>
-            <span className="chooser-deck__unit">{cardCountWord(count)}</span>
-            <button
-              type="button"
-              className={`chooser-deck__all${allSelected ? ' chooser-deck__all--active' : ''}`}
-              onClick={() => onCountChange(matchedCount)}
-              disabled={matchedCount === 0}
-              aria-label="Izberi vse kartice"
-            >
-              {allSelected && <Check size={13} strokeWidth={2.5} aria-hidden="true" />}
-              Vse
-            </button>
-          </p>
-
-          <div className="chooser-deck__mix" role="img" aria-label={mixLabel}>
-            {mix.map((segment) => (
-              <span
-                key={segment.id}
-                className={`chooser-deck__mix-seg chooser-deck__mix-seg--${segment.id}`}
-                style={{ flexGrow: segment.n }}
-              />
-            ))}
-          </div>
-
-          <p className="chooser-deck__meta">
-            {matchedCount === 0 ? (
-              'Za to kombinacijo ni kartic.'
-            ) : (
-              <>
-                <Clock size={13} strokeWidth={2} aria-hidden="true" />
-                <span>≈ {minutes} min</span>
-                <span aria-hidden="true">·</span>
-                <span>od {matchedCount}</span>
-              </>
-            )}
-          </p>
+    <div className="practice-chooser" ref={rootRef}>
+      <div className={`chooser-deck__card${matchedCount === 0 ? ' chooser-deck__card--empty' : ''}`}>
+        <div className="chooser-deck__head">
+          <span className="chooser-deck__eyebrow" title={deck.name}>
+            {deck.name}
+          </span>
         </div>
+
+        <p className="chooser-deck__count">
+          <span className="chooser-deck__value">{count}</span>
+          <span className="chooser-deck__unit">{cardCountWord(count)}</span>
+          <button
+            type="button"
+            className={`chooser-deck__all${allSelected ? ' chooser-deck__all--active' : ''}`}
+            onClick={() => onCountChange(matchedCount)}
+            disabled={matchedCount === 0}
+            aria-label="Izberi vse kartice"
+          >
+            {allSelected && <Check size={13} strokeWidth={2.5} aria-hidden="true" />}
+            Vse
+          </button>
+        </p>
+
+        <div className="chooser-deck__mix" role="img" aria-label={mixLabel}>
+          {mix.map((segment) => (
+            <span
+              key={segment.id}
+              className={`chooser-deck__mix-seg chooser-deck__mix-seg--${segment.id}`}
+              style={{ flexGrow: segment.n }}
+            />
+          ))}
+        </div>
+
+        <p className="chooser-deck__meta">
+          {matchedCount === 0 ? (
+            'Za to kombinacijo ni kartic.'
+          ) : (
+            <>
+              <Clock size={13} strokeWidth={2} aria-hidden="true" />
+              <span>≈ {minutes} min</span>
+              <span aria-hidden="true">·</span>
+              <span>od {matchedCount}</span>
+            </>
+          )}
+        </p>
       </div>
 
       <section className="chooser-section">

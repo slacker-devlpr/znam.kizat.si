@@ -3,11 +3,11 @@
 .practice-chooser {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 
 .practice-chooser > * {
-  animation: chooser-rise 220ms ease-out both;
+  animation: chooser-rise 220ms ease-out backwards;
 }
 
 .practice-chooser > :nth-child(2) {
@@ -37,42 +37,18 @@
   .practice-chooser > * {
     animation: none;
   }
+
+  .chooser-footer__hint svg {
+    animation: none;
+  }
 }
 
-/* Predogled vadbe — kartica v barvi kompleta, za njo pa še dve kartici. */
-
-.chooser-deck {
-  position: relative;
-  padding-top: 10px;
-}
-
-.chooser-deck__layer {
-  position: absolute;
-  height: 26px;
-  border-radius: var(--radius-panel);
-  background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)) 80%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--deck-accent, var(--accent)) 16%, var(--border));
-}
-
-.chooser-deck__layer--back {
-  top: 0;
-  left: 22px;
-  right: 22px;
-  opacity: 0.5;
-}
-
-.chooser-deck__layer--mid {
-  top: 5px;
-  left: 11px;
-  right: 11px;
-  opacity: 0.8;
-}
+/* Predogled vadbe — kartica v barvi kompleta. */
 
 .chooser-deck__card {
   position: relative;
-  z-index: 1;
   overflow: hidden;
-  padding: var(--space-4);
+  padding: 10px var(--space-4);
   background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)) 55%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--deck-accent, var(--accent)) 22%, var(--border));
   border-radius: var(--radius-panel);
@@ -100,7 +76,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .chooser-deck__eyebrow {
@@ -164,7 +140,7 @@
 
 .chooser-deck__value {
   font-family: var(--font-heading);
-  font-size: 40px;
+  font-size: 32px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -182,8 +158,8 @@
 
 .chooser-deck__mix {
   display: flex;
-  height: 8px;
-  margin: var(--space-3) 0 var(--space-2);
+  height: 6px;
+  margin: var(--space-2) 0 var(--space-1);
   overflow: hidden;
   border-radius: var(--radius-full);
   background-color: color-mix(in srgb, var(--deck-accent, var(--accent)) 14%, var(--border));
@@ -208,7 +184,7 @@
   background-color: var(--success);
 }
 
-.chooser-deck--empty .chooser-deck__mix {
+.chooser-deck__card--empty .chooser-deck__mix {
   opacity: 0.45;
 }
 
@@ -253,8 +229,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--radius-full);
   background-color: var(--deck-soft, var(--accent-soft));
   color: var(--deck-accent, var(--accent));
@@ -275,8 +251,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 76px;
-  padding: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3);
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -287,7 +263,7 @@
 }
 
 .level-tile {
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .level-tile:active,
@@ -316,8 +292,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: var(--radius-full);
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
@@ -418,7 +394,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 24px;
+  min-height: 20px;
   font-family: var(--font-heading);
   font-size: var(--fs-small);
   line-height: 1;
@@ -566,7 +542,7 @@
 
 .practice-range-wrap {
   position: relative;
-  height: 48px;
+  height: 44px;
 }
 
 .practice-range-wrap--disabled {
@@ -575,7 +551,7 @@
 
 .practice-range-track {
   position: absolute;
-  top: 21px;
+  top: 19px;
   right: 12px;
   left: 12px;
   height: 6px;
@@ -599,7 +575,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 48px;
+  height: 44px;
   margin: 0;
   padding: 0;
   appearance: none;
@@ -654,4 +630,70 @@
 
 .practice-range:disabled {
   cursor: not-allowed;
+}
+
+/* Plošča sestavljalnika izkoristi skoraj vso višino zaslona, da so vse
+   možnosti vidne brez ugibanja, ali je spodaj še kaj. */
+.sheet.sheet--chooser {
+  max-height: calc(100dvh - var(--space-1));
+}
+
+.sheet--chooser .sheet__handle {
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.sheet--chooser .sheet__title {
+  margin-bottom: var(--space-3);
+}
+
+.sheet--chooser .sheet__footer {
+  margin-top: var(--space-3);
+}
+
+.sheet--chooser .chooser-start {
+  height: 48px;
+  min-height: 48px;
+}
+
+.chooser-footer {
+  position: relative;
+  width: 100%;
+}
+
+/* Namig se pokaže le, kadar vsebina res ne pride v ploščo (npr. zelo nizek
+   zaslon), in izgine, ko uporabnik pripolzi do konca. */
+.chooser-footer__hint {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  animation: fade-in 160ms ease-out;
+}
+
+.chooser-footer__hint svg {
+  animation: chooser-nudge 1.5s ease-in-out infinite;
+}
+
+@keyframes chooser-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2px);
+  }
 }
