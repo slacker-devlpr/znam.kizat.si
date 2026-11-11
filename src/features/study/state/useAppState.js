@@ -1,5 +1,5 @@
 // Stanje in logika aplikacije, ločeno od prikaza (AppShell).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { makeId, writeSkeletonCount } from '../shared/lib/utils.js';
 import { api } from '../shared/lib/api.js';
 import { buildPracticeSelection } from '../practice/lib/practice.js';
@@ -27,6 +27,8 @@ export function useAppState({ user, onSignOut } = {}) {
   const [nextTopUpHours, setNextTopUpHours] = useState(user?.nextTopUpHours ?? null);
   const [shareRequests, setShareRequests] = useState([]);
   const [sharingDeck, setSharingDeck] = useState(null);
+  // Položaj seznama kompletov, da se ob vrnitvi iz kompleta vrnemo tja.
+  const deckListScrollRef = useRef(0);
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -379,9 +381,14 @@ export function useAppState({ user, onSignOut } = {}) {
     setPage(p);
     setActiveDeckId(null);
     setDeckAnim('');
+    // Preklop med stranmi se vedno začne na vrhu.
+    window.scrollTo(0, 0);
   };
 
   const openDeck = (id) => {
+    // Zapomni si mesto na seznamu in odpri podrobnosti od zgoraj.
+    deckListScrollRef.current = window.scrollY;
+    window.scrollTo(0, 0);
     setDeckAnim('enter-detail');
     setActiveDeckId(id);
   };
@@ -389,6 +396,10 @@ export function useAppState({ user, onSignOut } = {}) {
   const closeDeck = () => {
     setDeckAnim('enter-list');
     setActiveDeckId(null);
+    // Seznam se izriše v istem okvirju; nato obnovi prejšnji položaj.
+    window.requestAnimationFrame(() => {
+      window.scrollTo(0, deckListScrollRef.current);
+    });
   };
 
   const exitPractice = () => {
