@@ -206,7 +206,9 @@
   .chatitem__options:hover,
   .deck-hero__back:hover,
   .tutor__back:hover,
-  .practice__exit:hover {
+  .tutor-composer__attach:hover,
+  .practice__exit:hover,
+  .practice__tutor:hover {
     background-color: transparent;
     transform: scale(1.08);
   }

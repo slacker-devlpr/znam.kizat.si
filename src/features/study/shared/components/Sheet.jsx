@@ -15,6 +15,7 @@ export function Sheet({
   children,
   footer,
   dismissable = true,
+  closeOnBackdrop = true,
   leaving,
   dataDeckColor,
   className,
@@ -26,6 +27,8 @@ export function Sheet({
   onCloseRef.current = onClose;
   const dismissableRef = useRef(dismissable);
   dismissableRef.current = dismissable;
+  const closeOnBackdropRef = useRef(closeOnBackdrop);
+  closeOnBackdropRef.current = closeOnBackdrop;
 
   const requestClose = () => {
     if (!dismissableRef.current) return;
@@ -33,6 +36,11 @@ export function Sheet({
     closingRef.current = true;
     setClosing(true);
     timeoutRef.current = window.setTimeout(() => onCloseRef.current(), SHEET_CLOSE_MS);
+  };
+
+  const requestBackdropClose = () => {
+    if (!closeOnBackdropRef.current) return;
+    requestClose();
   };
 
   useEffect(() => {
@@ -54,7 +62,7 @@ export function Sheet({
   return (
     <div
       className={`sheet-overlay${isClosing ? ' sheet-overlay--closing' : ''}`}
-      onClick={requestClose}
+      onClick={requestBackdropClose}
     >
       <div
         className={`sheet${className ? ` ${className}` : ''}${isClosing ? ' sheet--closing' : ''}`}

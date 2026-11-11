@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Bot, Check, Minus, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, CircleQuestionMark, Minus, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { CardTutorSheet } from '../components/CardTutorSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
@@ -93,23 +93,19 @@ function CountUp({ value }) {
   return display;
 }
 
-// Gumb za pomoč tutorja je del vsake strani kartice, zato se skupaj z njo
-// obrne. Prikaže se le na vidni strani kartice.
-function CardTutorButton({ disabled, onOpen }) {
+// Minimalen gumb za pomoč tutorja v zgornjem kotu kartice (vprašaj). Gumb je
+// del vsake strani kartice, zato se obrne skupaj z njo, prikaže pa se le na
+// vidni strani. Pogovor se naveže na stran, ki jo učenec trenutno gleda.
+function TutorButton({ disabled, onOpen }) {
   return (
     <button
       type="button"
-      className="practice-card__tutor"
+      className="icon-btn icon-btn--small practice__tutor"
       onClick={onOpen}
       disabled={disabled}
       aria-label={`Pomoč tutorja (${CARD_TUTOR_COST} kredit)`}
     >
-      <Bot size={16} strokeWidth={1.75} aria-hidden="true" />
-      <span>Tutor</span>
-      <span className="practice-card__tutor-cost" aria-hidden="true">
-        <Sparkles size={12} strokeWidth={1.75} aria-hidden="true" />
-        {CARD_TUTOR_COST}
-      </span>
+      <CircleQuestionMark size={20} strokeWidth={1.75} aria-hidden="true" />
     </button>
   );
 }
@@ -347,14 +343,13 @@ export function PracticePage({
               <span className="card3d__face card3d__face--front">
                 {!flipped && (
                   <>
-                    {/* Prozoren gumb čez celotno stran obrne kartico. */}
                     <button
                       type="button"
                       className="card3d__flip"
                       onClick={flip}
                       aria-label="Pokaži odgovor"
                     />
-                    <CardTutorButton disabled={leaving} onOpen={openTutor} />
+                    <TutorButton disabled={leaving} onOpen={openTutor} />
                   </>
                 )}
                 <span className="card3d__eyebrow">
@@ -373,7 +368,7 @@ export function PracticePage({
                 </span>
               </span>
               <span className="card3d__face card3d__face--back">
-                {flipped && <CardTutorButton disabled={leaving} onOpen={openTutor} />}
+                {flipped && <TutorButton disabled={leaving} onOpen={openTutor} />}
                 <span className="card3d__eyebrow">
                   {isCloze ? 'Pravilen odgovor' : 'Odgovor'}
                 </span>

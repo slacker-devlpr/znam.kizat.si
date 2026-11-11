@@ -68,13 +68,14 @@ export function toApiMessages(messages) {
 }
 
 // Asinhroni generator: od modela oddaja { type: 'reasoning'|'text', delta }.
-async function* streamCompletion(apiMessages) {
+async function* streamCompletion(apiMessages, thinking) {
   const client = getClient();
   const stream = await client.chat.completions.create({
     model: MODEL,
     max_tokens: 8192,
     messages: apiMessages,
     stream: true,
+    thinking: { type: thinking },
   });
 
   for await (const chunk of stream) {
@@ -87,10 +88,13 @@ async function* streamCompletion(apiMessages) {
 
 // Asinhroni generator: oddaja { type: 'reasoning'|'text', delta }.
 export async function* streamTutor(messages) {
-  yield* streamCompletion([
-    { role: 'system', content: SYSTEM_PROMPT },
-    ...toApiMessages(messages),
-  ]);
+  yield* streamCompletion(
+    [
+      { role: 'system', content: SYSTEM_PROMPT },
+      ...toApiMessages(messages),
+    ],
+    'enabled'
+  );
 }
 
 // Kontekst kartice gre modelu kot sistemsko sporočilo (ne kot uporabnikovo
@@ -151,10 +155,13 @@ export function buildCardTutorSystemPrompt(context) {
 // Pomoč tutorja pri posamezni kartici med vadbo. Pogovor se ne shranjuje —
 // odjemalec pošlje celotno zgodovino, strežnik pa odgovori pretočno.
 export async function* streamCardTutor(context, messages) {
-  yield* streamCompletion([
-    { role: 'system', content: buildCardTutorSystemPrompt(context) },
-    ...toApiMessages(messages),
-  ]);
+  yield* streamCompletion(
+    [
+      { role: 'system', content: buildCardTutorSystemPrompt(context) },
+      ...toApiMessages(messages),
+    ],
+    'disabled'
+  );
 }
 
 export async function generateChatTitle(content) {

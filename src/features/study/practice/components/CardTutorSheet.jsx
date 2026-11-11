@@ -33,8 +33,8 @@ export function CardTutorSheet({
 
   // Drži pogled ob spodnjem robu, ko se odgovor dopisuje.
   useEffect(() => {
-    const body = logRef.current?.parentElement;
-    if (body) body.scrollTop = body.scrollHeight;
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [messages, sending]);
 
   // Samodejno večanje vnosnega polja.
