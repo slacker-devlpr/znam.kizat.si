@@ -1,22 +1,24 @@
 import { useState } from 'react';
-import { ArrowRight, ArrowRightLeft, Check, RefreshCw, TextCursorInput, X } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Check, Clock, Play, RefreshCw, X } from 'lucide-react';
 import { Sheet, useSheetClose, SHEET_CLOSE_MS } from '../../shared/components/Sheet.jsx';
 import { cardTypeLabel } from '../../decks/components/CardTypeBadge.jsx';
-import { cardCountLabel } from '../../shared/lib/utils.js';
+import { cardCountLabel, cardCountWord } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const LEVELS = [
-  { id: 'poor', label: 'Ne znam', icon: X, match: (score) => score === 0 },
-  { id: 'ok', label: 'Delno znam', icon: RefreshCw, match: (score) => score === 1 || score === 2 },
-  { id: 'well', label: 'Obvladam', icon: Check, match: (score) => score === 3 },
+  { id: 'poor', label: 'Ne znam', Icon: X, match: (score) => score === 0 },
+  { id: 'ok', label: 'Delno znam', Icon: RefreshCw, match: (score) => score === 1 || score === 2 },
+  { id: 'well', label: 'Obvladam', Icon: Check, match: (score) => score === 3 },
 ];
 
 const TYPES = [
   { id: 'oneway', Icon: ArrowRight },
   { id: 'twoway', Icon: ArrowRightLeft },
-  { id: 'cloze', Icon: TextCursorInput },
+  { id: 'cloze', Icon: null },
 ];
+
+const cardTypeOf = (card) => card.type || 'oneway';
 
 export function PracticeChooser({ deck, onSelect, onClose }) {
   const [selected, setSelected] = useState(() => LEVELS.map((l) => l.id));
@@ -27,7 +29,7 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
     deck.cards.filter(
       (c) =>
         levels.some((l) => l.match(c.score ?? 0)) &&
-        types.includes(c.type || 'oneway')
+        types.includes(cardTypeOf(c))
     );
   const matchedCount = matchingCards(
     LEVELS.filter((level) => selected.includes(level.id)),
@@ -107,11 +109,14 @@ function PracticeStartButton({ config, disabled, onSelect }) {
   return (
     <button
       type="button"
-      className="btn btn--primary btn--full"
+      className="btn btn--primary btn--full chooser-start"
       disabled={disabled}
       onClick={handleStart}
+      aria-label={disabled ? undefined : `Začni vadbo: ${cardCountLabel(config.count)}`}
     >
-      Začni vadbo
+      <Play size={18} strokeWidth={2.25} aria-hidden="true" />
+      <span>{disabled ? 'Ni ustreznih kartic' : 'Začni vadbo'}</span>
+      {!disabled && <span className="chooser-start__count">{config.count}</span>}
     </button>
   );
 }
@@ -126,78 +131,173 @@ function PracticeSettings({
   onTypeToggle,
   onCountChange,
 }) {
+  const selectedLevels = LEVELS.filter((level) => selected.includes(level.id));
+
+  // Števci so vezani na preostale filtre, da kažejo, koliko kartic bi izbira res prinesla.
   const levelCounts = LEVELS.map((level) => ({
     ...level,
-    n: deck.cards.filter((c) => level.match(c.score ?? 0)).length,
+    n: deck.cards.filter(
+      (card) => level.match(card.score ?? 0) && selectedTypes.includes(cardTypeOf(card))
+    ).length,
   }));
 
+  const typeCounts = TYPES.map((type) => ({
+    ...type,
+    n: deck.cards.filter(
+      (card) =>
+        cardTypeOf(card) === type.id &&
+        selectedLevels.some((level) => level.match(card.score ?? 0))
+    ).length,
+  }));
+
+  const mix = levelCounts.filter((level) => selected.includes(level.id) && level.n > 0);
+  const allSelected = matchedCount > 0 && count === matchedCount;
   const progress = matchedCount > 1 ? ((count - 1) / (matchedCount - 1)) * 100 : 0;
+  const minutes = Math.max(1, Math.round(count * 0.25));
+  const mixLabel = mix.length
+    ? `Sestava: ${mix.map((segment) => `${segment.n} ${segment.label.toLowerCase()}`).join(', ')}.`
+    : 'Ni izbranih kartic.';
 
   return (
     <div className="practice-chooser">
-      <div className="practice-chooser__group">
-        <div>
-          <p className="practice-chooser__label">Težavnostne skupine</p>
-        </div>
+      <div className={`chooser-deck${matchedCount === 0 ? ' chooser-deck--empty' : ''}`}>
+        <span className="chooser-deck__layer chooser-deck__layer--back" aria-hidden="true" />
+        <span className="chooser-deck__layer chooser-deck__layer--mid" aria-hidden="true" />
+        <div className="chooser-deck__card">
+          <div className="chooser-deck__head">
+            <span className="chooser-deck__eyebrow" title={deck.name}>
+              {deck.name}
+            </span>
+          </div>
 
-        <div className="level-chips" role="group" aria-label="Ocena znanja">
+          <p className="chooser-deck__count">
+            <span className="chooser-deck__value">{count}</span>
+            <span className="chooser-deck__unit">{cardCountWord(count)}</span>
+            <button
+              type="button"
+              className={`chooser-deck__all${allSelected ? ' chooser-deck__all--active' : ''}`}
+              onClick={() => onCountChange(matchedCount)}
+              disabled={matchedCount === 0}
+              aria-label="Izberi vse kartice"
+            >
+              {allSelected && <Check size={13} strokeWidth={2.5} aria-hidden="true" />}
+              Vse
+            </button>
+          </p>
+
+          <div className="chooser-deck__mix" role="img" aria-label={mixLabel}>
+            {mix.map((segment) => (
+              <span
+                key={segment.id}
+                className={`chooser-deck__mix-seg chooser-deck__mix-seg--${segment.id}`}
+                style={{ flexGrow: segment.n }}
+              />
+            ))}
+          </div>
+
+          <p className="chooser-deck__meta">
+            {matchedCount === 0 ? (
+              'Za to kombinacijo ni kartic.'
+            ) : (
+              <>
+                <Clock size={13} strokeWidth={2} aria-hidden="true" />
+                <span>≈ {minutes} min</span>
+                <span aria-hidden="true">·</span>
+                <span>od {matchedCount}</span>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+
+      <section className="chooser-section">
+        <h3 className="chooser-section__title">
+          <span className="chooser-section__step" aria-hidden="true">1</span>
+          Kaj želiš ponoviti?
+        </h3>
+
+        <div className="level-tiles" role="group" aria-label="Ocena znanja">
           {levelCounts.map((level) => {
-            const Icon = level.icon;
+            const { Icon } = level;
             const isSelected = selected.includes(level.id);
             return (
               <button
                 key={level.id}
                 type="button"
-                className={`level-chip level-chip--${level.id}${isSelected ? ' level-chip--selected' : ''}`}
+                className={`level-tile level-tile--${level.id}${isSelected ? ' level-tile--selected' : ''}`}
                 aria-pressed={isSelected}
                 onClick={() => onToggle(level.id)}
               >
-                <Icon className="level-chip__icon" size={17} strokeWidth={2} aria-hidden="true" />
-                <span className="level-chip__name">{level.label}</span>
-                <span className="level-chip__count">{level.n}</span>
+                <span className="level-tile__top">
+                  <span className="level-tile__icon">
+                    <Icon size={16} strokeWidth={2.25} aria-hidden="true" />
+                  </span>
+                  <span className="level-tile__count">{level.n}</span>
+                </span>
+                <span className="level-tile__name">{level.label}</span>
               </button>
             );
           })}
         </div>
 
-        {(selected.length === 0 || selectedTypes.length === 0) && (
-          <p className="practice-chooser__error">
-            {selected.length === 0
-              ? 'Izberi vsaj eno oceno znanja.'
-              : 'Izberi vsaj eno vrsto kartice.'}
+        {selected.length === 0 && (
+          <p className="chooser-error" role="status">
+            Izberi vsaj eno oceno znanja.
           </p>
         )}
-      </div>
+      </section>
 
-      <div className="practice-chooser__group">
-        <p className="practice-chooser__label">Vrste kartic</p>
-        <div className="card-type-filters" role="group" aria-label="Vrsta kartic">
-          {TYPES.map(({ id, Icon }) => {
+      <section className="chooser-section">
+        <h3 className="chooser-section__title">
+          <span className="chooser-section__step" aria-hidden="true">2</span>
+          S katero vrsto kartic želiš vaditi?
+        </h3>
+
+        <div className="type-tiles" role="group" aria-label="Vrsta kartic">
+          {typeCounts.map(({ id, Icon, n }) => {
             const isSelected = selectedTypes.includes(id);
-            const n = deck.cards.filter((card) => (card.type || 'oneway') === id).length;
             return (
               <button
                 key={id}
                 type="button"
-                className={`card-type-filter${isSelected ? ' card-type-filter--selected' : ''}`}
+                className={`type-tile${isSelected ? ' type-tile--selected' : ''}`}
                 aria-pressed={isSelected}
                 onClick={() => onTypeToggle(id)}
               >
-                <Icon size={17} strokeWidth={2} aria-hidden="true" />
-                <span className="card-type-filter__label">{cardTypeLabel(id)}</span>
-                <span className="card-type-filter__count">{n}</span>
+                <span className="type-tile__diagram" aria-hidden="true">
+                  <span>A</span>
+                  {Icon ? (
+                    <Icon size={16} strokeWidth={2.25} />
+                  ) : (
+                    <span className="type-tile__blank" />
+                  )}
+                  <span>B</span>
+                </span>
+                <span className="type-tile__foot">
+                  <span className="type-tile__label">{cardTypeLabel(id)}</span>
+                  <span className="type-tile__count">{n}</span>
+                </span>
               </button>
             );
           })}
         </div>
-      </div>
 
-      <div className="practice-chooser__group">
-        <div className="practice-chooser__count-row">
-          <label className="practice-chooser__label" htmlFor="practice-count">
-            Število flashcardov
-          </label>
-          <span className="practice-chooser__count">{cardCountLabel(count)}</span>
+        {selectedTypes.length === 0 && (
+          <p className="chooser-error" role="status">
+            Izberi vsaj eno vrsto kartice.
+          </p>
+        )}
+      </section>
+
+      <section className="chooser-section">
+        <div className="chooser-section__row">
+          <h3 className="chooser-section__title">
+            <span className="chooser-section__step" aria-hidden="true">3</span>
+            Koliko kartic?
+          </h3>
+          <span className="chooser-count">
+            <strong>{count}</strong> od {matchedCount}
+          </span>
         </div>
 
         <div
@@ -214,13 +314,14 @@ function PracticeSettings({
             step={1}
             value={count}
             disabled={matchedCount === 0}
+            aria-label="Število flashcardov v vadbi"
             onChange={(e) => {
               playUiSound('slider');
               onCountChange(Number(e.target.value));
             }}
           />
         </div>
-      </div>
+      </section>
     </div>
   );
 }

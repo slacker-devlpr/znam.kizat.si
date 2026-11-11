@@ -720,16 +720,16 @@
   border-color: var(--deck-accent, var(--accent));
 }
 
-.sheet[data-deck-color] .card-type-option--selected,
-.sheet[data-deck-color] .card-type-filter--selected {
+.sheet[data-deck-color] .card-type-option--selected {
   border-color: var(--deck-accent, var(--accent));
   background-color: var(--deck-soft, var(--accent-soft));
   color: var(--deck-accent, var(--accent));
 }
 
 .sheet[data-deck-color] .card-type-option:focus-visible,
-.sheet[data-deck-color] .card-type-filter:focus-visible,
-.sheet[data-deck-color] .level-chip:focus-visible,
+.sheet[data-deck-color] .type-tile:focus-visible,
+.sheet[data-deck-color] .level-tile:focus-visible,
+.sheet[data-deck-color] .chooser-deck__all:focus-visible,
 .sheet[data-deck-color] .practice-range:focus-visible {
   outline-color: var(--deck-accent, var(--accent));
 }

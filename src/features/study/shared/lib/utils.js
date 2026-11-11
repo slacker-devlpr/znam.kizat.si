@@ -29,9 +29,12 @@ export function makeId(prefix = 'id') {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+export function cardCountWord(count) {
+  return count === 1 ? 'flashcard' : count === 2 ? 'flashcarda' : 'flashcardov';
+}
+
 export function cardCountLabel(count) {
-  const word = count === 1 ? 'flashcard' : count === 2 ? 'flashcarda' : 'flashcardov';
-  return `${count} ${word}`;
+  return `${count} ${cardCountWord(count)}`;
 }
 
 export function hoursLabel(n) {
