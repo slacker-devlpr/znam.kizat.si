@@ -404,12 +404,6 @@
   transition: color 120ms ease-out;
 }
 
-.type-tile__blank {
-  display: inline-block;
-  width: 24px;
-  border-bottom: 2px dashed currentColor;
-}
-
 .type-tile__foot {
   display: flex;
   align-items: center;
@@ -496,10 +490,6 @@
   .type-tile__diagram {
     gap: var(--space-1);
     font-size: var(--fs-note);
-  }
-
-  .type-tile__blank {
-    width: 18px;
   }
 
   .level-tile__count {

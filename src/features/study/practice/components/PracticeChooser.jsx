@@ -7,6 +7,7 @@ import {
   Clock,
   Play,
   RefreshCw,
+  TextCursorInput,
   X,
 } from 'lucide-react';
 import { Sheet, useSheetClose, SHEET_CLOSE_MS } from '../../shared/components/Sheet.jsx';
@@ -24,7 +25,7 @@ const LEVELS = [
 const TYPES = [
   { id: 'oneway', Icon: ArrowRight },
   { id: 'twoway', Icon: ArrowRightLeft },
-  { id: 'cloze', Icon: null },
+  { id: 'cloze', Icon: TextCursorInput },
 ];
 
 const cardTypeOf = (card) => card.type || 'oneway';
@@ -370,11 +371,7 @@ function PracticeSettings({
               >
                 <span className="type-tile__diagram" aria-hidden="true">
                   <span>A</span>
-                  {Icon ? (
-                    <Icon size={16} strokeWidth={2.25} />
-                  ) : (
-                    <span className="type-tile__blank" />
-                  )}
+                  <Icon size={16} strokeWidth={2.25} />
                   <span>B</span>
                 </span>
                 <span className="type-tile__foot">
