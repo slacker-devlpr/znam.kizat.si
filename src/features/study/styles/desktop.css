@@ -7,7 +7,7 @@
   /* Vsebina in zgornja vrstica izkoristita širino zaslona. */
   .app__main,
   .apptopbar__inner {
-    max-width: 960px;
+    max-width: var(--max-width-desktop);
   }
 
   /* Seznami preidejo v dva stolpca. */
@@ -68,5 +68,58 @@
   /* Vadba dobi nekoliko več prostora. */
   .practice {
     max-width: 640px;
+  }
+}
+
+/* Na širokih zaslonih (≥ 1280 px) navigacija ni več pritrjena na dno
+   (glej nav.css), zato spodnjega odmika zanjo ne potrebujemo več. */
+@media (min-width: 1280px) {
+  .app__main {
+    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+  }
+
+  .tutor {
+    height: calc(
+      100dvh - var(--topbar-height) - var(--space-8) - env(safe-area-inset-top) -
+        env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* Ker je navigacija na levi, tudi prehodi med pogledi drsijo navpično:
+   naprej od spodaj navzgor, nazaj od zgoraj navzdol. */
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  .page-transition--forward,
+  .deck-view--enter,
+  .tutor-view--enter {
+    animation-name: view-enter-up;
+  }
+
+  .page-transition--back,
+  .deck-view--enter-back,
+  .tutor-view--enter-back {
+    animation-name: view-enter-down;
+  }
+}
+
+@keyframes view-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes view-enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

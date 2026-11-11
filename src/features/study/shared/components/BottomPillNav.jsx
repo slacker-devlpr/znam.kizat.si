@@ -17,7 +17,7 @@ export function BottomPillNav({ page, onNavigate }) {
     <nav className="tabbar" aria-label="Glavna navigacija">
       <span
         className="tabbar__indicator"
-        style={{ transform: `translateX(${activeIndex * 100}%)` }}
+        style={{ '--tabbar-index': activeIndex }}
         aria-hidden="true"
       />
       {nav.map((item) => {
