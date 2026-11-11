@@ -33,6 +33,9 @@ const cardTypeOf = (card) => card.type || 'oneway';
 // se ponudi vse razpoložljive.
 const DEFAULT_PRACTICE_SIZE = 20;
 
+// Ujema se s trajanjem animacije fade-in/fade-out (glej overlays.css).
+const HINT_FADE_MS = 200;
+
 export function PracticeChooser({ deck, onSelect, onClose }) {
   const [selected, setSelected] = useState(() => LEVELS.map((l) => l.id));
   const [selectedTypes, setSelectedTypes] = useState(() => TYPES.map((t) => t.id));
@@ -131,12 +134,7 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
             disabled={matchedCount === 0}
             onSelect={onSelect}
           />
-          {showScrollHint && (
-            <span className="chooser-footer__hint" aria-hidden="true">
-              <ChevronDown size={14} strokeWidth={2.25} />
-              Pomakni se za več možnosti
-            </span>
-          )}
+          <ScrollHint visible={showScrollHint} />
         </div>
       }
     >
@@ -179,6 +177,54 @@ function PracticeStartButton({ config, disabled, onSelect }) {
       <span>{disabled ? 'Ni ustreznih kartic' : 'Začni vadbo'}</span>
       {!disabled && <span className="chooser-start__count">{config.count}</span>}
     </button>
+  );
+}
+
+// Namig za pomik se prikaže z jasno animacijo in se ob izginotju tudi
+// postopoma zabriše, namesto da bi kar izginil.
+function ScrollHint({ visible }) {
+  const [mounted, setMounted] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    if (visible) {
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      setClosing(false);
+      setMounted(true);
+      return undefined;
+    }
+
+    if (!mounted) return undefined;
+
+    setClosing(true);
+    timerRef.current = window.setTimeout(() => {
+      setMounted(false);
+      setClosing(false);
+      timerRef.current = null;
+    }, HINT_FADE_MS);
+
+    return () => {
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [visible, mounted]);
+
+  if (!mounted) return null;
+
+  return (
+    <span
+      className={`chooser-footer__hint${closing ? ' chooser-footer__hint--closing' : ''}`}
+      aria-hidden="true"
+    >
+      <ChevronDown size={14} strokeWidth={2.25} />
+      Pomakni se za več možnosti
+    </span>
   );
 }
 

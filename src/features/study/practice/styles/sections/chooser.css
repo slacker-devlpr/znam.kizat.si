@@ -638,7 +638,8 @@
 }
 
 /* Namig se pokaže le, kadar vsebina res ne pride v ploščo (npr. zelo nizek
-   zaslon), in izgine, ko uporabnik pripolzi do konca. */
+   zaslon), in izgine, ko uporabnik pripolzi do konca. Uporabi skupno
+   animacijo fade-in, kot plošča, pogovorno okno in obvestilo. */
 .chooser-footer__hint {
   position: absolute;
   bottom: calc(100% + var(--space-2));
@@ -657,7 +658,11 @@
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  animation: fade-in 160ms ease-out;
+  animation: fade-in 200ms ease-out;
+}
+
+.chooser-footer__hint--closing {
+  animation: fade-out 200ms ease-out forwards;
 }
 
 .chooser-footer__hint svg {
