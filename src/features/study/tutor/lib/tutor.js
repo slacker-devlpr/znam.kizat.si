@@ -84,6 +84,14 @@ export async function deleteChat(id) {
   if (!res.ok) throw await apiError(res);
 }
 
+export async function restoreChat(id) {
+  const res = await fetch(`/api/chats/${encodeURIComponent(id)}/restore`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) throw await apiError(res);
+}
+
 // Pošlje novo sporočilo v pogovor in sproti kliče onDelta z vsakim koščkom.
 // Vrne { tokens } (novo stanje kreditov) ali null.
 export async function sendMessage(chatId, { text, image }, onDelta) {

@@ -99,9 +99,11 @@ export function initDb() {
           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           title TEXT NOT NULL,
           created_at BIGINT NOT NULL,
-          updated_at BIGINT NOT NULL
+          updated_at BIGINT NOT NULL,
+          deleted_at BIGINT
         )
       `);
+      await p.query('ALTER TABLE chats ADD COLUMN IF NOT EXISTS deleted_at BIGINT');
       await p.query(`
         CREATE TABLE IF NOT EXISTS messages (
           id TEXT PRIMARY KEY,

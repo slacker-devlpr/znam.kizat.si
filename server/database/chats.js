@@ -6,9 +6,15 @@ import { getPool } from './core.js';
 // Velikost ene strani zgodovine pogovorov. Odjemalec naloži eno stran naenkrat
 // in ob drsenju proti dnu zahteva naslednjo.
 export const CHATS_PAGE_SIZE = 20;
+const CHAT_UNDO_TTL_MS = 60 * 1000;
 
 export async function listChats(userId, { limit = CHATS_PAGE_SIZE, offset = 0 } = {}) {
-  const { rows } = await getPool().query(
+  const pool = getPool();
+  await pool.query('DELETE FROM chats WHERE user_id = $1 AND deleted_at < $2', [
+    userId,
+    Date.now() - CHAT_UNDO_TTL_MS,
+  ]);
+  const { rows } = await pool.query(
     `SELECT c.id, c.title, c.created_at, c.updated_at,
             COUNT(m.id)::int AS message_count,
             (SELECT mm.text FROM messages mm
@@ -19,7 +25,7 @@ export async function listChats(userId, { limit = CHATS_PAGE_SIZE, offset = 0 } 
               ORDER BY mm.position DESC, mm.id DESC LIMIT 1) AS last_image
        FROM chats c
        LEFT JOIN messages m ON m.chat_id = c.id
-      WHERE c.user_id = $1
+      WHERE c.user_id = $1 AND c.deleted_at IS NULL
       GROUP BY c.id
       ORDER BY c.updated_at DESC, c.id
       LIMIT $2 OFFSET $3`,
@@ -40,7 +46,8 @@ export async function listChats(userId, { limit = CHATS_PAGE_SIZE, offset = 0 } 
 
 export async function getChat(userId, id) {
   const { rows } = await getPool().query(
-    'SELECT id, title, created_at, updated_at FROM chats WHERE id = $1 AND user_id = $2',
+    `SELECT id, title, created_at, updated_at FROM chats
+      WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
     [id, userId]
   );
   if (rows.length === 0) return null;
@@ -68,7 +75,9 @@ export async function createChat(userId, { id, title }) {
 export async function renameChat(userId, id, title) {
   const name = String(title || '').trim().slice(0, 100);
   const { rows } = await getPool().query(
-    'UPDATE chats SET title = $3 WHERE id = $1 AND user_id = $2 RETURNING id, title, created_at, updated_at',
+    `UPDATE chats SET title = $3
+      WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
+      RETURNING id, title, created_at, updated_at`,
     [id, userId, name]
   );
   if (rows.length === 0) return null;
@@ -82,8 +91,18 @@ export async function renameChat(userId, id, title) {
 
 export async function deleteChat(userId, id) {
   const { rowCount } = await getPool().query(
-    'DELETE FROM chats WHERE id = $1 AND user_id = $2',
-    [id, userId]
+    `UPDATE chats SET deleted_at = $3
+      WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+    [id, userId, Date.now()]
+  );
+  return rowCount > 0;
+}
+
+export async function restoreChat(userId, id) {
+  const { rowCount } = await getPool().query(
+    `UPDATE chats SET deleted_at = NULL
+      WHERE id = $1 AND user_id = $2 AND deleted_at >= $3`,
+    [id, userId, Date.now() - CHAT_UNDO_TTL_MS]
   );
   return rowCount > 0;
 }
@@ -93,6 +112,7 @@ export async function listMessages(userId, chatId) {
     `SELECT m.id, m.role, m.text, m.image, m.reasoning
        FROM messages m JOIN chats c ON c.id = m.chat_id
       WHERE m.chat_id = $1 AND c.user_id = $2
+        AND c.deleted_at IS NULL
       ORDER BY m.position, m.id`,
     [chatId, userId]
   );
@@ -111,7 +131,7 @@ export async function addMessage(userId, chatId, message) {
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      'SELECT 1 FROM chats WHERE id = $1 AND user_id = $2',
+      'SELECT 1 FROM chats WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL',
       [chatId, userId]
     );
     if (owned.rows.length === 0) {

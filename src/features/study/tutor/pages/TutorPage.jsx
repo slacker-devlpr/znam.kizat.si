@@ -10,6 +10,7 @@ import {
   getChat,
   renameChat as apiRenameChat,
   deleteChat as apiDeleteChat,
+  restoreChat as apiRestoreChat,
   sendMessage,
   compressImage,
   generateChatTitle as apiGenerateChatTitle,
@@ -62,6 +63,12 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
   const historyRef = useRef(null);
   const pendingScrollRef = useRef(null);
   const swipeStartRef = useRef(null);
+  // Sledenje dnu med pisanjem odgovora: zapomnimo si, kje smo uporabnika
+  // pustili (lastBottom) in kje je bilo dno ob zadnji posodobitvi (lastMax).
+  const stickToBottomRef = useRef(true);
+  const lastBottomRef = useRef(0);
+  const lastMaxTopRef = useRef(0);
+  const forceFollowRef = useRef(false);
 
   // Skelet za naslednji obisk posnema prvo stran zgodovine, ki se naloži takoj.
   useEffect(() => {
@@ -159,17 +166,56 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (el && activeChat) {
+      stickToBottomRef.current = true;
       el.scrollTop = el.scrollHeight;
+      lastBottomRef.current = el.scrollHeight - el.clientHeight;
+      lastMaxTopRef.current = lastBottomRef.current;
     }
   }, [activeChat?.id]);
 
+  // Samodejno sledenje dnu se ustavi, ko se uporabnik pomakne navzgor, in se
+  // spet vklopi, ko se vrne na dno. Položaj primerjamo s tem, kjer smo pogled
+  // pustili — tako rast vsebine med pisanjem ne ustavi sledenja, zmanjšanje
+  // vsebine (zlaganje vrstice) pa se ne zamenja z uporabnikovim odmikom.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !activeChat) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
-    if (sending || nearBottom) {
+
+    const maxTop = el.scrollHeight - el.clientHeight;
+
+    if (forceFollowRef.current) {
+      forceFollowRef.current = false;
+      stickToBottomRef.current = true;
       el.scrollTop = el.scrollHeight;
+      lastBottomRef.current = maxTop;
+      lastMaxTopRef.current = maxTop;
+      return;
     }
+
+    if (!stickToBottomRef.current) {
+      if (el.scrollTop >= lastMaxTopRef.current - 8) {
+        stickToBottomRef.current = true;
+        el.scrollTop = el.scrollHeight;
+        lastBottomRef.current = maxTop;
+      }
+      lastMaxTopRef.current = maxTop;
+      return;
+    }
+
+    const shrank = maxTop < lastBottomRef.current - 2;
+    const movedUp = shrank
+      ? el.scrollTop < maxTop - 2
+      : el.scrollTop < lastBottomRef.current - 2;
+
+    if (movedUp) {
+      stickToBottomRef.current = false;
+      lastMaxTopRef.current = maxTop;
+      return;
+    }
+
+    el.scrollTop = el.scrollHeight;
+    lastBottomRef.current = maxTop;
+    lastMaxTopRef.current = maxTop;
   }, [activeChat?.id, activeChat?.messages.length, lastMessage?.text, lastMessage?.reasoning, sending]);
 
   // Ob prvem prikazu se seznam začne na vrhu; ob vrnitvi obnovimo položaj.
@@ -221,6 +267,9 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
     setText('');
     setImage(null);
     setSending(true);
+    // Pošiljanje je uporabnikovo namerno dejanje — pogled skoči na novo sporočilo.
+    stickToBottomRef.current = true;
+    forceFollowRef.current = true;
 
     const applyDelta = (messageId, field, delta) => {
       setActiveChat((c) =>
@@ -323,7 +372,21 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
     if (activeChat?.id === id) setActiveChat(null);
     try {
       await apiDeleteChat(id);
-      onToast?.('Pogovor izbrisan.');
+      onToast?.('Pogovor izbrisan.', () => {
+        void (async () => {
+          try {
+            await apiRestoreChat(id);
+            if (!summary) return;
+            setChats((prev) =>
+              [...prev.filter((chat) => chat.id !== id), summary].sort(
+                (a, b) => b.updatedAt - a.updatedAt
+              )
+            );
+          } catch (err) {
+            onToast?.(friendlyError(err));
+          }
+        })();
+      });
     } catch (err) {
       if (summary) {
         setChats((prev) => [summary, ...prev].sort((a, b) => b.updatedAt - a.updatedAt));

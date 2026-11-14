@@ -18,6 +18,7 @@ import {
   createChat,
   renameChat,
   deleteChat,
+  restoreChat,
   createShareRequest,
   listPendingShares,
   resolveShareRequest,
@@ -397,7 +398,14 @@ export async function handleApi(req, res) {
       }
       if (seg.length === 2 && method === 'DELETE') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
-        await deleteChat(user.id, seg[1]);
+        const deleted = await deleteChat(user.id, seg[1]);
+        if (!deleted) return sendError(res, 404, 'Pogovor ne obstaja.');
+        return sendJson(res, 200, { ok: true });
+      }
+      if (seg.length === 3 && seg[2] === 'restore' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const restored = await restoreChat(user.id, seg[1]);
+        if (!restored) return sendError(res, 409, 'Pogovora ni mogoče obnoviti.');
         return sendJson(res, 200, { ok: true });
       }
       if (seg.length === 3 && seg[2] === 'messages' && method === 'POST') {
