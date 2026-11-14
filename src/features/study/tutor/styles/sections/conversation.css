@@ -191,47 +191,206 @@
   color: var(--accent);
 }
 
+/* Med razmišljanjem avatar oživi. Vse animacije ostanejo znotraj kroga,
+   da jih rob drsnega pogovora (overflow) ne more odrezati. */
+.msg__avatar--thinking {
+  position: relative;
+  overflow: hidden;
+  animation: thinking-avatar-glow 2.4s ease-in-out infinite;
+}
+
+/* Val, ki se izza ikone razširi do roba avatarja. */
+.msg__avatar--thinking::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  opacity: 0;
+  animation: thinking-ripple 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+/* Krožeč lok tik ob notranjem robu avatarja. */
+.msg__avatar--thinking::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: var(--radius-full);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 205deg,
+    color-mix(in srgb, var(--accent) 45%, transparent) 290deg,
+    var(--accent) 345deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(
+    circle farthest-side,
+    transparent calc(100% - 2.5px),
+    #000 calc(100% - 1px)
+  );
+  mask: radial-gradient(
+    circle farthest-side,
+    transparent calc(100% - 2.5px),
+    #000 calc(100% - 1px)
+  );
+  animation: thinking-spin 1.8s linear infinite;
+  pointer-events: none;
+}
+
+/* Ikona ostane nad valom. */
+.msg__avatar--thinking svg {
+  position: relative;
+}
+
 .msg__body {
   flex: 1;
   min-width: 0;
   padding-top: var(--space-1);
 }
 
-.msg__reasoning {
-  margin-bottom: var(--space-3);
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-input);
-  overflow: hidden;
+/* ==========================================================================
+   Stanje razmišljanja tutorja
+   Namesto surovega toka razmišljanja modela se pod avatarjem pokaže mirna
+   vrstica z jasnim sporočilom. Gibanje nosi avatar (krožeč lok, mehak pulz),
+   ko se odgovor začne izpisovati, pa se vrstica zmehča brez preskoka.
+   ========================================================================== */
+
+.thinking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 200ms ease-out;
 }
 
-.msg__reasoning-header {
+.thinking--leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.thinking__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  animation: thinking-in 300ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.thinking__title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.msg__reasoning-label {
-  font-size: var(--fs-note);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text);
 }
 
-.msg__reasoning-body {
-  max-height: 220px;
-  overflow: hidden;
-  padding: var(--space-2) var(--space-3);
+.thinking__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
 }
 
-.msg__reasoning-text {
-  margin: 0;
+.thinking__dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent);
+  opacity: 0.25;
+  animation: thinking-dot 1.25s ease-in-out infinite;
+}
+
+.thinking__dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.thinking__dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.thinking__hint {
   font-size: var(--fs-small);
   line-height: var(--lh-small);
   color: var(--text-secondary);
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
+  animation: thinking-hint 300ms ease-out;
+}
+
+@keyframes thinking-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes thinking-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes thinking-avatar-glow {
+  0%,
+  100% {
+    background-color: var(--accent-soft);
+  }
+  50% {
+    background-color: var(--accent-soft-hover);
+  }
+}
+
+@keyframes thinking-ripple {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes thinking-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes thinking-hint {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Ob zmanjšanem gibanju ostane mirna, statična vrstica. */
+@media (prefers-reduced-motion: reduce) {
+  .msg__avatar--thinking::before {
+    display: none;
+  }
+
+  .thinking__dots span {
+    opacity: 0.7;
+  }
 }
 
 /* Kazalnik pisanja */

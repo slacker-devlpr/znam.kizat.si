@@ -1,31 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, ChevronLeft, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
-import { Spinner } from '../../shared/components/Spinner.jsx';
+import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
 import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
-
-function Reasoning({ text, active }) {
-  const bodyRef = useRef(null);
-
-  useEffect(() => {
-    if (!active) return;
-    const element = bodyRef.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  }, [text, active]);
-
-  return (
-    <div className="msg__reasoning">
-      <div className="msg__reasoning-header">
-        <span className="msg__reasoning-label">Razmišljam</span>
-        {active && <Spinner size="sm" decorative />}
-      </div>
-      <div className="msg__reasoning-body" ref={bodyRef}>
-        <p className="msg__reasoning-text">{text}</p>
-      </div>
-    </div>
-  );
-}
 
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
@@ -79,45 +57,51 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
       </header>
 
       <div className="chat" ref={scrollRef}>
-        {chat.messages.map((message) =>
-          message.role === 'user' ? (
-            <div key={message.id} className="msg msg--user">
-              <div className="msg__bubble">
-                {message.image && (
-                  <button
-                    type="button"
-                    className="msg__image-button"
-                    onClick={() => openImage(message.image)}
-                    aria-label="Povečaj priloženo sliko"
-                  >
-                    <img className="msg__image" src={message.image} alt="" />
-                  </button>
-                )}
-                {message.text && <p className="msg__text">{message.text}</p>}
+        {chat.messages.map((message, index) => {
+          if (message.role === 'user') {
+            return (
+              <div key={message.id} className="msg msg--user">
+                <div className="msg__bubble">
+                  {message.image && (
+                    <button
+                      type="button"
+                      className="msg__image-button"
+                      onClick={() => openImage(message.image)}
+                      aria-label="Povečaj priloženo sliko"
+                    >
+                      <img className="msg__image" src={message.image} alt="" />
+                    </button>
+                  )}
+                  {message.text && <p className="msg__text">{message.text}</p>}
+                </div>
               </div>
-            </div>
-          ) : (
+            );
+          }
+
+          const isLast = index === chat.messages.length - 1;
+          const isThinking = isLast && sending && message.text === '';
+
+          return (
             <div key={message.id} className="msg msg--assistant">
-              <span className="msg__avatar" aria-hidden="true">
+              <span
+                className={`msg__avatar${isThinking ? ' msg__avatar--thinking' : ''}`}
+                aria-hidden="true"
+              >
                 <Bot size={20} strokeWidth={1.75} />
               </span>
               <div className="msg__body">
-                {message.reasoning && message.text === '' ? (
-                  <Reasoning text={message.reasoning} active={sending} />
-                ) : null}
-                {message.text === '' && !message.reasoning && sending ? (
-                  <span className="typing" aria-label="Tutor piše">
-                    <span className="typing__dot" />
-                    <span className="typing__dot" />
-                    <span className="typing__dot" />
-                  </span>
-                ) : message.text ? (
-                  <Markdown>{fixMathDelimiters(message.text)}</Markdown>
-                ) : null}
+                {isLast && (
+                  <TutorThinking
+                    active={isThinking}
+                    hasReasoning={Boolean(message.reasoning)}
+                    hasImage={Boolean(chat.messages[index - 1]?.image)}
+                  />
+                )}
+                {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
               </div>
             </div>
-          )
-        )}
+          );
+        })}
       </div>
       <div className="tutor__fade" aria-hidden="true" />
       {expandedImage && (
