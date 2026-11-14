@@ -15,6 +15,27 @@
   padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
 
+@media (max-width: 767px) {
+  .app__main {
+    transition: padding-bottom 280ms ease;
+  }
+
+  .tutor {
+    transition: height 280ms ease;
+  }
+
+  .app--chat-open .app__main {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .app--chat-open .tutor {
+    height: calc(
+      100dvh - var(--topbar-height) - 24px - env(safe-area-inset-top) -
+        env(safe-area-inset-bottom)
+    );
+  }
+}
+
 .page-transition--forward {
   animation: page-enter-forward 220ms ease-out;
 }
@@ -47,8 +68,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .page-transition--forward,
-  .page-transition--back {
+  .page-transition--back,
+  .app__main,
+  .tutor,
+  .tabbar {
     animation: none;
+    transition: none;
   }
 }
 

@@ -30,7 +30,7 @@ import {
   writeSkeletonGroups,
 } from '../lib/history.js';
 
-export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
+export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, nextTopUpHours }) {
   const [chats, setChats] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
   const [text, setText] = useState('');
@@ -49,6 +49,12 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const historyLoadedRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const chatsRef = useRef([]);
+
+  const chatOpen = Boolean(activeChat);
+  useEffect(() => {
+    onChatOpenChange?.(chatOpen);
+    return () => onChatOpenChange?.(false);
+  }, [chatOpen, onChatOpenChange]);
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);

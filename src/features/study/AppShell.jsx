@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { AppTopBar } from './shared/components/AppTopBar.jsx';
 import { BottomPillNav } from './shared/components/BottomPillNav.jsx';
 import { Toast } from './shared/components/Toast.jsx';
@@ -16,6 +16,7 @@ import { getHorizontalSwipeDirection } from './shared/lib/utils.js';
 
 export function AppShell({ user, onSignOut }) {
   const swipeStartRef = useRef(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const {
     page,
     pageTransition,
@@ -140,6 +141,7 @@ export function AppShell({ user, onSignOut }) {
     if (page === 'tutor') {
       return (
         <TutorPage
+          onChatOpenChange={setChatOpen}
           onToast={showToast}
           onTokensChange={applyTokens}
           tokens={tokens}
@@ -215,7 +217,7 @@ export function AppShell({ user, onSignOut }) {
   }
 
   return (
-    <div className="app">
+    <div className={`app${chatOpen && page === 'tutor' ? ' app--chat-open' : ''}`}>
       <AppTopBar
         title="znam.kizat.si"
         remaining={tokens}
