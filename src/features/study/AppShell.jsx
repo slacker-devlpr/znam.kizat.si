@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppTopBar } from './shared/components/AppTopBar.jsx';
 import { BottomPillNav } from './shared/components/BottomPillNav.jsx';
 import { Toast } from './shared/components/Toast.jsx';
@@ -61,6 +61,10 @@ export function AppShell({ user, onSignOut }) {
     sharingDeck,
     respondShare,
   } = useAppState({ user, onSignOut });
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const onTouchStart = (event) => {
     if (!window.matchMedia('(max-width: 767px)').matches || event.touches.length !== 1) {

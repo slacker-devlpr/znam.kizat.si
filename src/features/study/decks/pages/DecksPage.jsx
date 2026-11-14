@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Layers } from 'lucide-react';
 import { DeckCard } from '../components/DeckCard.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
@@ -17,9 +17,16 @@ export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRena
   const [deleteRequested, setDeleteRequested] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const atDeckLimit = decks.length >= MAX_DECKS_PER_USER;
+  const scrollAfterCreateRef = useRef(false);
   const sortedDecks = [...decks].sort(
     (a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
   );
+
+  useEffect(() => {
+    if (creating || !scrollAfterCreateRef.current) return;
+    scrollAfterCreateRef.current = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [creating]);
 
   return (
     <div className="page page-decks">
@@ -78,6 +85,7 @@ export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRena
           title="Nov komplet"
           submitLabel="Ustvari"
           onSubmit={(name) => {
+            scrollAfterCreateRef.current = true;
             onCreateDeck(name);
             onToast('Komplet ustvarjen.');
           }}

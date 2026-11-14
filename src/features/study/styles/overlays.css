@@ -22,7 +22,6 @@
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   padding: var(--space-2) var(--gutter) calc(var(--space-4) + env(safe-area-inset-bottom));
   box-shadow: var(--shadow);
-  animation: sheet-up 250ms ease-out;
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
@@ -33,12 +32,25 @@
 }
 
 .sheet__handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 24px;
+  margin: 0 auto;
+  flex-shrink: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sheet__handle::before {
+  content: '';
   width: 40px;
   height: 4px;
   border-radius: var(--radius-full);
   background-color: var(--border);
-  margin: var(--space-2) auto var(--space-3);
-  flex-shrink: 0;
 }
 
 .sheet__title {
@@ -79,6 +91,25 @@
   animation: sheet-down 200ms ease-out forwards;
 }
 
+.sheet--entering {
+  animation: sheet-up 250ms ease-out;
+}
+
+.sheet--dragging {
+  animation: none;
+  transition: none;
+  will-change: transform;
+}
+
+.sheet--settling {
+  animation: none;
+  transition: transform 200ms ease-out;
+}
+
+.sheet--dragging .sheet__handle {
+  cursor: grabbing;
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
@@ -90,7 +121,7 @@
 
 @keyframes sheet-down {
   from {
-    transform: translateY(0);
+    transform: translateY(var(--sheet-drag-offset, 0px));
   }
   to {
     transform: translateY(100%);

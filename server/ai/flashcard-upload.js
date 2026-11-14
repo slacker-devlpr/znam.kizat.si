@@ -4,6 +4,7 @@ import { ApiError } from '../accounts/users.js';
 import {
   isSupportedFlashcardSource,
   MAX_FLASHCARD_SOURCE_BYTES,
+  MAX_FLASHCARD_SOURCE_SIZE_MB,
 } from '../../shared/flashcardSources.js';
 
 const FLASHCARD_SOURCE_PREFIX = 'flashcard-sources';
@@ -56,7 +57,10 @@ export async function getFlashcardSource(pathname, userId) {
     throw new ApiError(410, 'Naložena datoteka ni več na voljo. Naloži jo znova.');
   }
   if (blob.blob.size > MAX_FLASHCARD_SOURCE_BYTES) {
-    throw new ApiError(413, 'Datoteka je prevelika. Največja dovoljena velikost je 15 MB.');
+    throw new ApiError(
+      413,
+      `Datoteka je prevelika. Največja dovoljena velikost je ${MAX_FLASHCARD_SOURCE_SIZE_MB} MB.`
+    );
   }
 
   const buffer = Buffer.from(await new Response(blob.stream).arrayBuffer());
