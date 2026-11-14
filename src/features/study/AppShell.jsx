@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { AppTopBar } from './shared/components/AppTopBar.jsx';
 import { BottomPillNav } from './shared/components/BottomPillNav.jsx';
 import { Toast } from './shared/components/Toast.jsx';
@@ -8,11 +9,13 @@ import { SettingsPage } from './settings/pages/SettingsPage.jsx';
 import { PracticePage } from './practice/pages/PracticePage.jsx';
 import { TutorPage } from './tutor/pages/TutorPage.jsx';
 import { ShareRequestDialog } from './decks/components/ShareRequestDialog.jsx';
-import { TOKEN_CAP } from './shared/content.js';
+import { TOKEN_CAP, nav } from './shared/content.js';
 import { useAppState } from './state/useAppState.js';
 import { LoadingScreen } from './shared/components/LoadingScreen.jsx';
+import { getHorizontalSwipeDirection } from './shared/lib/utils.js';
 
 export function AppShell({ user, onSignOut }) {
+  const swipeStartRef = useRef(null);
   const {
     page,
     pageTransition,
@@ -57,6 +60,48 @@ export function AppShell({ user, onSignOut }) {
     sharingDeck,
     respondShare,
   } = useAppState({ user, onSignOut });
+
+  const onTouchStart = (event) => {
+    if (!window.matchMedia('(max-width: 767px)').matches || event.touches.length !== 1) {
+      swipeStartRef.current = null;
+      return;
+    }
+
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .sheet-overlay, .deckfilter, .tutor-composer')
+    ) {
+      swipeStartRef.current = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const onTouchEnd = (event) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || !window.matchMedia('(max-width: 767px)').matches) return;
+
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const direction = getHorizontalSwipeDirection(start, {
+      x: touch.clientX,
+      y: touch.clientY,
+    });
+    if (!direction) return;
+
+    if (activeDeck) {
+      if (direction === 'right') closeDeck();
+      return;
+    }
+
+    const currentIndex = nav.findIndex((item) => item.id === page);
+    const nextIndex = currentIndex + (direction === 'left' ? 1 : -1);
+    if (nextIndex >= 0 && nextIndex < nav.length) navigate(nav[nextIndex].id);
+  };
 
   if (loading) {
     return <LoadingScreen variant="app" />;
@@ -177,7 +222,7 @@ export function AppShell({ user, onSignOut }) {
         total={TOKEN_CAP}
         nextTopUpHours={nextTopUpHours}
       />
-      <main className="app__main">
+      <main className="app__main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div
           key={page}
           className={`page-transition${pageTransition ? ` page-transition--${pageTransition}` : ''}`}

@@ -1,4 +1,4 @@
-import { MoreVertical, Play } from 'lucide-react';
+import { Layers, MoreVertical, Play } from 'lucide-react';
 import { ProgressBar } from '../../practice/components/ProgressBar.jsx';
 import { deckProgress } from '../../shared/content.js';
 import { cardCountLabel } from '../../shared/lib/utils.js';
@@ -28,7 +28,12 @@ export function DeckCard({ deck, onClick, onOptions, onPractice, skeleton = fals
         }
       >
         <div className="deckcard__title">
-          <span className={`deckcard__dot${skeleton ? ' skeleton' : ''}`} aria-hidden="true" />
+          <Layers
+            className={skeleton ? 'skeleton-icon' : 'deck-color-icon'}
+            size={20}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <h3 className="deckcard__name">
             {skeleton && !deck.name ? (
               <span className="skeleton app-loading__name" />

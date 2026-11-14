@@ -34,6 +34,12 @@
   gap: var(--space-3);
 }
 
+.deck-limit-note {
+  margin: calc(-1 * var(--space-4)) 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
 .deckcard {
   position: relative;
   padding: var(--space-4);
@@ -100,14 +106,6 @@
   gap: var(--space-2);
   min-width: 0;
   margin-bottom: var(--space-1);
-}
-
-.deckcard__dot {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-full);
-  background-color: var(--deck-accent);
 }
 
 .deckcard__name {

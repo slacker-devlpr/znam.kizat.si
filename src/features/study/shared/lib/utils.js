@@ -29,6 +29,13 @@ export function makeId(prefix = 'id') {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+export function getHorizontalSwipeDirection(start, end) {
+  const deltaX = end.x - start.x;
+  const deltaY = end.y - start.y;
+  if (Math.abs(deltaX) < 60 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return null;
+  return deltaX < 0 ? 'left' : 'right';
+}
+
 export function cardCountWord(count) {
   return count === 1 ? 'flashcard' : count === 2 ? 'flashcarda' : 'flashcardov';
 }

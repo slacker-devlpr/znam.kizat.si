@@ -5,6 +5,7 @@ import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
 import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
+import { MAX_DECKS_PER_USER } from '../../../../../shared/deckLimits.js';
 
 export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRenameDeck, onSetDeckColor, onDeleteDeck, onPractice, onResetProgress, onToast }) {
   const [creating, setCreating] = useState(false);
@@ -15,6 +16,7 @@ export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRena
   const [confirmReset, setConfirmReset] = useState(null);
   const [deleteRequested, setDeleteRequested] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const atDeckLimit = decks.length >= MAX_DECKS_PER_USER;
   const sortedDecks = [...decks].sort(
     (a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
   );
@@ -23,11 +25,21 @@ export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRena
     <div className="page page-decks">
       <div className="page-head">
         <h1 className="page-title">Tvoji Kompleti</h1>
-        <button type="button" className="btn btn--secondary" onClick={() => setCreating(true)}>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => setCreating(true)}
+          disabled={atDeckLimit}
+        >
           <Plus size={20} strokeWidth={2} aria-hidden="true" />
           Nov komplet
         </button>
       </div>
+      {atDeckLimit && (
+        <p className="deck-limit-note" role="status">
+          Dosegel si omejitev {MAX_DECKS_PER_USER} kompletov. Izbriši komplet, da ustvariš novega.
+        </p>
+      )}
 
       {decks.length === 0 && !sharingDeck ? (
         <div className="empty">

@@ -77,7 +77,7 @@ export function AppTopBar({ title, remaining, total, nextTopUpHours }) {
               </div>
               <p className="credits-popover__desc">
                 AI krediti so valuta za AI funkcije: sporočilo tutorju porabi 1 kredit, pretvorba
-                slike v flashcarde pa 2 kredita.
+                datoteke v flashcarde pa 2 kredita.
               </p>
               <p className="credits-popover__next">
                 <strong>+6 kreditov</strong> dobiš {hoursLabel(nextTopUpHours)}.

@@ -13,4 +13,6 @@ export const RATE = {
   tutorIp: { windowMs: 15 * 60 * 1000, max: 120 },
   extractUser: { windowMs: 15 * 60 * 1000, max: 20 },
   extractIp: { windowMs: 15 * 60 * 1000, max: 60 },
+  extractUploadUser: { windowMs: 15 * 60 * 1000, max: 20 },
+  extractUploadIp: { windowMs: 15 * 60 * 1000, max: 60 },
 };

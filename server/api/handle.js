@@ -23,6 +23,7 @@ import {
   resolveShareRequest,
   CHATS_PAGE_SIZE,
 } from '../database/db.js';
+import { handleUpload } from '@vercel/blob/client';
 import {
   ApiError,
   normalizeEmail,
@@ -42,9 +43,23 @@ import {
   EXTRACT_COST,
 } from '../accounts/users.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../accounts/mail.js';
-import { generateChatTitle, extractCards, friendlyAiError } from '../ai/ai.js';
+import {
+  generateChatTitle,
+  extractCards,
+  friendlyAiError,
+  AiOutputLimitError,
+} from '../ai/ai.js';
+import { NoExtractableTextError } from '../ai/document-text.js';
+import {
+  createFlashcardSourcePath,
+  deleteFlashcardSource,
+  flashcardSourceUploadConstraints,
+  getFlashcardSource,
+  isOwnedFlashcardSourcePath,
+} from '../ai/flashcard-upload.js';
 import {
   readJson,
+  readUpload,
   applySecurityHeaders,
   sendJson,
   sendError,
@@ -66,8 +81,12 @@ import {
   MAX_CARD_TEXT,
   MAX_CHAT_TITLE,
   MAX_MESSAGE_TEXT,
-  MAX_IMAGE_CHARS,
 } from './validation.js';
+import {
+  isSupportedFlashcardSource,
+  MAX_FLASHCARD_DIRECT_REQUEST_BYTES,
+  MAX_FLASHCARD_DIRECT_UPLOAD_BYTES,
+} from '../../shared/flashcardSources.js';
 import { handleChatMessage } from './tutor.js';
 import { handleCardTutor } from './card-tutor.js';
 import { RATE } from './rate-limits.js';
@@ -203,30 +222,112 @@ export async function handleApi(req, res) {
 
     // --- Umetna inteligenca (poraba kreditov je na strežniku) ---
     if (seg[0] === 'ai') {
+      if (seg[1] === 'upload-token' && method === 'POST') {
+        if (!user) return sendError(res, 401, 'Prijavi se.');
+        const body = await readJson(req);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          return sendError(res, 400, 'Zahteva za nalaganje ni veljavna.');
+        }
+        if (body.action === 'prepare') {
+          try {
+            return sendJson(res, 200, {
+              pathname: createFlashcardSourcePath(user.id, body.filename),
+            });
+          } catch (err) {
+            if (err instanceof ApiError) return sendApiError(res, err);
+            throw err;
+          }
+        }
+
+        const pathname = body.payload?.pathname;
+        if (
+          body.type !== 'blob.generate-client-token' ||
+          !isOwnedFlashcardSourcePath(pathname, user.id)
+        ) {
+          return sendError(res, 400, 'Zahteva za nalaganje ni veljavna.');
+        }
+        await rateLimit(`ai:extract-upload:user:${user.id}`, RATE.extractUploadUser);
+        await rateLimit(`ai:extract-upload:ip:${clientIp(req)}`, RATE.extractUploadIp);
+
+        try {
+          const result = await handleUpload({
+            request: req,
+            body,
+            onBeforeGenerateToken: async (requestedPath) => {
+              if (!isOwnedFlashcardSourcePath(requestedPath, user.id)) {
+                throw new ApiError(400, 'Pot do datoteke ni veljavna.');
+              }
+              return {
+                ...flashcardSourceUploadConstraints(),
+                addRandomSuffix: false,
+              };
+            },
+          });
+          return sendJson(res, 200, result);
+        } catch (err) {
+          if (err instanceof ApiError) return sendApiError(res, err);
+          console.error('Vercel Blob client upload token error:', err);
+          return sendError(
+            res,
+            503,
+            'Večjih datotek trenutno ni mogoče naložiti. Preveri zasebno Vercel Blob shrambo.'
+          );
+        }
+      }
+
       if (seg[1] === 'extract' && method === 'POST') {
         if (!user) return sendError(res, 401, 'Prijavi se.');
         await rateLimit(`ai:extract:user:${user.id}`, RATE.extractUser);
         await rateLimit(`ai:extract:ip:${clientIp(req)}`, RATE.extractIp);
-        const body = await readJson(req);
-        const image =
-          typeof body.image === 'string' && body.image.startsWith('data:image/')
-            ? body.image.slice(0, MAX_IMAGE_CHARS)
-            : null;
-        if (!image) {
-          return sendError(res, 400, 'Manjka slika.');
-        }
-        let remaining;
+        let blobPathname = null;
+        let response;
+        let responseError;
         try {
-          remaining = await spendTokens(user.id, EXTRACT_COST);
-        } catch (err) {
-          return sendApiError(res, err);
+          let upload;
+          if (String(req.headers['content-type'] || '').includes('application/json')) {
+            const body = await readJson(req);
+            if (
+              !body ||
+              typeof body !== 'object' ||
+              !isOwnedFlashcardSourcePath(body.pathname, user.id)
+            ) {
+              return sendError(res, 400, 'Datoteke ni mogoče uporabiti. Naloži jo znova.');
+            }
+            blobPathname = body.pathname;
+            upload = await getFlashcardSource(blobPathname, user.id);
+          } else {
+            upload = await readUpload(req, {
+              maxFileSize: MAX_FLASHCARD_DIRECT_UPLOAD_BYTES,
+              maxRequestSize: MAX_FLASHCARD_DIRECT_REQUEST_BYTES,
+            });
+          }
+          if (!isSupportedFlashcardSource(upload.filename)) {
+            return sendError(res, 400, 'Ta vrsta datoteke ni podprta.');
+          }
+
+          try {
+            const remaining = await spendTokens(user.id, EXTRACT_COST);
+            const cards = await extractCards(upload);
+            response = { cards, tokens: remaining };
+          } catch (err) {
+            responseError =
+              err instanceof ApiError
+                ? err
+                : err instanceof NoExtractableTextError || err instanceof AiOutputLimitError
+                  ? new ApiError(422, err.message)
+                  : new ApiError(502, friendlyAiError(err));
+          }
+        } finally {
+          if (blobPathname) {
+            try {
+              await deleteFlashcardSource(blobPathname);
+            } catch (err) {
+              console.error('Temporary flashcard upload cleanup failed:', err);
+            }
+          }
         }
-        try {
-          const cards = await extractCards(image);
-          return sendJson(res, 200, { cards, tokens: remaining });
-        } catch (err) {
-          return sendApiError(res, new ApiError(502, friendlyAiError(err)));
-        }
+        if (responseError) return sendApiError(res, responseError);
+        return sendJson(res, 200, response);
       }
       if (seg[1] === 'card-tutor' && method === 'POST') {
         if (!user) return sendError(res, 401, 'Prijavi se.');

@@ -4,9 +4,14 @@ import { Sheet, SheetAction, SHEET_CLOSE_MS } from '../../shared/components/Shee
 import { CardForm } from './CardForm.jsx';
 import { makeId, hoursLabel } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
-import { compressImage } from '../../tutor/lib/tutor.js';
-import { extractCardsFromImage } from '../lib/extract.js';
+import { extractCardsFromFile } from '../lib/extract.js';
 import { CardTypeBadge, cardTypeLabel } from './CardTypeBadge.jsx';
+import {
+  FLASHCARD_SOURCE_ACCEPT,
+  isSupportedFlashcardSource,
+  MAX_FLASHCARD_SOURCE_BYTES,
+  MAX_FLASHCARD_SOURCE_SIZE_MB,
+} from '../../../../../shared/flashcardSources.js';
 
 const titles = {
   choose: 'Dodaj flashcard',
@@ -109,19 +114,23 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Izberi slikovno datoteko.');
+    if (!isSupportedFlashcardSource(file.name)) {
+      setError('Izberi PDF, Word, PowerPoint ali slikovno datoteko.');
+      goTo('source');
+      return;
+    }
+    if (file.size > MAX_FLASHCARD_SOURCE_BYTES) {
+      setError(`Datoteka je prevelika. Največja dovoljena velikost je ${MAX_FLASHCARD_SOURCE_SIZE_MB} MB.`);
       goTo('source');
       return;
     }
     setError('');
     goTo('scanning');
     try {
-      const dataUrl = await compressImage(file);
-      const { cards: extracted, tokens } = await extractCardsFromImage(dataUrl);
+      const { cards: extracted, tokens } = await extractCardsFromFile(file);
       if (typeof tokens === 'number') onTokensChange?.(tokens);
       if (extracted.length === 0) {
-        setError('Na sliki ni bilo prepoznane snovi za flashcarde. Poskusi z drugo sliko.');
+        setError('V datoteki ni bilo prepoznane snovi za flashcarde. Poskusi z drugo datoteko.');
         goTo('source');
         return;
       }
@@ -206,8 +215,12 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
             disabled={outOfTokens}
           >
             <Upload size={28} strokeWidth={1.75} aria-hidden="true" />
-            <span>Naloži sliko</span>
+            <span>Naloži datoteko</span>
           </button>
+          <p className="addsource__hint">
+            PDF, Word, PowerPoint ali PNG, JPEG, WebP, GIF, BMP in TIFF. Največ{' '}
+            {MAX_FLASHCARD_SOURCE_SIZE_MB} MB.
+          </p>
           {outOfTokens && (
             <p className="credit-note">
               <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -348,7 +361,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
           hidden
           onChange={onFile}
         />
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+        <input ref={fileRef} type="file" accept={FLASHCARD_SOURCE_ACCEPT} hidden onChange={onFile} />
       </Sheet>
       {editing && (
         <Sheet title="Uredi flashcard" onClose={() => setEditing(null)} dataDeckColor={color}>

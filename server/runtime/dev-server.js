@@ -1,13 +1,12 @@
 // Lokalni razvojni strežnik za API (npm run dev:api).
 // V produkciji (Vercel) namesto tega teče api/[...path].js.
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { handleApi } from '../api/handle.js';
 
-// Naloži .env, da Node vidi DATABASE_URL (Vite to naredi sam, Node pa ne).
-try {
-  process.loadEnvFile();
-} catch {
-  // .env ne obstaja — preskoči.
+// Node ne naloži samodejno lokalnih env datotek, kot to naredi Vite.
+for (const envFile of ['.env.local', '.env']) {
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
 }
 
 const PORT = Number(process.env.PORT || 8787);

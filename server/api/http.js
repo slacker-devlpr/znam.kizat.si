@@ -1,4 +1,5 @@
 import { ApiError, getUserByToken } from '../accounts/users.js';
+import Busboy from 'busboy';
 
 export function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -19,6 +20,100 @@ export function readJson(req) {
       }
     });
     req.on('error', reject);
+  });
+}
+
+export function readUpload(req, { maxFileSize, maxRequestSize }) {
+  return new Promise((resolve, reject) => {
+    const maxFileSizeLabel = `${Math.floor(maxFileSize / 1024 / 1024)} MB`;
+    const tooLargeMessage = `Datoteka je prevelika. Največja dovoljena velikost je ${maxFileSizeLabel}.`;
+    const requestLength = Number(req.headers['content-length'] || 0);
+    if (requestLength > maxRequestSize) {
+      req.resume();
+      reject(new ApiError(413, tooLargeMessage));
+      return;
+    }
+
+    let parser;
+    try {
+      parser = Busboy({
+        headers: req.headers,
+        limits: { files: 1, fields: 0, fileSize: maxFileSize },
+      });
+    } catch {
+      req.resume();
+      reject(new ApiError(400, 'Naloži veljavno datoteko.'));
+      return;
+    }
+
+    let filename = '';
+    let mimeType = '';
+    let chunks = [];
+    let fileCount = 0;
+    let error = null;
+    let requestBytes = 0;
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
+    req.on('data', (chunk) => {
+      requestBytes += chunk.length;
+      if (requestBytes > maxRequestSize && !error) {
+        error = new ApiError(413, tooLargeMessage);
+        req.unpipe(parser);
+        parser.destroy();
+        req.resume();
+        fail(error);
+      }
+    });
+    req.on('error', fail);
+    parser.on('file', (field, stream, info) => {
+      fileCount += 1;
+      if (field !== 'file' || fileCount > 1) {
+        error = new ApiError(400, 'Naloži eno datoteko.');
+        stream.resume();
+        return;
+      }
+      filename = info.filename;
+      mimeType = info.mimeType;
+      stream.on('limit', () => {
+        error = new ApiError(413, tooLargeMessage);
+      });
+      stream.on('data', (chunk) => chunks.push(chunk));
+      stream.on('error', (err) => {
+        error = err;
+      });
+    });
+    parser.on('field', () => {
+      error = new ApiError(400, 'Zahteva za nalaganje ni veljavna.');
+    });
+    parser.on('filesLimit', () => {
+      error = new ApiError(400, 'Naloži eno datoteko.');
+    });
+    parser.on('fieldsLimit', () => {
+      error = new ApiError(400, 'Zahteva za nalaganje ni veljavna.');
+    });
+    parser.on('error', () => {
+      fail(new ApiError(400, 'Zahteve za nalaganje ni bilo mogoče prebrati.'));
+    });
+    parser.on('finish', () => {
+      if (settled) return;
+      if (error) {
+        fail(error);
+        return;
+      }
+      if (!filename || chunks.length === 0) {
+        fail(new ApiError(400, 'Manjka datoteka.'));
+        return;
+      }
+      const buffer = Buffer.concat(chunks);
+      chunks = [];
+      resolve({ buffer, filename, mimeType });
+    });
+    req.pipe(parser);
   });
 }
 

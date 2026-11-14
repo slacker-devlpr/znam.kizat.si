@@ -17,6 +17,7 @@ import {
 } from '../lib/tutor.js';
 import {
   makeId,
+  getHorizontalSwipeDirection,
   hoursLabel,
   readSkeletonCount,
   writeSkeletonCount,
@@ -54,6 +55,7 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
   const scrollRef = useRef(null);
   const historyRef = useRef(null);
   const pendingScrollRef = useRef(null);
+  const swipeStartRef = useRef(null);
 
   // Skelet za naslednji obisk posnema prvo stran zgodovine, ki se naloži takoj.
   useEffect(() => {
@@ -353,6 +355,34 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
     setActiveChat(null);
   };
 
+  const onSwipeTouchStart = (event) => {
+    if (!activeChat || event.touches.length !== 1) {
+      swipeStartRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const onSwipeTouchEnd = (event) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!activeChat || !start) return;
+
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const direction = getHorizontalSwipeDirection(start, {
+      x: touch.clientX,
+      y: touch.clientY,
+    });
+    if (!direction) return;
+
+    event.stopPropagation();
+    if (window.matchMedia('(max-width: 767px)').matches && direction === 'right') {
+      backToList();
+    }
+  };
+
   const q = query.trim().toLowerCase();
   const filtered = q
     ? chats.filter(
@@ -368,6 +398,8 @@ export function TutorPage({ onToast, onTokensChange, tokens, nextTopUpHours }) {
       <div
         className={`tutor-view${chatAnim === 'enter' ? ' tutor-view--enter' : chatAnim === 'enter-back' ? ' tutor-view--enter-back' : ''}`}
         key={activeChat ? `chat-${activeChat.id}` : 'history'}
+        onTouchStart={onSwipeTouchStart}
+        onTouchEnd={onSwipeTouchEnd}
       >
         {activeChat ? (
           <TutorConversation

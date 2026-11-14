@@ -330,7 +330,7 @@ export function SettingsPage({
             kreditov, skupaj pa jih imaš lahko največ {TOKEN_CAP}.
           </p>
           <p>
-            Sporočilo tutorju porabi {TUTOR_COST} kredit, pretvorba slike v flashcarde pa{' '}
+            Sporočilo tutorju porabi {TUTOR_COST} kredit, pretvorba datoteke v flashcarde pa{' '}
             {EXTRACT_COST} kredita.
           </p>
         </div>

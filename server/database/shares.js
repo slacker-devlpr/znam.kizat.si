@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { DEFAULT_DECK_COLOR } from '../../shared/deckColors.js';
 import { getPool } from './core.js';
+import { lockDeckSlot } from './decks.js';
 
 // --- Deljenje kompletov s sošolci ---
 
@@ -96,6 +97,7 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
       await client.query('COMMIT');
       return { status: 'gone' };
     }
+    await lockDeckSlot(client, toUserId);
     const cards = await client.query(
       'SELECT front, back, type FROM cards WHERE deck_id = $1 ORDER BY position, id',
       [r.deck_id]

@@ -127,6 +127,7 @@ export function PracticeChooser({ deck, onSelect, onClose }) {
     <Sheet
       title="Kako želiš vaditi?"
       onClose={onClose}
+      className="sheet--practice-chooser"
       dataDeckColor={deck.color || DEFAULT_DECK_COLOR}
       footer={
         <div className="chooser-footer">

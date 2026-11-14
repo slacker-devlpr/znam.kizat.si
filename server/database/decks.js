@@ -1,6 +1,19 @@
 import crypto from 'node:crypto';
 import { isDeckColor, pickUnusedDeckColor } from '../../shared/deckColors.js';
+import { MAX_DECKS_PER_USER } from '../../shared/deckLimits.js';
+import { ApiError } from '../accounts/core.js';
 import { getPool, fetchCards, mapDeck, ownedDeck, ownedCard } from './core.js';
+
+export async function lockDeckSlot(client, userId) {
+  await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [userId]);
+  const { rows } = await client.query(
+    'SELECT COUNT(*)::int AS count FROM decks WHERE user_id = $1',
+    [userId]
+  );
+  if (rows[0].count >= MAX_DECKS_PER_USER) {
+    throw new ApiError(409, `Na voljo je največ ${MAX_DECKS_PER_USER} kompletov na uporabnika.`);
+  }
+}
 
 export async function listDecks(userId) {
   const { rows } = await getPool().query(
@@ -29,6 +42,7 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [], 
   const now = Date.now();
   try {
     await client.query('BEGIN');
+    await lockDeckSlot(client, userId);
     if (!deckColor) {
       const used = await client.query(
         'SELECT DISTINCT color FROM decks WHERE user_id = $1',
