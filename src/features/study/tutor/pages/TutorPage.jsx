@@ -63,12 +63,10 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
   const historyRef = useRef(null);
   const pendingScrollRef = useRef(null);
   const swipeStartRef = useRef(null);
-  // Sledenje dnu med pisanjem odgovora: zapomnimo si, kje smo uporabnika
-  // pustili (lastBottom) in kje je bilo dno ob zadnji posodobitvi (lastMax).
+  // Med pisanjem odgovora se pogled drži dna. Sledenje se ustavi samo ob
+  // uporabnikovi gesti navzgor (kolesce ali prst), ne pa ob spremembah
+  // postavitve, ki jih prinesejo tipkovnica, animacije ali rast vsebine.
   const stickToBottomRef = useRef(true);
-  const lastBottomRef = useRef(0);
-  const lastMaxTopRef = useRef(0);
-  const forceFollowRef = useRef(false);
 
   // Skelet za naslednji obisk posnema prvo stran zgodovine, ki se naloži takoj.
   useEffect(() => {
@@ -168,54 +166,68 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
     if (el && activeChat) {
       stickToBottomRef.current = true;
       el.scrollTop = el.scrollHeight;
-      lastBottomRef.current = el.scrollHeight - el.clientHeight;
-      lastMaxTopRef.current = lastBottomRef.current;
     }
   }, [activeChat?.id]);
 
-  // Samodejno sledenje dnu se ustavi, ko se uporabnik pomakne navzgor, in se
-  // spet vklopi, ko se vrne na dno. Položaj primerjamo s tem, kjer smo pogled
-  // pustili — tako rast vsebine med pisanjem ne ustavi sledenja, zmanjšanje
-  // vsebine (zlaganje vrstice) pa se ne zamenja z uporabnikovim odmikom.
+  // Uporabnikova gesta navzgor ustavi sledenje; vrnitev na dno ga spet vklopi.
+  // Sledimo samo namernim dejanjem, zato tipkovnica, sprememba višine zaslona
+  // ali zlaganje vrstice razmišljanja ne ustavijo samodejnega drsenja.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !activeChat) return undefined;
+
+    let touchY = null;
+
+    const onWheel = (event) => {
+      if (event.deltaY < 0) stickToBottomRef.current = false;
+    };
+
+    const onTouchStart = (event) => {
+      touchY = event.touches[0]?.clientY ?? null;
+    };
+
+    const onTouchMove = (event) => {
+      const y = event.touches[0]?.clientY;
+      if (touchY == null || y == null) return;
+      // Prst navzdol pomeni, da vsebina drsi navzgor. Prag loči namerno
+      // drsenje od majhnega premika ob dotiku.
+      if (y > touchY + 6) stickToBottomRef.current = false;
+      touchY = y;
+    };
+
+    const onTouchEnd = () => {
+      touchY = null;
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 8) {
+        stickToBottomRef.current = true;
+      }
+    };
+
+    const onScroll = () => {
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 8) {
+        stickToBottomRef.current = true;
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: true });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [activeChat?.id]);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !activeChat) return;
-
-    const maxTop = el.scrollHeight - el.clientHeight;
-
-    if (forceFollowRef.current) {
-      forceFollowRef.current = false;
-      stickToBottomRef.current = true;
-      el.scrollTop = el.scrollHeight;
-      lastBottomRef.current = maxTop;
-      lastMaxTopRef.current = maxTop;
-      return;
-    }
-
-    if (!stickToBottomRef.current) {
-      if (el.scrollTop >= lastMaxTopRef.current - 8) {
-        stickToBottomRef.current = true;
-        el.scrollTop = el.scrollHeight;
-        lastBottomRef.current = maxTop;
-      }
-      lastMaxTopRef.current = maxTop;
-      return;
-    }
-
-    const shrank = maxTop < lastBottomRef.current - 2;
-    const movedUp = shrank
-      ? el.scrollTop < maxTop - 2
-      : el.scrollTop < lastBottomRef.current - 2;
-
-    if (movedUp) {
-      stickToBottomRef.current = false;
-      lastMaxTopRef.current = maxTop;
-      return;
-    }
-
-    el.scrollTop = el.scrollHeight;
-    lastBottomRef.current = maxTop;
-    lastMaxTopRef.current = maxTop;
+    if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
   }, [activeChat?.id, activeChat?.messages.length, lastMessage?.text, lastMessage?.reasoning, sending]);
 
   // Ob prvem prikazu se seznam začne na vrhu; ob vrnitvi obnovimo položaj.
@@ -269,7 +281,6 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
     setSending(true);
     // Pošiljanje je uporabnikovo namerno dejanje — pogled skoči na novo sporočilo.
     stickToBottomRef.current = true;
-    forceFollowRef.current = true;
 
     const applyDelta = (messageId, field, delta) => {
       setActiveChat((c) =>

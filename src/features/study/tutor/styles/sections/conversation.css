@@ -35,6 +35,9 @@
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  /* Pogled med pisanjem vodimo sami; brskalnik naj ne popravlja položaja
+     ob rasti ali zlaganju vsebine (scroll anchoring). */
+  overflow-anchor: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
