@@ -536,61 +536,102 @@
 .deck-hero__stats {
   display: flex;
   gap: var(--space-2);
+  justify-content: flex-start;
 }
 
+/* Kazalnik znanja: ikona v krogu na levi, okoli številke pa se v barvi
+   stanja ovije obroba. Obroba se na vrhu kroga začne in se po enaki krivulji
+   kot krog ikone zaključi na njegovem dnu — zato je višina obrobe enaka
+   premeru ikone, njen levi rob pa sega v sredino kroga. */
 .stat {
-  flex: 1;
+  --stat-color: var(--success);
+  --stat-soft: var(--success-soft);
+  --stat-size: 26px;
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-  background-color: color-mix(in srgb, var(--surface) 70%, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-input);
 }
 
-.stat__dot {
+.stat--well { --stat-color: var(--success); --stat-soft: var(--success-soft); }
+.stat--ok { --stat-color: var(--accent); --stat-soft: var(--accent-soft); }
+.stat--poor { --stat-color: var(--error); --stat-soft: var(--error-soft); }
+
+.stat__icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  width: 9px;
-  height: 9px;
+  width: var(--stat-size);
+  height: var(--stat-size);
+  background-color: var(--stat-soft);
+  border: 2px solid var(--stat-color);
+  border-radius: var(--radius-full);
+  color: var(--stat-color);
+}
+
+.stat__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--stat-size);
+  margin-left: calc(-1 * var(--stat-size));
+  padding: 0 var(--space-2) 0 calc(var(--stat-size) + 2px);
+  background-color: var(--surface);
+  border: 2px solid var(--stat-color);
   border-radius: var(--radius-full);
 }
 
-.stat--well .stat__dot { background-color: var(--success); }
-.stat--ok .stat__dot { background-color: var(--accent); }
-.stat--poor .stat__dot { background-color: var(--error); }
-
 .stat__value {
+  flex-shrink: 0;
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: var(--fs-h3);
+  font-size: clamp(15px, 4.4vw, var(--fs-h3));
   line-height: 1;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
+/* Besedilo ostane v dostopnem drevesu tudi na ozkih zaslonih; na širokih
+   zaslonih se prikaže ob številki. */
 .stat__label {
-  min-width: 0;
-  font-size: var(--fs-note);
-  line-height: var(--lh-note);
-  color: var(--text-secondary);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
   white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 420px) {
   .deck-hero__overview {
     gap: var(--space-3);
   }
+}
 
+/* Šele pri 350 px in manj se pomanjšajo vsebniki (krog ikone in obroba) in
+   številka, da se trije kazalniki ne prekrivajo. */
+@media (max-width: 350px) {
   .stat {
-    justify-content: center;
+    --stat-size: 22px;
   }
 
-  .stat__label {
-    display: none;
+  .deck-hero__stats {
+    gap: var(--space-1);
+  }
+
+  .stat__line {
+    padding: 0 var(--space-1) 0 calc(var(--stat-size) + 2px);
+  }
+
+  .stat__value {
+    font-size: 13px;
   }
 }
 

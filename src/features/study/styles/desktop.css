@@ -39,18 +39,34 @@
   }
 
   /* Kazalniki obvladanja (Obvladam / Delno znam / Ne znam) ostanejo
-     vodoravni, le z nekoliko več zraka na širokih zaslonih. */
+     vodoravni in pripeti k levi strani povzetka; na širokih zaslonih se ob
+     številki pokaže še besedna oznaka, ki je na ozkih zaslonih skrita. */
   .deck-hero__stats {
     gap: var(--space-3);
   }
 
   .stat {
-    padding: var(--space-3);
-    align-items: center;
+    --stat-size: 30px;
+  }
+
+  .stat__line {
+    padding-right: var(--space-3);
   }
 
   .stat__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    overflow: hidden;
+    clip-path: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--fs-note);
     line-height: 1;
+    color: var(--text-secondary);
   }
 
   /* Pogovor s tutorjem ostane berljivo ozek. */

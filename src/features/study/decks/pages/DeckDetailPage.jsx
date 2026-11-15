@@ -171,11 +171,16 @@ export function DeckDetailPage({
             <div className="deck-hero__stats">
               {['well', 'ok', 'poor'].map((key) => {
                 const status = CARD_STATUS[key];
+                const StatusIcon = status.icon;
                 return (
                   <div key={key} className={`stat stat--${status.cls}`}>
-                    <span className="stat__dot" aria-hidden="true" />
-                    <span className="stat__value">{p[key]}</span>
-                    <span className="stat__label">{status.label}</span>
+                    <span className="stat__icon" aria-hidden="true">
+                      <StatusIcon size={16} strokeWidth={2.25} />
+                    </span>
+                    <span className="stat__line">
+                      <span className="stat__value">{p[key]}</span>
+                      <span className="stat__label">{status.label}</span>
+                    </span>
                   </div>
                 );
               })}

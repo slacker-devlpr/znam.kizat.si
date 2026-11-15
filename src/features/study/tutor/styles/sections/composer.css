@@ -41,6 +41,12 @@
   color: var(--text-secondary);
 }
 
+@media (max-width: 355px) {
+  .tutor-composer__input::placeholder {
+    font-size: var(--fs-small);
+  }
+}
+
 .tutor-composer__preview {
   position: relative;
   align-self: flex-start;

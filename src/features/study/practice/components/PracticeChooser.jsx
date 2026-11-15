@@ -38,7 +38,9 @@ const DEFAULT_PRACTICE_SIZE = 20;
 const HINT_FADE_MS = 200;
 
 export function PracticeChooser({ deck, onSelect, onClose }) {
-  const [selected, setSelected] = useState(() => LEVELS.map((l) => l.id));
+  const [selected, setSelected] = useState(() =>
+    LEVELS.filter((level) => level.id !== 'well').map((level) => level.id)
+  );
   const [selectedTypes, setSelectedTypes] = useState(() => TYPES.map((t) => t.id));
   const [count, setCount] = useState(() =>
     Math.min(DEFAULT_PRACTICE_SIZE, deck.cards.length)
