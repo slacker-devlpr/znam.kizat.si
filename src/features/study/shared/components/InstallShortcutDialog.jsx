@@ -16,6 +16,7 @@ export function InstallShortcutDialog({ onClose }) {
       title="Sprobaj Znam kot aplikacijo"
       description="Dodaj Znam na začetni zaslon in ga odpri z enim dotikom."
       cancelLabel="Razumem"
+      cancelButtonClassName="btn--primary"
       confirmLabel={null}
       role="dialog"
       className="install-guide"

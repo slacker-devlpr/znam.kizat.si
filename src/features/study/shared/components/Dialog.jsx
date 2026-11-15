@@ -9,6 +9,7 @@ export function Dialog({
   description,
   confirmLabel = 'Potrdi',
   cancelLabel = 'Prekliči',
+  cancelButtonClassName = 'btn--secondary',
   danger = false,
   dismissable = true,
   onConfirm,
@@ -77,7 +78,7 @@ export function Dialog({
         {description && <p className="dialog__desc">{description}</p>}
         {children}
         <div className="dialog__actions">
-          <button type="button" className="btn btn--secondary" onClick={requestCancel}>
+          <button type="button" className={`btn ${cancelButtonClassName}`} onClick={requestCancel}>
             {cancelLabel}
           </button>
           {confirmLabel && (
