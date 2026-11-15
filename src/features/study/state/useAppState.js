@@ -116,7 +116,9 @@ export function useAppState({ user, onSignOut } = {}) {
       const data = await api('POST', '/shares/respond', { requestId, accept });
       if (accept) {
         if (data.deck) {
-          if (activeDeckId) window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (page === 'decks' && !activeDeckId) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           setSharingDeck({ requestId, name: data.deck.name, deckId: data.deck.id });
           const refreshedDecks = await refreshDecks();
           if (refreshedDecks?.some((deck) => deck.id === data.deck.id)) {
