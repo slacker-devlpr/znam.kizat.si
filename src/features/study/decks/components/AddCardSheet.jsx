@@ -242,9 +242,18 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
               <span className="scanning__line" />
               <span className="scanning__beam" />
             </div>
-            <Sparkles className="scanning__spark scanning__spark--1" size={18} strokeWidth={1.75} />
-            <Sparkles className="scanning__spark scanning__spark--2" size={14} strokeWidth={1.75} />
-            <Sparkles className="scanning__spark scanning__spark--3" size={16} strokeWidth={1.75} />
+            <span className="scanning__spark scanning__spark--1">
+              <Sparkles size={18} strokeWidth={1.75} />
+            </span>
+            <span className="scanning__spark scanning__spark--2">
+              <Sparkles size={14} strokeWidth={1.75} />
+            </span>
+            <span className="scanning__spark scanning__spark--3">
+              <Sparkles size={16} strokeWidth={1.75} />
+            </span>
+            <span className="scanning__spark scanning__spark--4">
+              <Sparkles size={12} strokeWidth={1.75} />
+            </span>
           </div>
           <p>
             {SCAN_LABELS[scanIndex]}

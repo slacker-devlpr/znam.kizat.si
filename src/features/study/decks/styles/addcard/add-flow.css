@@ -108,6 +108,7 @@
 
 .scanning__page {
   position: relative;
+  z-index: 1;
   width: 72px;
   height: 96px;
   padding: var(--space-3);
@@ -172,27 +173,109 @@
   background: linear-gradient(to bottom, transparent, var(--deck-soft, var(--accent-soft)));
 }
 
+/* Zvezdice letijo okoli dokumenta — vsak krog gre po sprednji strani,
+   nato še po zadnji, pot pa je gladka Bézierjeva krivulja (motion path). */
 .scanning__spark {
   position: absolute;
+  left: calc(50% + var(--spark-x, 0px));
+  top: calc(50% + var(--spark-y, 0px));
+  z-index: 2;
+  display: flex;
+  translate: -50% -50%;
   color: var(--deck-accent, var(--accent));
-  animation: scanning-twinkle 1.7s ease-in-out infinite;
+  filter: drop-shadow(
+    0 0 5px color-mix(in srgb, var(--deck-accent, var(--accent)) 55%, transparent)
+  );
+  pointer-events: none;
 }
 
+.scanning__spark svg {
+  display: block;
+}
+
+/* Miren položaj ob dokumentu (rezerva brez podpore za motion path). */
 .scanning__spark--1 {
-  top: 0;
-  right: 4px;
+  --spark-x: 56px;
+  --spark-y: -34px;
 }
 
 .scanning__spark--2 {
-  bottom: 6px;
-  left: 0;
-  animation-delay: 0.55s;
+  --spark-x: -54px;
+  --spark-y: 26px;
 }
 
 .scanning__spark--3 {
-  top: 30px;
-  right: -6px;
-  animation-delay: 1.1s;
+  --spark-x: 44px;
+  --spark-y: 42px;
+}
+
+.scanning__spark--4 {
+  --spark-x: -38px;
+  --spark-y: -46px;
+}
+
+@supports (offset-path: path('M 0 0 L 10 10')) {
+  .scanning__spark {
+    left: 0;
+    top: 0;
+    translate: none;
+    offset-anchor: center;
+    offset-rotate: 0deg;
+  }
+
+  .scanning__spark--1 {
+    offset-path: path('M -6.05 62 C -4.97 70.85 3.15 80.56 12.83 87.55 C 22.51 94.55 37.86 103.41 52 103.99 C 66.14 104.57 88.01 98.02 97.68 91.03 C 107.36 84.03 111.14 72.01 110.05 62 C 108.97 51.99 100.85 37.32 91.17 30.99 C 81.49 24.65 66.14 23.41 52 23.99 C 37.86 24.57 15.99 28.12 6.32 34.46 C -3.36 40.79 -7.14 53.15 -6.05 62');
+    animation: scanning-orbit-1 6.2s linear infinite -0.4s;
+  }
+
+  .scanning__spark--2 {
+    offset-path: path('M -1.27 57 C -1.65 68.36 0.97 81.77 9.84 89.85 C 18.72 97.93 38.33 106.01 52 105.49 C 65.67 104.97 82.99 94.8 91.87 86.72 C 100.75 78.64 104.89 67.32 105.27 57 C 105.65 46.68 103.03 32.05 94.16 24.79 C 85.28 17.54 65.67 14.01 52 13.49 C 38.33 12.97 21.01 14.41 12.13 21.66 C 3.25 28.91 -0.89 45.64 -1.27 57');
+    animation: scanning-orbit-2 7.8s linear infinite -2.6s;
+  }
+
+  .scanning__spark--3 {
+    offset-path: path('M -4.79 66 C -5.97 74.43 -1.3 87.71 8.16 92.86 C 17.63 98 38.56 97.32 52 96.9 C 65.44 96.48 79.31 95.48 88.77 90.33 C 98.24 85.18 107.61 73.59 108.79 66 C 109.97 58.41 105.3 50.96 95.84 44.77 C 86.37 38.59 65.44 29.32 52 28.9 C 38.56 28.48 24.69 36.07 15.23 42.25 C 5.76 48.43 -3.61 57.57 -4.79 66');
+    animation: scanning-orbit-3 5.4s linear infinite -1.4s;
+  }
+
+  .scanning__spark--4 {
+    offset-path: path('M -21.75 62 C -21.35 72.74 -7.17 85.32 5.12 93.67 C 17.41 102.01 35.97 111.26 52 112.08 C 68.03 112.89 88.99 106.9 101.29 98.55 C 113.58 90.21 126.15 74.36 125.75 62 C 125.35 49.64 111.17 32.36 98.88 24.37 C 86.59 16.39 68.03 13.26 52 14.08 C 35.97 14.89 15.01 21.27 2.71 29.26 C -9.58 37.24 -22.15 51.26 -21.75 62');
+    animation: scanning-orbit-4 9.4s linear infinite -4.6s;
+  }
+}
+
+/* Globina: spredaj večja in svetlejša, zadaj manjša (glej tudi opacity). */
+.scanning__spark--1 svg {
+  animation: scanning-depth-1 6.2s linear infinite -0.4s;
+}
+
+.scanning__spark--2 svg {
+  animation: scanning-depth-2 7.8s linear infinite -2.6s;
+}
+
+.scanning__spark--3 svg {
+  animation: scanning-depth-3 5.4s linear infinite -1.4s;
+}
+
+.scanning__spark--4 svg {
+  animation: scanning-depth-4 9.4s linear infinite -4.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanning__spark {
+    left: calc(50% + var(--spark-x, 0px));
+    top: calc(50% + var(--spark-y, 0px));
+    translate: -50% -50%;
+    offset-path: none;
+    animation: none;
+    opacity: 1;
+  }
+
+  .scanning__spark svg {
+    animation: none;
+    scale: 1;
+    rotate: 0deg;
+  }
 }
 
 .scanning p {
@@ -214,6 +297,13 @@
   animation-delay: 0.4s;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .scanning__dots span {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 @keyframes scanning-page {
   0%,
   100% {
@@ -233,18 +323,205 @@
   }
 }
 
-@keyframes scanning-twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.8) rotate(-8deg);
+/* 1 — 6.2s, obrat v desno; spredaj 24.8%, zadaj 72.8% */
+@keyframes scanning-orbit-1 {
+  0% {
+    offset-distance: 0%;
+    opacity: 0.68;
+    z-index: 2;
   }
-  50% {
+  24.8% {
     opacity: 1;
-    transform: scale(1.1) rotate(8deg);
+  }
+  48.6% {
+    z-index: 2;
+  }
+  49% {
+    opacity: 0.68;
+    z-index: 0;
+  }
+  72.8% {
+    opacity: 0.35;
+  }
+  99.6% {
+    z-index: 0;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0.68;
+    z-index: 2;
   }
 }
 
+@keyframes scanning-depth-1 {
+  0% {
+    scale: 0.87;
+    rotate: 0deg;
+  }
+  24.8% {
+    scale: 1.06;
+  }
+  49% {
+    scale: 0.87;
+  }
+  72.8% {
+    scale: 0.68;
+  }
+  100% {
+    scale: 0.87;
+    rotate: 360deg;
+  }
+}
+
+/* 2 — 7.8s, obrat v levo; spredaj 25.2%, zadaj 76.5% */
+@keyframes scanning-orbit-2 {
+  0% {
+    offset-distance: 0%;
+    opacity: 0.68;
+    z-index: 2;
+  }
+  25.2% {
+    opacity: 1;
+  }
+  50.1% {
+    z-index: 2;
+  }
+  50.5% {
+    opacity: 0.68;
+    z-index: 0;
+  }
+  76.5% {
+    opacity: 0.35;
+  }
+  99.6% {
+    z-index: 0;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0.68;
+    z-index: 2;
+  }
+}
+
+@keyframes scanning-depth-2 {
+  0% {
+    scale: 0.87;
+    rotate: 0deg;
+  }
+  25.2% {
+    scale: 1.06;
+  }
+  50.5% {
+    scale: 0.87;
+  }
+  76.5% {
+    scale: 0.68;
+  }
+  100% {
+    scale: 0.87;
+    rotate: -360deg;
+  }
+}
+
+/* 3 — 5.4s, obrat v desno; spredaj 21.4%, zadaj 75.7% */
+@keyframes scanning-orbit-3 {
+  0% {
+    offset-distance: 0%;
+    opacity: 0.68;
+    z-index: 2;
+  }
+  21.4% {
+    opacity: 1;
+  }
+  50.5% {
+    z-index: 2;
+  }
+  50.9% {
+    opacity: 0.68;
+    z-index: 0;
+  }
+  75.7% {
+    opacity: 0.35;
+  }
+  99.6% {
+    z-index: 0;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0.68;
+    z-index: 2;
+  }
+}
+
+@keyframes scanning-depth-3 {
+  0% {
+    scale: 0.87;
+    rotate: 0deg;
+  }
+  21.4% {
+    scale: 1.06;
+  }
+  50.9% {
+    scale: 0.87;
+  }
+  75.7% {
+    scale: 0.68;
+  }
+  100% {
+    scale: 0.87;
+    rotate: 360deg;
+  }
+}
+
+/* 4 — 9.4s, obrat v levo; spredaj 25.2%, zadaj 74% */
+@keyframes scanning-orbit-4 {
+  0% {
+    offset-distance: 0%;
+    opacity: 0.68;
+    z-index: 2;
+  }
+  25.2% {
+    opacity: 1;
+  }
+  49.4% {
+    z-index: 2;
+  }
+  49.8% {
+    opacity: 0.68;
+    z-index: 0;
+  }
+  74% {
+    opacity: 0.35;
+  }
+  99.6% {
+    z-index: 0;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0.68;
+    z-index: 2;
+  }
+}
+
+@keyframes scanning-depth-4 {
+  0% {
+    scale: 0.87;
+    rotate: 0deg;
+  }
+  25.2% {
+    scale: 1.06;
+  }
+  49.8% {
+    scale: 0.87;
+  }
+  74% {
+    scale: 0.68;
+  }
+  100% {
+    scale: 0.87;
+    rotate: -360deg;
+  }
+}
 @keyframes scanning-dot {
   0%,
   100% {
