@@ -39,7 +39,12 @@ const HINT_FADE_MS = 200;
 
 export function PracticeChooser({ deck, onSelect, onClose }) {
   const [selected, setSelected] = useState(() =>
-    LEVELS.filter((level) => level.id !== 'well').map((level) => level.id)
+    LEVELS.filter((level) => {
+      if (level.id === 'well') {
+        return deck.cards.length > 0 && deck.cards.every((card) => level.match(card.score ?? 0));
+      }
+      return deck.cards.some((card) => level.match(card.score ?? 0));
+    }).map((level) => level.id)
   );
   const [selectedTypes, setSelectedTypes] = useState(() => TYPES.map((t) => t.id));
   const [count, setCount] = useState(() =>
