@@ -107,6 +107,9 @@ export function useAppState({ user, onSignOut } = {}) {
 
   // Sprejme ali zavrne zahtevo za deljenje kompleta.
   const respondShare = async (requestId, accept, request) => {
+    if (accept && page === 'decks' && !activeDeckId) {
+      scrollAfterShareRef.current = true;
+    }
     setShareRequests((rs) => rs.filter((r) => r.id !== requestId));
     if (accept) {
       setSharingDeck({ requestId, name: request.deckName, deckId: null });
@@ -117,7 +120,6 @@ export function useAppState({ user, onSignOut } = {}) {
       const data = await api('POST', '/shares/respond', { requestId, accept });
       if (accept) {
         if (data.deck) {
-          if (page === 'decks' && !activeDeckId) scrollAfterShareRef.current = true;
           setSharingDeck({ requestId, name: data.deck.name, deckId: data.deck.id });
           const refreshedDecks = await refreshDecks();
           if (refreshedDecks?.some((deck) => deck.id === data.deck.id)) {
@@ -177,7 +179,7 @@ export function useAppState({ user, onSignOut } = {}) {
       scrollAfterShareRef.current = false;
       return;
     }
-    if (shareRequests.length > 0 || sharingDeck) return;
+    if (shareRequests.length > 0) return;
 
     scrollAfterShareRef.current = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });
