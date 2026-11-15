@@ -1,6 +1,14 @@
 import { getPool } from '../database/core.js';
 import { ApiError, TUTOR_COST, dailyTopUp } from './core.js';
 
+export async function claimInstallPrompt(userId) {
+  const { rows } = await getPool().query(
+    'UPDATE users SET install_prompt_shown_at = $2 WHERE id = $1 AND install_prompt_shown_at IS NULL RETURNING id',
+    [userId, Date.now()]
+  );
+  return rows.length > 0;
+}
+
 export async function deleteAccount(userId) {
   const p = getPool();
   const client = await p.connect();

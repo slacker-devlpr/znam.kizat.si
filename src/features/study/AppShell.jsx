@@ -13,10 +13,15 @@ import { TOKEN_CAP, nav } from './shared/content.js';
 import { useAppState } from './state/useAppState.js';
 import { LoadingScreen } from './shared/components/LoadingScreen.jsx';
 import { getHorizontalSwipeDirection } from './shared/lib/utils.js';
+import { InstallShortcutDialog } from './shared/components/InstallShortcutDialog.jsx';
+import { shouldShowInstallPrompt } from './shared/lib/installPrompt.js';
+import { api } from './shared/lib/api.js';
 
 export function AppShell({ user, onSignOut }) {
   const swipeStartRef = useRef(null);
+  const installPromptRequestRef = useRef(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const {
     page,
     pageTransition,
@@ -61,6 +66,40 @@ export function AppShell({ user, onSignOut }) {
     sharingDeck,
     respondShare,
   } = useAppState({ user, onSignOut });
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+
+  useEffect(() => {
+    if (
+      loading ||
+      dbError ||
+      !shouldShowInstallPrompt(window.navigator, window.matchMedia.bind(window))
+    ) {
+      return undefined;
+    }
+
+    if (!installPromptRequestRef.current) {
+      installPromptRequestRef.current = api('POST', '/me/install-prompt');
+    }
+
+    let active = true;
+    installPromptRequestRef.current
+      .then(({ show }) => {
+        if (active && show) setShowInstallGuide(true);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err.status === 401) {
+          onSignOut?.();
+          return;
+        }
+        showToastRef.current(err.message || 'Navodil za namestitev ni bilo mogoče naložiti.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loading, dbError, onSignOut]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -247,6 +286,9 @@ export function AppShell({ user, onSignOut }) {
       )}
       {shareRequests.length > 0 && !sharingDeck && (
         <ShareRequestDialog request={shareRequests[0]} onRespond={respondShare} />
+      )}
+      {showInstallGuide && (
+        <InstallShortcutDialog onClose={() => setShowInstallGuide(false)} />
       )}
     </div>
   );

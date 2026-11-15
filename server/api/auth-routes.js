@@ -11,6 +11,7 @@ import {
   deleteAccount,
   deleteSession,
   rateLimit,
+  claimInstallPrompt,
 } from '../accounts/users.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../accounts/mail.js';
 import {
@@ -118,6 +119,16 @@ export async function handlePublicAuthRoutes({ req, res, seg, method }) {
 }
 
 export async function handleAccountRoutes({ req, res, seg, method, user }) {
+  if (seg[0] === 'me' && seg[1] === 'install-prompt' && method === 'POST') {
+    if (!user) {
+      sendError(res, 401, 'Prijavi se.');
+      return true;
+    }
+    const show = await claimInstallPrompt(user.id);
+    sendJson(res, 200, { show });
+    return true;
+  }
+
   if (seg[0] === 'me' && method === 'GET') {
     if (!user) {
       sendError(res, 401, 'Prijavi se.');

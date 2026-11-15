@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleDeckRoutes } from './deck-routes.js';
 import { handleShareRoutes } from './share-routes.js';
+import { handleAccountRoutes } from './auth-routes.js';
 import { parseApiRequest } from './route-request.js';
 
 function makeResponse() {
@@ -41,6 +42,21 @@ test('extracted deck and sharing routes reject unauthenticated requests', async 
     assert.equal(res.statusCode, 401);
     assert.equal(res.body.error, 'Prijavi se.');
   }
+});
+
+test('install prompt claim requires an authenticated user', async () => {
+  const res = makeResponse();
+  const handled = await handleAccountRoutes({
+    req: {},
+    res,
+    seg: ['me', 'install-prompt'],
+    method: 'POST',
+    user: null,
+  });
+
+  assert.equal(handled, true);
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.error, 'Prijavi se.');
 });
 
 test('uses the forwarded path provided by the Vercel rewrite', () => {

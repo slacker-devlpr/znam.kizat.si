@@ -42,9 +42,11 @@ export function initDb() {
           password_salt TEXT NOT NULL,
           tokens INTEGER NOT NULL DEFAULT 40,
           tokens_updated_at BIGINT NOT NULL,
-          created_at BIGINT NOT NULL
+          created_at BIGINT NOT NULL,
+          install_prompt_shown_at BIGINT
         )
       `);
+      await p.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS install_prompt_shown_at BIGINT');
       await p.query(`
         CREATE TABLE IF NOT EXISTS sessions (
           token TEXT PRIMARY KEY,

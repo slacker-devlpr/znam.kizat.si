@@ -227,6 +227,42 @@
   flex: 1;
 }
 
+.install-guide {
+  max-height: min(82dvh, 620px);
+  overflow-y: auto;
+}
+
+.install-guide__steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+  padding-left: 1.4em;
+  color: var(--text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.install-guide__steps li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.install-guide__platforms {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.install-guide__platforms h3 {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.install-guide__platforms .install-guide__steps {
+  margin-bottom: 0;
+}
+
 .toast {
   position: fixed;
   bottom: calc(88px + env(safe-area-inset-bottom));
