@@ -29,6 +29,7 @@ export function useAppState({ user, onSignOut } = {}) {
   const [sharingDeck, setSharingDeck] = useState(null);
   // Položaj seznama kompletov, da se ob vrnitvi iz kompleta vrnemo tja.
   const deckListScrollRef = useRef(0);
+  const scrollAfterShareRef = useRef(false);
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -116,9 +117,7 @@ export function useAppState({ user, onSignOut } = {}) {
       const data = await api('POST', '/shares/respond', { requestId, accept });
       if (accept) {
         if (data.deck) {
-          if (page === 'decks' && !activeDeckId) {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
+          if (page === 'decks' && !activeDeckId) scrollAfterShareRef.current = true;
           setSharingDeck({ requestId, name: data.deck.name, deckId: data.deck.id });
           const refreshedDecks = await refreshDecks();
           if (refreshedDecks?.some((deck) => deck.id === data.deck.id)) {
@@ -171,6 +170,18 @@ export function useAppState({ user, onSignOut } = {}) {
       clearInterval(timer);
     };
   }, []);
+
+  useEffect(() => {
+    if (!scrollAfterShareRef.current) return;
+    if (page !== 'decks' || activeDeckId) {
+      scrollAfterShareRef.current = false;
+      return;
+    }
+    if (shareRequests.length > 0 || sharingDeck) return;
+
+    scrollAfterShareRef.current = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [page, activeDeckId, shareRequests.length, sharingDeck]);
 
   // Požene operacijo; ob napaki pokaže obvestilo in osveži podatke.
   const run = async (op) => {
