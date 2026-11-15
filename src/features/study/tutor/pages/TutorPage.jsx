@@ -31,8 +31,16 @@ import {
   writeSkeletonGroups,
 } from '../lib/history.js';
 
-export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, nextTopUpHours }) {
-  const [chats, setChats] = useState([]);
+export function TutorPage({
+  onChatOpenChange,
+  onToast,
+  onTokensChange,
+  tokens,
+  nextTopUpHours,
+  chatHistory,
+  setChatHistory,
+}) {
+  const { chats, hasMore, loaded: historyLoaded } = chatHistory;
   const [activeChat, setActiveChat] = useState(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
@@ -40,16 +48,26 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
   const [chatAnim, setChatAnim] = useState('');
   const [chatOptions, setChatOptions] = useState(null);
   const [renaming, setRenaming] = useState(null);
-  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(!historyLoaded);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
   const [openingChatId, setOpeningChatId] = useState(null);
   const [skeletonChatCount] = useState(() => readSkeletonCount('znam_chat_count', 4));
   const [skeletonGroups] = useState(() => readSkeletonGroups(skeletonChatCount));
   const [query, setQuery] = useState('');
-  const historyLoadedRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const chatsRef = useRef([]);
+  const setChats = (nextChats) => {
+    setChatHistory((previous) => ({
+      ...previous,
+      chats: typeof nextChats === 'function' ? nextChats(previous.chats) : nextChats,
+    }));
+  };
+  const setHasMore = (nextHasMore) => {
+    setChatHistory((previous) => ({
+      ...previous,
+      hasMore: typeof nextHasMore === 'function' ? nextHasMore(previous.hasMore) : nextHasMore,
+    }));
+  };
 
   const chatOpen = Boolean(activeChat);
   useEffect(() => {
@@ -71,11 +89,11 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
   // Skelet za naslednji obisk posnema prvo stran zgodovine, ki se naloži takoj.
   useEffect(() => {
     chatsRef.current = chats;
-    if (historyLoadedRef.current) {
+    if (historyLoaded) {
       writeSkeletonCount('znam_chat_count', Math.min(chats.length, CHATS_PAGE_SIZE));
       writeSkeletonGroups(chats.slice(0, CHATS_PAGE_SIZE));
     }
-  }, [chats]);
+  }, [chats, historyLoaded]);
 
   const trimmed = text.trim();
   const outOfTokens = (tokens ?? 0) <= 0;
@@ -83,16 +101,22 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
 
   // Naloži prvo stran pogovorov ob prvem prikazu (shranjeni so na strežniku).
   useEffect(() => {
+    if (historyLoaded) {
+      setHistoryLoading(false);
+      return undefined;
+    }
+
     let cancelled = false;
     (async () => {
       try {
         const page = await listChats();
-        if (!cancelled) {
-          chatsRef.current = page.chats;
-          setChats(page.chats);
-          setHasMore(page.hasMore);
-        }
-        historyLoadedRef.current = true;
+        chatsRef.current = page.chats;
+        setChatHistory((previous) => ({
+          ...previous,
+          chats: page.chats,
+          hasMore: page.hasMore,
+          loaded: true,
+        }));
         writeSkeletonCount('znam_chat_count', page.chats.length);
         writeSkeletonGroups(page.chats);
       } catch {
@@ -104,7 +128,7 @@ export function TutorPage({ onChatOpenChange, onToast, onTokensChange, tokens, n
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [historyLoaded, setChatHistory]);
 
   // Naloži naslednjo stran zgodovine (20 pogovorov na stran). Naslednja stran se
   // začne tam, kjer se konča že naloženi del, zato je odmik enak dolžini seznama.

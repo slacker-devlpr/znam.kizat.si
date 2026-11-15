@@ -31,6 +31,8 @@ export function AppShell({ user, onSignOut }) {
     practiceCards,
     chooserDeck,
     decks,
+    chatHistory,
+    setChatHistory,
     toast,
     theme,
     toggleTheme,
@@ -189,6 +191,8 @@ export function AppShell({ user, onSignOut }) {
           onTokensChange={applyTokens}
           tokens={tokens}
           nextTopUpHours={nextTopUpHours}
+          chatHistory={chatHistory}
+          setChatHistory={setChatHistory}
         />
       );
     }

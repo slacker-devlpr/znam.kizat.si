@@ -16,6 +16,11 @@ export function useAppState({ user, onSignOut } = {}) {
   const [practiceCards, setPracticeCards] = useState(null);
   const [chooserDeckId, setChooserDeckId] = useState(null);
   const [decks, setDecks] = useState([]);
+  const [chatHistory, setChatHistory] = useState(() => ({
+    chats: [],
+    hasMore: false,
+    loaded: false,
+  }));
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState(
     () => document.documentElement.getAttribute('data-theme') || 'light'
@@ -434,6 +439,8 @@ export function useAppState({ user, onSignOut } = {}) {
     practiceCards,
     chooserDeck,
     decks,
+    chatHistory,
+    setChatHistory,
     toast,
     theme,
     toggleTheme,
