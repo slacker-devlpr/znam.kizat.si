@@ -247,22 +247,6 @@
   font-weight: 600;
 }
 
-.install-guide__platforms {
-  display: grid;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.install-guide__platforms h3 {
-  margin-bottom: var(--space-2);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-}
-
-.install-guide__platforms .install-guide__steps {
-  margin-bottom: 0;
-}
-
 .toast {
   position: fixed;
   bottom: calc(88px + env(safe-area-inset-bottom));

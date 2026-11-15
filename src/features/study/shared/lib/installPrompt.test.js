@@ -6,30 +6,55 @@ function media(values = {}) {
   return (query) => ({ matches: values[query] === true });
 }
 
-test('shows the prompt on touch devices in browser mode', () => {
+test('shows the prompt on Apple touch devices in browser mode', () => {
   assert.equal(
-    shouldShowInstallPrompt({ maxTouchPoints: 1 }, media({ '(any-pointer: coarse)': true })),
+    shouldShowInstallPrompt(
+      { userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 1 },
+      media({ '(any-pointer: coarse)': true })
+    ),
     true
   );
 });
 
 test('does not show the prompt in standalone app mode', () => {
   assert.equal(
-    shouldShowInstallPrompt({ maxTouchPoints: 1 }, media({ '(display-mode: standalone)': true })),
+    shouldShowInstallPrompt(
+      { userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 1 },
+      media({ '(display-mode: standalone)': true })
+    ),
     false
   );
   assert.equal(
-    shouldShowInstallPrompt({ maxTouchPoints: 1 }, media({ '(display-mode: minimal-ui)': true })),
+    shouldShowInstallPrompt(
+      { userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 1 },
+      media({ '(display-mode: minimal-ui)': true })
+    ),
     false
   );
   assert.equal(
-    shouldShowInstallPrompt({ maxTouchPoints: 1, standalone: true }, media()),
+    shouldShowInstallPrompt(
+      { userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 1, standalone: true },
+      media()
+    ),
     false
   );
 });
 
-test('does not show the prompt on devices without touch input', () => {
-  assert.equal(shouldShowInstallPrompt({ maxTouchPoints: 0 }, media()), false);
+test('does not show the prompt on Android or devices without touch input', () => {
+  assert.equal(
+    shouldShowInstallPrompt(
+      { userAgent: 'Mozilla/5.0 (Linux; Android 15)', maxTouchPoints: 5 },
+      media({ '(any-pointer: coarse)': true })
+    ),
+    false
+  );
+  assert.equal(
+    shouldShowInstallPrompt(
+      { userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 0 },
+      media()
+    ),
+    false
+  );
 });
 
 test('detects iOS, Android, and other platforms for tailored instructions', () => {

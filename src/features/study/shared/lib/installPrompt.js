@@ -3,13 +3,14 @@ export function shouldShowInstallPrompt(navigator, matchMedia) {
     navigator.maxTouchPoints > 0 ||
     navigator.userAgentData?.mobile === true ||
     matchMedia('(any-pointer: coarse)').matches;
+  const isAppleMobile = getInstallPlatform(navigator) === 'ios';
   const isStandalone =
     navigator.standalone === true ||
     ['standalone', 'minimal-ui', 'fullscreen'].some((mode) =>
       matchMedia(`(display-mode: ${mode})`).matches
     );
 
-  return hasTouchInput && !isStandalone;
+  return isAppleMobile && hasTouchInput && !isStandalone;
 }
 
 export function getInstallPlatform(navigator) {
