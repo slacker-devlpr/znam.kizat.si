@@ -68,6 +68,36 @@ export function TutorPage({
       hasMore: typeof nextHasMore === 'function' ? nextHasMore(previous.hasMore) : nextHasMore,
     }));
   };
+  const refreshHistory = async () => {
+    const page = await listChats();
+    chatsRef.current = page.chats;
+    setChatHistory((previous) => ({
+      ...previous,
+      chats: page.chats,
+      hasMore: page.hasMore,
+      loaded: true,
+    }));
+    writeSkeletonCount('znam_chat_count', page.chats.length);
+    writeSkeletonGroups(page.chats);
+  };
+  const handleMissingChat = async (id, error) => {
+    if (error?.status !== 404) return false;
+
+    chatsRef.current = chatsRef.current.filter((chat) => chat.id !== id);
+    setChats((previous) => previous.filter((chat) => chat.id !== id));
+    if (activeChat?.id === id) {
+      setChatAnim('enter-back');
+      setActiveChat(null);
+    }
+
+    try {
+      await refreshHistory();
+      onToast?.('Pogovor ne obstaja več. Zgodovina je osvežena.');
+    } catch (refreshError) {
+      onToast?.(friendlyError(refreshError));
+    }
+    return true;
+  };
 
   const chatOpen = Boolean(activeChat);
   useEffect(() => {
@@ -358,11 +388,15 @@ export function TutorPage({
           );
           setActiveChat((c) => (c?.id === chatId ? { ...c, title: generated.title } : c));
         } catch (err) {
-          onToast?.(friendlyError(err));
+          if (!(await handleMissingChat(chatId, err))) {
+            onToast?.(friendlyError(err));
+          }
         }
       }
     } catch (err) {
-      applyDelta(assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
+      if (!(await handleMissingChat(chatId, err))) {
+        applyDelta(assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
+      }
     } finally {
       if (timer != null) clearTimeout(timer);
       flush();
@@ -418,15 +452,21 @@ export function TutorPage({
               )
             );
           } catch (err) {
-            onToast?.(friendlyError(err));
+            if (!(await handleMissingChat(id, err))) {
+              onToast?.(friendlyError(err));
+            }
           }
         })();
       });
     } catch (err) {
-      if (summary) {
-        setChats((prev) => [summary, ...prev].sort((a, b) => b.updatedAt - a.updatedAt));
+      if (err?.status === 404) {
+        await handleMissingChat(id, err);
+      } else {
+        if (summary) {
+          setChats((prev) => [summary, ...prev].sort((a, b) => b.updatedAt - a.updatedAt));
+        }
+        onToast?.(friendlyError(err));
       }
-      onToast?.(friendlyError(err));
     }
   };
 
@@ -436,7 +476,9 @@ export function TutorPage({
     try {
       await apiRenameChat(id, name);
     } catch (err) {
-      onToast?.(friendlyError(err));
+      if (!(await handleMissingChat(id, err))) {
+        onToast?.(friendlyError(err));
+      }
     }
   };
 
@@ -449,7 +491,9 @@ export function TutorPage({
       setChatAnim('enter');
       setActiveChat(chat);
     } catch (err) {
-      onToast?.(friendlyError(err));
+      if (!(await handleMissingChat(id, err))) {
+        onToast?.(friendlyError(err));
+      }
     } finally {
       setOpeningChatId(null);
     }
