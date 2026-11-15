@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { AuthStepContent } from './AuthStepContent.jsx';
-import { lockScroll, unlockScroll } from '../study/shared/lib/scrollLock.js';
+import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
 
 // Omejitve ponovnega pošiljanja kode (usklajeno s strežnikom).
 const RESEND_COOLDOWN_SEC = 20;

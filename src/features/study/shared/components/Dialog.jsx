@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
+import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 
 // Trajanje izhodne animacije pogovornega okna (ujemati se mora s CSS).
 export const DIALOG_CLOSE_MS = 200;

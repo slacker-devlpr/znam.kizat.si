@@ -1,5 +1,5 @@
 // Lokalni razvojni strežnik za API (npm run dev:api).
-// V produkciji (Vercel) namesto tega teče api/[...path].js.
+// V produkciji (Vercel) namesto tega teče api/index.js.
 import http from 'node:http';
 import { existsSync } from 'node:fs';
 import { handleApi } from '../api/handle.js';

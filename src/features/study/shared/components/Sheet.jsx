@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
+import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 
 export const SHEET_CLOSE_MS = 200;
 const SHEET_DRAG_CLOSE_DISTANCE = 88;

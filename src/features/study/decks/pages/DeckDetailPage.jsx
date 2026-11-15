@@ -89,6 +89,8 @@ export function DeckDetailPage({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const filterRef = useRef(null);
+  const metaRef = useRef(null);
+  const statsRef = useRef(null);
   const [filterFade, setFilterFade] = useState({ start: false, end: false });
 
   const otherDecks = decks.filter((d) => d.id !== deck.id);
@@ -133,6 +135,39 @@ export function DeckDetailPage({
     };
   }, [deck.cards.length, p.well, p.ok, p.poor]);
 
+  useEffect(() => {
+    const meta = metaRef.current;
+    const stats = statsRef.current;
+    if (!meta || !stats) return;
+
+    const fitRow = (row, scaleProperty) => {
+      row.style.setProperty(scaleProperty, '1');
+      const first = row.firstElementChild;
+      const last = row.lastElementChild;
+      if (!first || !last) return;
+
+      const availableWidth = row.clientWidth;
+      const rowWidth = last.getBoundingClientRect().right - first.getBoundingClientRect().left;
+      if (availableWidth <= 0 || rowWidth <= availableWidth) return;
+
+      const scale = Math.max(0, (availableWidth - 1) / rowWidth);
+      row.style.setProperty(scaleProperty, String(scale));
+    };
+
+    const fitRows = () => {
+      fitRow(meta, '--meta-scale');
+      fitRow(stats, '--stat-scale');
+    };
+
+    const observer = new ResizeObserver(fitRows);
+    observer.observe(meta);
+    observer.observe(stats);
+    for (const item of meta.children) observer.observe(item);
+    for (const stat of stats.children) observer.observe(stat);
+    fitRows();
+    return () => observer.disconnect();
+  }, [deck.cards.length, deck.practised, p.well, p.ok, p.poor]);
+
   return (
     <div className="page page-deck" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
       <section className="deck-hero" data-deck-color={deck.color || DEFAULT_DECK_COLOR} aria-label={`Povzetek kompleta ${deck.name}`}>
@@ -163,12 +198,12 @@ export function DeckDetailPage({
         <div className="deck-hero__overview">
           <ProgressRing value={p.percent} size={92} stroke={10} label="Napredek kompleta" />
           <div className="deck-hero__summary">
-            <p className="deck-hero__meta">
+            <p className="deck-hero__meta" ref={metaRef}>
               <span>{cardCountLabel(p.total)}</span>
               <span aria-hidden="true">·</span>
               <span>vadil {deck.practised}-krat</span>
             </p>
-            <div className="deck-hero__stats">
+            <div className="deck-hero__stats" ref={statsRef}>
               {['well', 'ok', 'poor'].map((key) => {
                 const status = CARD_STATUS[key];
                 const StatusIcon = status.icon;

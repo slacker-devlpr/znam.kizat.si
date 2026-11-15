@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { handleDeckRoutes } from './deck-routes.js';
+import { handleShareRoutes } from './share-routes.js';
+import { parseApiRequest } from './route-request.js';
+
+function makeResponse() {
+  return {
+    headers: {},
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
+    end(payload) {
+      this.body = JSON.parse(payload);
+    },
+  };
+}
+
+test('parses local API paths and normalizes the HTTP method', () => {
+  const parsed = parseApiRequest({ url: '/api/decks/deck-1/cards', method: 'post' });
+
+  assert.deepEqual(parsed.segments, ['decks', 'deck-1', 'cards']);
+  assert.equal(parsed.method, 'POST');
+});
+
+test('extracted deck and sharing routes reject unauthenticated requests', async () => {
+  for (const [handler, seg] of [
+    [handleDeckRoutes, ['decks']],
+    [handleShareRoutes, ['shares']],
+  ]) {
+    const res = makeResponse();
+    const handled = await handler({
+      req: {},
+      res,
+      seg,
+      method: 'GET',
+      user: null,
+    });
+
+    assert.equal(handled, true);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error, 'Prijavi se.');
+  }
+});
+
+test('uses the forwarded path provided by the Vercel rewrite', () => {
+  const parsed = parseApiRequest({
+    url: '/api?__path=chats%2Fchat-1%2Fmessages',
+    method: 'POST',
+  });
+
+  assert.deepEqual(parsed.segments, ['chats', 'chat-1', 'messages']);
+  assert.equal(parsed.method, 'POST');
+});

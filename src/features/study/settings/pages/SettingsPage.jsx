@@ -5,7 +5,7 @@ import { Field } from '../../shared/components/Field.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
 import { api } from '../../shared/lib/api.js';
 import { hoursLabel } from '../../shared/lib/utils.js';
-import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
+import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import {
   TOKEN_CAP,
   TOKEN_START,

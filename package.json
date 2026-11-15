@@ -11,6 +11,7 @@
     "dev:api": "node server/runtime/dev-server.js",
     "dev:web": "vite",
     "build": "vite build",
+    "test": "node --test",
     "preview": "vite preview"
   },
   "dependencies": {

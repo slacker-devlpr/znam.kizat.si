@@ -3,7 +3,7 @@ import { Bot, ChevronLeft, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
-import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
+import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;

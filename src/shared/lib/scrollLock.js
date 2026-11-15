@@ -13,9 +13,6 @@ export function lockScroll() {
   const html = document.documentElement;
   savedHtmlOverflow = html.style.overflow;
   savedBodyOverflow = document.body.style.overflow;
-
-  // Zaklenemo tudi <html>: base.css mu nastavi overflow-x: hidden, zato drsenje
-  // pogleda ne prehaja na <body> in body { overflow: hidden } sam ne zadošča.
   html.style.overflow = 'hidden';
   document.body.style.overflow = 'hidden';
 }

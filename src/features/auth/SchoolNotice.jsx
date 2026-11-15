@@ -1,7 +1,7 @@
 // Obvestilo, da uporabnikova šola še ni podprta.
 // Prikaže se po zaprtju registracije, ko e-poštni naslov ni iz dovoljene šole.
 import { useEffect, useRef, useState } from 'react';
-import { lockScroll, unlockScroll } from '../study/shared/lib/scrollLock.js';
+import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
 
 const CLOSE_MS = 200;
 

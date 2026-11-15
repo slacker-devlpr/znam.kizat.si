@@ -8,7 +8,11 @@ export const MAX_MESSAGE_TEXT = 20000;
 export const MAX_IMAGE_CHARS = 8_000_000;
 export const MAX_AI_INPUT_CHARS = 16000; // skupna dolžina vhoda v model (zgodovina)
 export const MAX_CARD_TUTOR_MESSAGES = 100; // največ sporočil v pogovoru o kartici
-const CARD_TYPES = new Set(['oneway', 'twoway', 'cloze']);
+export const CARD_TYPES = new Set(['oneway', 'twoway', 'cloze']);
+
+export function isCardType(type) {
+  return CARD_TYPES.has(type);
+}
 
 export function cleanText(value, maxLen) {
   return typeof value === 'string' ? value.slice(0, maxLen) : '';
