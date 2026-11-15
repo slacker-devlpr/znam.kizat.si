@@ -279,7 +279,6 @@
 }
 
 .app-loading__tokens {
-  min-width: 88px;
   background-color: var(--surface);
   border-color: var(--border);
   color: transparent;
