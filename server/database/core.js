@@ -114,10 +114,16 @@ export function initDb() {
           text TEXT NOT NULL DEFAULT '',
           image TEXT,
           reasoning TEXT,
+          deck_action JSONB,
+          deck_action_decision TEXT,
+          deck_action_applied BOOLEAN,
           position INTEGER NOT NULL DEFAULT 0,
           created_at BIGINT NOT NULL
         )
       `);
+      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action JSONB');
+      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_decision TEXT');
+      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_applied BOOLEAN');
       await p.query(`
         CREATE TABLE IF NOT EXISTS verification_codes (
           email TEXT PRIMARY KEY,

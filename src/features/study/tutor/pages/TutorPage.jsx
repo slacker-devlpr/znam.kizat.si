@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ImagePlus, ArrowUp, Trash2, X, Pencil, Sparkles } from 'lucide-react';
 import { TutorConversation } from '../components/TutorConversation.jsx';
+import { TutorDeckActionSheet } from '../components/TutorDeckActionSheet.jsx';
 import { TutorHistory } from '../components/TutorHistory.jsx';
 import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
 import { DeckNameSheet } from '../../decks/components/DeckNameSheet.jsx';
@@ -12,6 +13,7 @@ import {
   deleteChat as apiDeleteChat,
   restoreChat as apiRestoreChat,
   sendMessage,
+  recordDeckActionDecision as apiRecordDeckActionDecision,
   compressImage,
   generateChatTitle as apiGenerateChatTitle,
   CHATS_PAGE_SIZE,
@@ -37,6 +39,8 @@ export function TutorPage({
   onTokensChange,
   tokens,
   nextTopUpHours,
+  decks = [],
+  onApplyDeckAction,
   chatHistory,
   setChatHistory,
 }) {
@@ -45,6 +49,15 @@ export function TutorPage({
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
   const [sending, setSending] = useState(false);
+  const [deckActionThinking, setDeckActionThinking] = useState(false);
+  const [decisionPending, setDecisionPending] = useState(false);
+  // Predlog se najprej shrani kot sprejet (applied = false), šele nato se
+  // kompleti oziroma kartice dejansko ustvarijo. Medtem je sporočilo videti
+  // »sprejeto, a neuspešno«, zato ta oznaka omogoči nevtralno stanje
+  // »Uveljavljam spremembe …«, dokler postopek ni končan.
+  const [applyingMessageId, setApplyingMessageId] = useState(null);
+  const [deckActionDialogError, setDeckActionDialogError] = useState('');
+  const [deckActionDialogAttempt, setDeckActionDialogAttempt] = useState(0);
   const [chatAnim, setChatAnim] = useState('');
   const [chatOptions, setChatOptions] = useState(null);
   const [renaming, setRenaming] = useState(null);
@@ -127,7 +140,17 @@ export function TutorPage({
 
   const trimmed = text.trim();
   const outOfTokens = (tokens ?? 0) <= 0;
-  const canSend = (trimmed !== '' || image) && !sending && !outOfTokens;
+  const pendingDeckActionMessage = activeChat?.messages
+    ? [...activeChat.messages]
+        .reverse()
+        .find((message) => message.deckAction && !message.deckActionDecision)
+    : null;
+  const canSend =
+    (trimmed !== '' || image) &&
+    !sending &&
+    !decisionPending &&
+    !pendingDeckActionMessage &&
+    !outOfTokens;
 
   // Naloži prvo stran pogovorov ob prvem prikazu (shranjeni so na strežniku).
   useEffect(() => {
@@ -333,6 +356,7 @@ export function TutorPage({
     setText('');
     setImage(null);
     setSending(true);
+    setDeckActionThinking(false);
     // Pošiljanje je uporabnikovo namerno dejanje — pogled skoči na novo sporočilo.
     stickToBottomRef.current = true;
 
@@ -376,8 +400,57 @@ export function TutorPage({
     };
 
     try {
-      const result = await sendMessage(chatId, { text: trimmed, image: image || null }, onDelta);
+      const result = await sendMessage(
+        chatId,
+        { text: trimmed, image: image || null },
+        onDelta,
+        (event) => {
+          if (event.type === 'deck_action_start') setDeckActionThinking(true);
+          if (event.type === 'tokens') onTokensChange?.(event.tokens);
+          if (event.type === 'retry') {
+            // Model popravlja neveljaven predlog kartic; začnemo odgovor znova.
+            buffer.text = '';
+            buffer.reasoning = '';
+            responseText = '';
+            setActiveChat((c) =>
+              c?.id === chatId
+                ? {
+                    ...c,
+                    messages: c.messages.map((message) =>
+                      message.id === assistantMsg.id
+                        ? { ...message, text: '', reasoning: '' }
+                        : message
+                    ),
+                  }
+                : c
+            );
+          }
+        }
+      );
+      if (timer != null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      flush();
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
+      if (result?.deckAction && result.assistantMessageId) {
+        setActiveChat((c) =>
+          c?.id === chatId
+            ? {
+                ...c,
+                messages: c.messages.map((message) =>
+                  message.id === assistantMsg.id
+                    ? {
+                        ...message,
+                        id: result.assistantMessageId,
+                        deckAction: result.deckAction,
+                      }
+                    : message
+                ),
+              }
+            : c
+        );
+      }
       if (isFirstQuestion && responseText.trim()) {
         try {
           const answerExcerpt = responseText.trim().slice(0, 300);
@@ -400,6 +473,7 @@ export function TutorPage({
     } finally {
       if (timer != null) clearTimeout(timer);
       flush();
+      setDeckActionThinking(false);
       const assistantPreview = previewText(responseText, null);
       if (assistantPreview) {
         setChats((prev) =>
@@ -407,6 +481,83 @@ export function TutorPage({
         );
       }
       setSending(false);
+    }
+  };
+
+  const updateDeckActionMessage = (chatId, messageId, decision, applied) => {
+    const update = (message) =>
+      message.id === messageId
+        ? {
+            ...message,
+            deckActionDecision: decision,
+            deckActionApplied: applied,
+          }
+        : message;
+    setActiveChat((chat) =>
+      chat?.id === chatId
+        ? { ...chat, messages: chat.messages.map(update) }
+        : chat
+    );
+  };
+
+  const saveDeckActionDecision = async (message, decision, applied) => {
+    const chatId = message.chatId;
+    if (!chatId) throw new Error('Pogovor ne obstaja več.');
+    const updated = await apiRecordDeckActionDecision(chatId, message.id, {
+      decision,
+      applied,
+    });
+    updateDeckActionMessage(
+      chatId,
+      message.id,
+      updated.deckActionDecision,
+      updated.deckActionApplied
+    );
+  };
+
+  const rejectDeckAction = async (message) => {
+    setDeckActionDialogError('');
+    setDecisionPending(true);
+    try {
+      await saveDeckActionDecision(message, 'rejected', false);
+      onToast?.('Predlog zavrnjen. Nič ni bilo spremenjeno.');
+    } catch (err) {
+      setDeckActionDialogError(friendlyError(err));
+      setDeckActionDialogAttempt((attempt) => attempt + 1);
+    } finally {
+      setDecisionPending(false);
+    }
+  };
+
+  const acceptDeckAction = async (message, targetDeckId, cards) => {
+    setDeckActionDialogError('');
+    setDecisionPending(true);
+    setApplyingMessageId(message.id);
+    const action = cards ? { ...message.deckAction, cards } : message.deckAction;
+    try {
+      await saveDeckActionDecision(message, 'accepted', false);
+    } catch (err) {
+      setDeckActionDialogError(friendlyError(err));
+      setDeckActionDialogAttempt((attempt) => attempt + 1);
+      setDecisionPending(false);
+      setApplyingMessageId(null);
+      return;
+    }
+
+    try {
+      await onApplyDeckAction(action, targetDeckId);
+      try {
+        await saveDeckActionDecision(message, 'accepted', true);
+        onToast?.('Predlog je uveljavljen.');
+      } catch (err) {
+        updateDeckActionMessage(message.chatId, message.id, 'accepted', true);
+        onToast?.(`Spremembe so uveljavljene, vendar stanja tutorju ni bilo mogoče shraniti: ${friendlyError(err)}`);
+      }
+    } catch (err) {
+      onToast?.(`Predlog je bil sprejet, vendar ga ni bilo mogoče uveljaviti: ${friendlyError(err)}`);
+    } finally {
+      setDecisionPending(false);
+      setApplyingMessageId(null);
     }
   };
 
@@ -553,6 +704,8 @@ export function TutorPage({
           <TutorConversation
             chat={activeChat}
             sending={sending}
+            deckActionThinking={deckActionThinking}
+            applyingMessageId={applyingMessageId}
             scrollRef={scrollRef}
             onBack={backToList}
           />
@@ -668,6 +821,17 @@ export function TutorPage({
             onToast?.('Pogovor preimenovan.');
           }}
           onClose={() => setRenaming(null)}
+        />
+      )}
+      {pendingDeckActionMessage && activeChat && (
+        <TutorDeckActionSheet
+          key={`${pendingDeckActionMessage.id}-${deckActionDialogAttempt}`}
+          message={{ ...pendingDeckActionMessage, chatId: activeChat.id }}
+          decks={decks}
+          error={deckActionDialogError}
+          busy={decisionPending}
+          onConfirm={acceptDeckAction}
+          onCancel={rejectDeckAction}
         />
       )}
     </div>

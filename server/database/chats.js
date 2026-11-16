@@ -109,7 +109,8 @@ export async function restoreChat(userId, id) {
 
 export async function listMessages(userId, chatId) {
   const { rows } = await getPool().query(
-    `SELECT m.id, m.role, m.text, m.image, m.reasoning
+    `SELECT m.id, m.role, m.text, m.image, m.reasoning,
+            m.deck_action, m.deck_action_decision, m.deck_action_applied
        FROM messages m JOIN chats c ON c.id = m.chat_id
       WHERE m.chat_id = $1 AND c.user_id = $2
         AND c.deleted_at IS NULL
@@ -122,6 +123,9 @@ export async function listMessages(userId, chatId) {
     text: r.text,
     image: r.image,
     reasoning: r.reasoning,
+    deckAction: r.deck_action,
+    deckActionDecision: r.deck_action_decision,
+    deckActionApplied: r.deck_action_applied,
   }));
 }
 
@@ -144,8 +148,10 @@ export async function addMessage(userId, chatId, message) {
     );
     const id = message.id || crypto.randomUUID();
     await client.query(
-      `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `INSERT INTO messages (
+         id, chat_id, role, text, image, reasoning, deck_action,
+         deck_action_decision, deck_action_applied, position, created_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NULL, NULL, $8, $9)`,
       [
         id,
         chatId,
@@ -153,6 +159,7 @@ export async function addMessage(userId, chatId, message) {
         message.text || '',
         message.image || null,
         message.reasoning || null,
+        message.deckAction ? JSON.stringify(message.deckAction) : null,
         posRows[0].next,
         Date.now(),
       ]
@@ -165,6 +172,61 @@ export async function addMessage(userId, chatId, message) {
       text: message.text || '',
       image: message.image || null,
       reasoning: message.reasoning || null,
+      deckAction: message.deckAction || null,
+      deckActionDecision: null,
+      deckActionApplied: null,
+    };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function recordDeckActionDecision(userId, chatId, messageId, decision, applied) {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `SELECT m.id, m.deck_action_decision, m.deck_action_applied
+         FROM messages m
+         JOIN chats c ON c.id = m.chat_id
+        WHERE m.id = $1 AND m.chat_id = $2 AND c.user_id = $3
+          AND c.deleted_at IS NULL AND m.role = 'assistant'
+          AND m.deck_action IS NOT NULL
+        FOR UPDATE OF m`,
+      [messageId, chatId, userId]
+    );
+    if (rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const current = rows[0];
+    if (current.deck_action_decision && current.deck_action_decision !== decision) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    if (!current.deck_action_decision || (applied && !current.deck_action_applied)) {
+      await client.query(
+        `UPDATE messages
+            SET deck_action_decision = $2, deck_action_applied = $3
+          WHERE id = $1`,
+        [messageId, decision, applied]
+      );
+      await client.query('UPDATE chats SET updated_at = $2 WHERE id = $1', [
+        chatId,
+        Date.now(),
+      ]);
+    }
+
+    await client.query('COMMIT');
+    return {
+      id: messageId,
+      deckActionDecision: decision,
+      deckActionApplied: applied || current.deck_action_applied || false,
     };
   } catch (err) {
     await client.query('ROLLBACK');

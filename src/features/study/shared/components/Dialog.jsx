@@ -8,6 +8,7 @@ export function Dialog({
   title,
   description,
   confirmLabel = 'Potrdi',
+  confirmDisabled = false,
   cancelLabel = 'Prekliči',
   cancelButtonClassName = 'btn--secondary',
   danger = false,
@@ -85,6 +86,7 @@ export function Dialog({
             <button
               type="button"
               className={`btn ${danger ? 'btn--danger' : 'btn--primary'}`}
+              disabled={confirmDisabled}
               onClick={requestConfirm}
             >
               {confirmLabel}

@@ -333,6 +333,37 @@ export function useAppState({ user, onSignOut } = {}) {
     );
     run(() => api('POST', `/decks/${deckId}/cards`, { cards: newCards }));
   };
+  const applyTutorDeckAction = async (action, targetDeckId) => {
+    if (action.type === 'create_deck') {
+      const { deck } = await api('POST', '/decks', {
+        name: action.name,
+        cards: action.cards,
+      });
+      setDecks((ds) => [deck, ...ds]);
+      return;
+    }
+
+    if (action.type === 'add_cards') {
+      if (!decks.some((deck) => deck.id === targetDeckId)) {
+        throw new Error('Izbrani komplet ne obstaja več.');
+      }
+      const { cards: created } = await api(
+        'POST',
+        `/decks/${encodeURIComponent(targetDeckId)}/cards`,
+        { cards: action.cards }
+      );
+      setDecks((ds) =>
+        ds.map((deck) =>
+          deck.id === targetDeckId
+            ? { ...deck, updatedAt: Date.now(), cards: [...deck.cards, ...created] }
+            : deck
+        )
+      );
+      return;
+    }
+
+    throw new Error('Neznana zahteva za komplet.');
+  };
   const editCard = (deckId, cardId, patch) => {
     const updatedAt = Date.now();
     setDecks((ds) =>
@@ -458,6 +489,7 @@ export function useAppState({ user, onSignOut } = {}) {
     deleteDeck,
     addCard,
     addCards,
+    applyTutorDeckAction,
     editCard,
     deleteCard,
     moveCard,

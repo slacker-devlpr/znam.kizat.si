@@ -2,8 +2,17 @@ import {
   listMessages,
   addMessage,
 } from '../database/db.js';
-import { rateLimit, spendTokensForTutorMessage } from '../accounts/users.js';
+import {
+  rateLimit,
+  spendTokens,
+  spendTokensForTutorMessage,
+  DECK_ACTION_COST,
+} from '../accounts/users.js';
 import { streamTutor, friendlyAiError } from '../ai/ai.js';
+import {
+  buildDeckActionRetryInput,
+  createDeckActionStreamParser,
+} from '../ai/deck-actions.js';
 import {
   applySecurityHeaders,
   clientIp,
@@ -13,6 +22,17 @@ import {
 } from './http.js';
 import { buildAiInput, cleanText, MAX_MESSAGE_TEXT, MAX_IMAGE_CHARS } from './validation.js';
 import { RATE } from './rate-limits.js';
+
+// Napaka, ko uporabnik med pripravo predloga flashcardov ostane brez kreditov.
+class OutOfTokensError extends Error {
+  constructor() {
+    super('Zmanjkalo ti je kreditov za ustvarjanje flashcardov. Predlog ni bil pripravljen.');
+    this.name = 'OutOfTokensError';
+  }
+}
+
+const DECK_ACTION_FAILED_MESSAGE =
+  'Pri pripravi flashcardov je prišlo do napake. Poskusi znova.';
 
 export async function handleChatMessage(req, res, user, chatId) {
   await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
@@ -34,7 +54,8 @@ export async function handleChatMessage(req, res, user, chatId) {
     return sendApiError(res, err);
   }
   if (!charged) return sendError(res, 404, 'Pogovor ne obstaja.');
-  const { message: userMsg, remaining } = charged;
+  const { message: userMsg } = charged;
+  let remaining = charged.remaining;
 
   const history = await listMessages(user.id, chatId);
   const aiMessages = buildAiInput(history);
@@ -54,29 +75,125 @@ export async function handleChatMessage(req, res, user, chatId) {
     }
   };
 
+  let assistantText = '';
   let reasoning = '';
-  let fullText = '';
-  try {
-    for await (const chunk of streamTutor(aiMessages)) {
+  let deckAction = null;
+  let deckActionCharged = false;
+  let activeAttempt = null;
+
+  // En prehod modela: pretočno pisanje, zaznava predloga kartic in obračun
+  // dodatnega kredita takoj, ko model začne pisati blok <deck_action>.
+  const runAttempt = async (attemptMessages) => {
+    const attempt = { text: '', reasoning: '', action: null, error: null, raw: '' };
+    activeAttempt = attempt;
+    const actionParser = createDeckActionStreamParser();
+    for await (const chunk of streamTutor(attemptMessages)) {
       if (chunk.type === 'reasoning') {
-        reasoning += chunk.delta;
+        attempt.reasoning += chunk.delta;
         write({ type: 'reasoning', delta: chunk.delta });
-      } else if (chunk.type === 'text') {
-        fullText += chunk.delta;
-        write({ type: 'text', delta: chunk.delta });
+        continue;
+      }
+      if (chunk.type !== 'text') continue;
+
+      const parsed = actionParser.push(chunk.delta);
+      if (parsed.started) {
+        if (!deckActionCharged) {
+          try {
+            remaining = await spendTokens(user.id, DECK_ACTION_COST);
+          } catch (err) {
+            if (err?.status === 402) throw new OutOfTokensError();
+            throw err;
+          }
+          deckActionCharged = true;
+          write({ type: 'tokens', tokens: remaining });
+        }
+        write({ type: 'deck_action_start' });
+      }
+      if (parsed.text) {
+        attempt.text += parsed.text;
+        write({ type: 'text', delta: parsed.text });
       }
     }
+
+    const parsed = actionParser.finish();
+    if (parsed.text) {
+      attempt.text += parsed.text;
+      write({ type: 'text', delta: parsed.text });
+    }
+    attempt.action = parsed.action;
+    attempt.error = parsed.error;
+    attempt.raw = parsed.raw;
+    return attempt;
+  };
+
+  try {
+    const first = await runAttempt(aiMessages);
+    assistantText = first.text;
+    reasoning = first.reasoning;
+    deckAction = first.action;
+
+    if (first.error) {
+      // Predlog kartic je bil neveljaven: počistimo prikazani odgovor in model
+      // enkrat ponovno vprašamo z natančno napako.
+      write({ type: 'retry' });
+      const retry = await runAttempt(
+        buildDeckActionRetryInput(aiMessages, first.raw, first.error)
+      );
+      assistantText = retry.text;
+      reasoning = retry.reasoning;
+      deckAction = retry.action;
+      if (!retry.action) {
+        const failure = `\n\n${DECK_ACTION_FAILED_MESSAGE}`;
+        assistantText += failure;
+        write({ type: 'text', delta: failure });
+      }
+    }
+
+    if (deckAction) write({ type: 'deck_action', action: deckAction });
     const assistantMsg = await addMessage(user.id, chatId, {
       role: 'assistant',
-      text: fullText,
+      text: assistantText,
       reasoning,
+      deckAction,
     });
-    write({ type: 'done', tokens: remaining, userMessage: userMsg, assistantMessage: assistantMsg });
+    write({
+      type: 'done',
+      tokens: remaining,
+      userMessage: userMsg,
+      assistantMessageId: assistantMsg.id,
+      deckAction,
+    });
   } catch (err) {
-    if (fullText) {
-      await addMessage(user.id, chatId, { role: 'assistant', text: fullText, reasoning }).catch(() => {});
+    assistantText = activeAttempt ? activeAttempt.text : assistantText;
+    reasoning = activeAttempt ? activeAttempt.reasoning : reasoning;
+
+    if (err instanceof OutOfTokensError) {
+      // Predlog kartic prekinemo, shranimo delni odgovor z obrazložitvijo in
+      // odjemalcu sporočimo, da je zmanjkalo kreditov (prikaže opozorilo).
+      assistantText = assistantText
+        ? `${assistantText}\n\n${err.message}`
+        : err.message;
+      await addMessage(user.id, chatId, {
+        role: 'assistant',
+        text: assistantText,
+        reasoning,
+      }).catch(() => {});
+      write({
+        type: 'error',
+        message: err.message,
+        code: 'out_of_tokens',
+        tokens: remaining,
+      });
+    } else {
+      if (assistantText) {
+        await addMessage(user.id, chatId, {
+          role: 'assistant',
+          text: assistantText,
+          reasoning,
+        }).catch(() => {});
+      }
+      write({ type: 'error', message: friendlyAiError(err) });
     }
-    write({ type: 'error', message: friendlyAiError(err) });
   }
   res.end();
 }

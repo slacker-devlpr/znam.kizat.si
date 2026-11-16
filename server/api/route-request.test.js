@@ -3,6 +3,7 @@ import test from 'node:test';
 import { handleDeckRoutes } from './deck-routes.js';
 import { handleShareRoutes } from './share-routes.js';
 import { handleAccountRoutes } from './auth-routes.js';
+import { handleChatRoutes } from './chat-routes.js';
 import { parseApiRequest } from './route-request.js';
 
 function makeResponse() {
@@ -50,6 +51,21 @@ test('install prompt claim requires an authenticated user', async () => {
     req: {},
     res,
     seg: ['me', 'install-prompt'],
+    method: 'POST',
+    user: null,
+  });
+
+  assert.equal(handled, true);
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.error, 'Prijavi se.');
+});
+
+test('deck action decisions require an authenticated user', async () => {
+  const res = makeResponse();
+  const handled = await handleChatRoutes({
+    req: {},
+    res,
+    seg: ['chats', 'chat-1', 'messages', 'message-1', 'deck-action-decision'],
     method: 'POST',
     user: null,
   });

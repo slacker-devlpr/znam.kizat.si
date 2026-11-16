@@ -8,7 +8,14 @@ import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
 
-export function TutorConversation({ chat, sending, scrollRef, onBack }) {
+export function TutorConversation({
+  chat,
+  sending,
+  deckActionThinking,
+  applyingMessageId,
+  scrollRef,
+  onBack,
+}) {
   const [expandedImage, setExpandedImage] = useState(null);
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
@@ -92,12 +99,24 @@ export function TutorConversation({ chat, sending, scrollRef, onBack }) {
               <div className="msg__body">
                 {isLast && (
                   <TutorThinking
-                    active={isThinking}
+                    active={isThinking || deckActionThinking}
                     hasReasoning={Boolean(message.reasoning)}
                     hasImage={Boolean(chat.messages[index - 1]?.image)}
+                    hasDeckAction={deckActionThinking}
                   />
                 )}
                 {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
+                {message.deckActionDecision && (
+                  <p className="tutor-deck-action__status" role="status">
+                    {message.deckActionDecision === 'rejected'
+                      ? 'Predlog zavrnjen; nič ni bilo spremenjeno.'
+                      : message.deckActionApplied
+                        ? 'Predlog sprejet in spremembe uveljavljene.'
+                        : message.id === applyingMessageId
+                          ? 'Uveljavljam spremembe …'
+                          : 'Predlog sprejet, vendar sprememb ni bilo mogoče uveljaviti.'}
+                  </p>
+                )}
               </div>
             </div>
           );

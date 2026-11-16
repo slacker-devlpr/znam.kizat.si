@@ -1,7 +1,9 @@
 // Branje pretočnega odgovora NDJSON (en dogodek JSON na vrstico), ki ga
 // uporabljata Tutor in pomoč tutorja pri kartici. onDelta(field, delta) se
-// kliče za 'reasoning' in 'text'; funkcija vrne { tokens } iz dogodka 'done'.
-export async function readNdjsonStream(res, onDelta) {
+// kliče za 'reasoning' in 'text'; prek onEvent dobimo dogodke 'tokens',
+// 'deck_action_start' in 'retry'. Funkcija vrne { tokens, deckAction,
+// assistantMessageId } iz dogodka 'done'.
+export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
   if (!res.body) {
     throw new Error('Strežnik ni vrnil odgovora.');
   }
@@ -10,6 +12,8 @@ export async function readNdjsonStream(res, onDelta) {
   const decoder = new TextDecoder();
   let buffer = '';
   let tokens = null;
+  let deckAction = null;
+  let assistantMessageId = null;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -28,10 +32,27 @@ export async function readNdjsonStream(res, onDelta) {
       }
       if (evt.type === 'reasoning') onDelta('reasoning', evt.delta);
       else if (evt.type === 'text') onDelta('text', evt.delta);
-      else if (evt.type === 'done') tokens = typeof evt.tokens === 'number' ? evt.tokens : null;
-      else if (evt.type === 'error') throw new Error(evt.message || 'Prišlo je do napake.');
+      else if (evt.type === 'tokens') {
+        tokens = typeof evt.tokens === 'number' ? evt.tokens : tokens;
+        onEvent(evt);
+      } else if (evt.type === 'deck_action_start') onEvent(evt);
+      else if (evt.type === 'retry') onEvent(evt);
+      else if (evt.type === 'deck_action') deckAction = evt.action;
+      else if (evt.type === 'done') {
+        tokens = typeof evt.tokens === 'number' ? evt.tokens : null;
+        assistantMessageId = evt.assistantMessageId || null;
+        deckAction = evt.deckAction || deckAction;
+      } else if (evt.type === 'error') {
+        if (typeof evt.tokens === 'number') {
+          tokens = evt.tokens;
+          onEvent({ type: 'tokens', tokens });
+        }
+        const error = new Error(evt.message || 'Prišlo je do napake.');
+        if (evt.code) error.code = evt.code;
+        throw error;
+      }
     }
   }
 
-  return { tokens };
+  return { tokens, deckAction, assistantMessageId };
 }

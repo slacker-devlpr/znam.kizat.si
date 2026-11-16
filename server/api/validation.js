@@ -59,11 +59,31 @@ export function cleanCardInput(card) {
 // Sestavi vhod za model iz zgodovine pogovora, pri čemer omeji skupno dolžino
 // (novejša sporočila imajo prednost), da ne presežemo konteksta modela.
 export function buildAiInput(messages) {
-  const mapped = messages.map((m) => ({
-    role: m.role,
-    text: m.text || '',
-    image: m.image || null,
-  }));
+  const mapped = [];
+  for (const message of messages) {
+    mapped.push({
+      role: message.role,
+      text: message.text || '',
+      image: message.image || null,
+    });
+    if (message.role === 'assistant' && message.deckActionDecision) {
+      const count = Array.isArray(message.deckAction?.cards)
+        ? message.deckAction.cards.length
+        : 0;
+      const target =
+        message.deckAction?.type === 'create_deck'
+          ? `ustvarjanje novega kompleta z ${count} karticami`
+          : `dodajanje ${count} kartic v obstoječi komplet`;
+      const decision = message.deckActionDecision === 'accepted'
+        ? `Sprejel sem Tutorjev predlog za ${target}.`
+        : `Zavrnil sem Tutorjev predlog za ${target}; spremembe niso bile izvedene.`;
+      const outcome =
+        message.deckActionDecision === 'accepted' && message.deckActionApplied === false
+          ? ' Predloga žal ni bilo mogoče uveljaviti.'
+          : '';
+      mapped.push({ role: 'user', text: `${decision}${outcome}`, image: null });
+    }
+  }
   let total = 0;
   const kept = [];
   for (let i = mapped.length - 1; i >= 0; i--) {

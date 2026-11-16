@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Upload, Sparkles, Check, Pencil, ScanLine } from 'lucide-react';
+import { Camera, Upload, Sparkles, Pencil, ScanLine } from 'lucide-react';
 import { Sheet, SheetAction, SHEET_CLOSE_MS } from '../../shared/components/Sheet.jsx';
 import { CardForm } from './CardForm.jsx';
 import { makeId, hoursLabel } from '../../shared/lib/utils.js';
-import { playUiSound } from '../../shared/lib/sounds.js';
 import { EXTRACT_COST } from '../../shared/content.js';
 import { extractCardsFromFile } from '../lib/extract.js';
-import { CardTypeBadge, cardTypeLabel } from './CardTypeBadge.jsx';
+import { CardReviewList, CardReviewSheets } from './CardReview.jsx';
 import {
   FLASHCARD_SOURCE_ACCEPT,
   isSupportedFlashcardSource,
@@ -32,41 +31,6 @@ const SCAN_LABELS = [
   'Skoraj končano',
 ];
 
-function ReviewFront({ card }) {
-  if (card.type !== 'cloze') return card.front;
-  const index = card.front.indexOf(card.back);
-  if (index === -1) return card.front;
-
-  return (
-    <>
-      {card.front.slice(0, index)}
-      <span className="review__blank" aria-label="skriti odgovor">
-        {'\u00a0\u00a0\u00a0\u00a0\u00a0'}
-      </span>
-      {card.front.slice(index + card.back.length)}
-    </>
-  );
-}
-
-function PreviewCloze({ sentence, answer, reveal = false }) {
-  const index = sentence.indexOf(answer);
-  if (index === -1) return sentence;
-
-  return (
-    <>
-      {sentence.slice(0, index)}
-      {reveal ? (
-        <mark className="flashcard-preview__answer">{answer}</mark>
-      ) : (
-        <span className="flashcard-preview__blank" aria-label="skriti odgovor">
-          {answer.replace(/[^\s]/g, '\u00a0')}
-        </span>
-      )}
-      {sentence.slice(index + answer.length)}
-    </>
-  );
-}
-
 export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
   const [step, setStep] = useState('choose');
   const stepRef = useRef(step);
@@ -78,7 +42,6 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
   const [scanIndex, setScanIndex] = useState(0);
   const [editing, setEditing] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [previewFlipped, setPreviewFlipped] = useState(false);
   const timerRef = useRef(null);
 
   const fileRef = useRef(null);
@@ -275,48 +238,13 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
       return (
         <div className="review">
           <p className="review__hint">Preveri in uredi flashcarde preden se dodajo v tvoj komplet.</p>
-          <ul className="review__list">
-            {cards.map((c) => {
-              const on = selected.includes(c.id);
-              return (
-                <li key={c.id} className={`review__item${on ? ' review__item--on' : ''}`}>
-                  <button
-                    type="button"
-                    className={`review__toggle${on ? ' review__toggle--on' : ''}`}
-                    onClick={() => toggle(c.id)}
-                    aria-pressed={on}
-                    aria-label={on ? 'Odstrani flashcard' : 'Obdrži flashcard'}
-                  >
-                    {on && <Check size={18} strokeWidth={2} aria-hidden="true" />}
-                  </button>
-                  <button
-                    type="button"
-                    className="review__text"
-                    onClick={() => {
-                      setPreviewFlipped(false);
-                      setPreview(c);
-                    }}
-                    aria-label={`Predogled flashcarda: ${c.front}`}
-                  >
-                    <span className="review__title">
-                      <CardTypeBadge type={c.type} />
-                      <span className="review__type-label">{cardTypeLabel(c.type)}</span>
-                    </span>
-                    <span className="review__front"><ReviewFront card={c} /></span>
-                    <span className="review__back">{c.back}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--small review__edit"
-                    onClick={() => setEditing(c)}
-                    aria-label="Uredi flashcard"
-                  >
-                    <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <CardReviewList
+            cards={cards}
+            selected={selected}
+            onToggle={toggle}
+            onPreview={setPreview}
+            onEdit={setEditing}
+          />
         </div>
       );
     }
@@ -361,7 +289,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
         key={`step-${step}`}
         title={titles[step]}
         onClose={onClose}
-        dismissable={step !== 'scanning'}
+        dismissable={step !== 'scanning' && !preview && !editing}
         closeOnBackdrop={step !== 'review'}
         footer={renderFooter(step)}
         dataDeckColor={color}
@@ -377,66 +305,16 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
         />
         <input ref={fileRef} type="file" accept={FLASHCARD_SOURCE_ACCEPT} hidden onChange={onFile} />
       </Sheet>
-      {editing && (
-        <Sheet title="Uredi flashcard" onClose={() => setEditing(null)} dataDeckColor={color}>
-          <CardForm
-            initialFront={editing.front}
-            initialBack={editing.back}
-            initialType={editing.type || 'oneway'}
-            submitLabel="Shrani"
-            onSubmit={(patch) => {
-              setCards((list) => list.map((c) => (c.id === editing.id ? { ...c, ...patch } : c)));
-            }}
-            onCancel={() => setEditing(null)}
-          />
-        </Sheet>
-      )}
-      {preview && (
-        <Sheet title="Predogled flashcarda" onClose={() => setPreview(null)} dataDeckColor={color}>
-          <div className="flashcard-preview">
-            <p className="flashcard-preview__type">{cardTypeLabel(preview.type)}</p>
-            <div className="flashcard-preview__stage">
-              <button
-                type="button"
-                className={`card3d${previewFlipped ? ' card3d--flipped' : ''}`}
-                onClick={() => {
-                  playUiSound('flip');
-                  setPreviewFlipped((f) => !f);
-                }}
-                aria-label={previewFlipped ? 'Pokaži sprednjo stran' : 'Pokaži zadnjo stran'}
-              >
-                <span className="card3d__inner">
-                  <span className="card3d__face card3d__face--front">
-                    <span className="card3d__eyebrow">
-                      {preview.type === 'cloze' ? 'Dopolni manjkajoči del' : 'Sprednja stran'}
-                    </span>
-                    <span className="card3d__text">
-                      {preview.type === 'cloze' ? (
-                        <PreviewCloze sentence={preview.front} answer={preview.back} />
-                      ) : (
-                        preview.front
-                      )}
-                    </span>
-                  </span>
-                  <span className="card3d__face card3d__face--back">
-                    <span className="card3d__eyebrow">
-                      {preview.type === 'cloze' ? 'Pravilen odgovor' : 'Zadnja stran'}
-                    </span>
-                    <span className="card3d__text">
-                      {preview.type === 'cloze' ? (
-                        <PreviewCloze sentence={preview.front} answer={preview.back} reveal />
-                      ) : (
-                        preview.back
-                      )}
-                    </span>
-                  </span>
-                </span>
-              </button>
-            </div>
-            <p className="flashcard-preview__hint">Dotakni se kartice, da jo obrneš.</p>
-          </div>
-        </Sheet>
-      )}
+      <CardReviewSheets
+        preview={preview}
+        editing={editing}
+        onClosePreview={() => setPreview(null)}
+        onCloseEdit={() => setEditing(null)}
+        onChangeCard={(id, patch) =>
+          setCards((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c)))
+        }
+        dataDeckColor={color}
+      />
     </>
   );
 }

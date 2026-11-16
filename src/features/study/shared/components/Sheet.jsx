@@ -18,6 +18,7 @@ export function Sheet({
   children,
   footer,
   dismissable = true,
+  dragToClose,
   closeOnBackdrop = true,
   leaving,
   dataDeckColor,
@@ -35,11 +36,18 @@ export function Sheet({
   const [settling, setSettling] = useState(false);
   const dismissableRef = useRef(dismissable);
   dismissableRef.current = dismissable;
+  // Vlečenje za ročaj je lahko dovoljeno tudi pri plošči, ki je sicer ni
+  // mogoče zapreti s klikom na ozadje ali tipko Escape.
+  const canDragToClose = dragToClose ?? dismissable;
+  const dragToCloseRef = useRef(canDragToClose);
+  dragToCloseRef.current = canDragToClose;
   const closeOnBackdropRef = useRef(closeOnBackdrop);
   closeOnBackdropRef.current = closeOnBackdrop;
 
-  const requestClose = (closeOffset = 0) => {
-    if (!dismissableRef.current) return;
+  // Zaprtje, ki ga sproži gumb znotraj plošče (npr. »Prekliči«, »Shrani«).
+  // Takšno zaprtje je vedno dovoljeno; `dismissable` omejuje zapiranje s
+  // klikom na ozadje ali s tipko Escape, `dragToClose` pa vlečenje za ročaj.
+  const closeSheet = (closeOffset = 0) => {
     if (closingRef.current) return;
     closingRef.current = true;
     dragRef.current = null;
@@ -50,9 +58,14 @@ export function Sheet({
     timeoutRef.current = window.setTimeout(() => onCloseRef.current(), SHEET_CLOSE_MS);
   };
 
+  const requestClose = (closeOffset = 0, force = false) => {
+    if (!force && !dismissableRef.current) return;
+    closeSheet(closeOffset);
+  };
+
   const onHandlePointerDown = (event) => {
     if (
-      !dismissableRef.current ||
+      !dragToCloseRef.current ||
       closingRef.current ||
       !event.isPrimary ||
       (event.pointerType === 'mouse' && event.button !== 0)
@@ -114,7 +127,7 @@ export function Sheet({
     dragRef.current = null;
     setDragging(false);
     if (shouldClose) {
-      requestClose(offset);
+      requestClose(offset, true);
     } else {
       setDragOffset(0);
       setSettling(offset > 0);
@@ -188,7 +201,7 @@ export function Sheet({
           onPointerCancel={(event) => finishHandleDrag(event, true)}
         />
         {title && <h2 className="sheet__title">{title}</h2>}
-        <SheetCloseContext.Provider value={requestClose}>
+        <SheetCloseContext.Provider value={closeSheet}>
           <div className="sheet__body">{children}</div>
           {footer && <div className="sheet__footer">{footer}</div>}
         </SheetCloseContext.Provider>

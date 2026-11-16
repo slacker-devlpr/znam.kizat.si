@@ -5,6 +5,7 @@ import {
   renameChat,
   deleteChat,
   restoreChat,
+  recordDeckActionDecision,
   CHATS_PAGE_SIZE,
 } from '../database/db.js';
 import {
@@ -151,6 +152,40 @@ export async function handleChatRoutes({ req, res, url, seg, method, user }) {
       return true;
     }
     await handleChatMessage(req, res, user, seg[1]);
+    return true;
+  }
+
+  if (
+    seg.length === 5 &&
+    seg[2] === 'messages' &&
+    seg[4] === 'deck-action-decision' &&
+    method === 'POST'
+  ) {
+    if (!user) {
+      sendError(res, 401, 'Prijavi se.');
+      return true;
+    }
+    const body = await readJson(req);
+    if (
+      (body.decision !== 'accepted' && body.decision !== 'rejected') ||
+      (body.applied !== undefined && typeof body.applied !== 'boolean') ||
+      (body.decision === 'rejected' && body.applied === true)
+    ) {
+      sendError(res, 400, 'Neveljavna odločitev o predlogu.');
+      return true;
+    }
+    const result = await recordDeckActionDecision(
+      user.id,
+      seg[1],
+      seg[3],
+      body.decision,
+      body.applied === true
+    );
+    if (!result) {
+      sendError(res, 404, 'Predlog ne obstaja.');
+      return true;
+    }
+    sendJson(res, 200, { message: result });
     return true;
   }
 

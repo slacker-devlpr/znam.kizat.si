@@ -50,6 +50,7 @@ export function AppShell({ user, onSignOut }) {
     deleteDeck,
     addCard,
     addCards,
+    applyTutorDeckAction,
     editCard,
     deleteCard,
     moveCard,
@@ -191,6 +192,8 @@ export function AppShell({ user, onSignOut }) {
           onTokensChange={applyTokens}
           tokens={tokens}
           nextTopUpHours={nextTopUpHours}
+          decks={decks}
+          onApplyDeckAction={applyTutorDeckAction}
           chatHistory={chatHistory}
           setChatHistory={setChatHistory}
         />

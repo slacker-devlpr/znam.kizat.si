@@ -94,7 +94,7 @@ export async function restoreChat(id) {
 
 // Pošlje novo sporočilo v pogovor in sproti kliče onDelta z vsakim koščkom.
 // Vrne { tokens } (novo stanje kreditov) ali null.
-export async function sendMessage(chatId, { text, image }, onDelta) {
+export async function sendMessage(chatId, { text, image }, onDelta, onEvent) {
   const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -106,7 +106,22 @@ export async function sendMessage(chatId, { text, image }, onDelta) {
     throw await apiError(res);
   }
 
-  return readNdjsonStream(res, onDelta);
+  return readNdjsonStream(res, onDelta, onEvent);
+}
+
+export async function recordDeckActionDecision(chatId, messageId, { decision, applied }) {
+  const res = await fetch(
+    `/api/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/deck-action-decision`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, applied }),
+      credentials: 'include',
+    }
+  );
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return data.message;
 }
 
 // Če model vrne LaTeX oklepaje \[ ... \] ali \( ... \) namesto dolarskih,

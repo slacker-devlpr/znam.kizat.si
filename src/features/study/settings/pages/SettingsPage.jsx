@@ -11,6 +11,7 @@ import {
   TOKEN_START,
   TOKEN_DAILY,
   TUTOR_COST,
+  DECK_ACTION_COST,
   EXTRACT_COST,
 } from '../../shared/content.js';
 
@@ -330,8 +331,9 @@ export function SettingsPage({
             kreditov, skupaj pa jih imaš lahko največ {TOKEN_CAP}.
           </p>
           <p>
-            Sporočilo tutorju porabi {TUTOR_COST} kredit, pretvorba datoteke v flashcarde pa{' '}
-            {EXTRACT_COST} kredita.
+            Sporočilo tutorju porabi {TUTOR_COST} kredit. Če tutor med odgovorom ustvari
+            flashcarde, porabi še {DECK_ACTION_COST} kredit. Pretvorba datoteke v flashcarde
+            porabi {EXTRACT_COST} kredita.
           </p>
         </div>
       </section>
