@@ -140,7 +140,7 @@ export function buildDeckActionRetryInput(messages, rawOutput, error) {
   }
   retry.push({
     role: 'user',
-    text: `Tvoj prejšnji predlog flashcardov ni bil veljaven: ${detail}\nOdgovori znova in na koncu dodaj natanko en veljaven blok <deck_action>...</deck_action> z veljavnim JSON-om. Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}. Ne dodajaj drugih blokov.`,
+    text: `Tvoj prejšnji predlog flashcardov ni bil veljaven: ${detail}\nOdgovori znova in na koncu dodaj natanko en veljaven blok <deck_action>...</deck_action> z veljavnim JSON-om. Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}. Ne dodajaj drugih blokov. Blok se prikaže kot ločeno potrditveno okno, zato ne dodajaj naslovov, podnaslovov ali seznamov kartic pred ali za blokom: pred blokom je lahko največ en kratek stavek, za blokom pa nič.`,
     image: null,
   });
   return retry;
