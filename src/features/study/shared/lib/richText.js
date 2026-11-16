@@ -94,6 +94,52 @@ function boxAnswer(text, answer, index, span) {
   return text;
 }
 
+// Vrne true, kadar besedilo vsebuje vsaj en popoln, neprazen matematični izraz
+// ($...$ ali $$...$$). Ubežna poševnica pred $ pomeni dobesedni znak, zato
+// takšnega zapisa ne štejemo za LaTeX.
+export function hasMathExpression(text) {
+  if (typeof text !== 'string' || !text.includes('$')) return false;
+
+  let index = 0;
+  while (index < text.length) {
+    const start = findUnescaped(text, '$', index);
+    if (start === -1) return false;
+
+    const delimiter = text[start + 1] === '$' ? '$$' : '$';
+    const end = findUnescaped(text, delimiter, start + delimiter.length);
+    if (end === -1) return false;
+    if (text.slice(start + delimiter.length, end).trim() !== '') return true;
+
+    index = end + delimiter.length;
+  }
+  return false;
+}
+
+// Vzorec Markdowna, ki ga uporabnik dejansko vidi kot oblikovanje. Navadno
+// besedilo (npr. »2 * 3« ali »ime_datoteke«) ne sme sprožiti namiga.
+const MARKDOWN_PATTERNS = [
+  /(^|[^\w])\*\*(?!\s)[^*\n]*[^\s*]\*\*/, // **pomembno**
+  /(^|[^\w])__(?!\s)[^_\n]*[^\s_]__/, // __pomembno__
+  /(^|[^\w])\*(?!\s)[^*\n]*[^\s*]\*/, // *poševno*
+  /(^|[^\w])_(?!\s)[^_\n]*[^\s_]_/, // _poševno_
+  /~~(?!\s)[^~\n]*[^\s~]~~/, // ~~prečrtano~~
+  /`[^`\n]+`/, // `koda`
+  /```/, // ``` blok kode
+  /!?\[[^\]\n]+\]\([^)\n]+\)/, // [povezava](naslov) in ![slika](naslov)
+  /(^|\n)\s{0,3}#{1,6}\s+\S/, // naslov
+  /(^|\n)\s{0,3}(?:[-*+]|\d+[.)])\s+\S/, // seznam
+  /(^|\n)\s{0,3}>\s+\S/, // citat
+  /(^|\n)[^\n|]*\|[^\n|]*:?-{3,}:?[^\n|]*\|[^\n]*/, // vrstica tabele z ločilom
+];
+
+// Vrne true, kadar besedilo vsebuje Markdown ali LaTeX. Uporabimo ga za namig
+// v obrazcu kartice, da se ta prikaže le, ko je oblikovanje res prisotno.
+export function hasRichFormatting(text) {
+  if (typeof text !== 'string' || text.trim() === '') return false;
+  if (hasMathExpression(text)) return true;
+  return MARKDOWN_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 // Vrne besedilo pripravljeno za <Markdown cloze={...}>. Ko je `reveal` false,
 // odgovor nadomesti oznaka CLOZE_TOKEN; ko je true, ostane viden (znotraj
 // LaTeXa ovit v \boxed), pogled pa ga lahko poudari.

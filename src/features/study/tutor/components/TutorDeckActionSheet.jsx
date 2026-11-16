@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Layers, Sparkles } from 'lucide-react';
-import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
+import { Sheet } from '../../shared/components/Sheet.jsx';
 import { DeckSelect } from '../../shared/components/DeckSelect.jsx';
 import { makeId } from '../../shared/lib/utils.js';
 import { CardReviewList, CardReviewSheets } from '../../decks/components/CardReview.jsx';
@@ -49,17 +49,23 @@ export function TutorDeckActionSheet({ message, decks, error, busy = false, onCo
         dataDeckColor={deckColor}
         footer={
           <div className="form-actions">
-            <SheetAction
+            {/* Navadna gumba (ne SheetAction), ker SheetAction ploščo samodejno
+                zapre in bi zaprtje sprožilo onClose (= zavrnitev predloga)
+                hkrati s potrditvijo. Ploščo zapre šele sprememba stanja
+                sporočila po uspešni odločitvi. */}
+            <button
+              type="button"
               className="btn btn--secondary"
               disabled={busy}
-              onAction={cancel}
+              onClick={cancel}
             >
               Zavrni predlog
-            </SheetAction>
-            <SheetAction
+            </button>
+            <button
+              type="button"
               className="btn btn--primary"
               disabled={!canConfirm}
-              onAction={() =>
+              onClick={() =>
                 onConfirm(
                   message,
                   deckId,
@@ -68,7 +74,7 @@ export function TutorDeckActionSheet({ message, decks, error, busy = false, onCo
               }
             >
               {busy ? 'Uveljavljam …' : isCreate ? 'Ustvari komplet' : `Dodaj ${chosen.length}`}
-            </SheetAction>
+            </button>
           </div>
         }
       >

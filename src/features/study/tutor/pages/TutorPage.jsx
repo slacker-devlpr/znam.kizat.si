@@ -146,6 +146,13 @@ export function TutorPage({
         .reverse()
         .find((message) => message.deckAction && !message.deckActionDecision)
     : null;
+
+  // Napaka prejšnjega predloga ne sme ostati vidna v novem potrditvenem oknu.
+  useEffect(() => {
+    setDeckActionDialogError('');
+    setDeckActionDialogAttempt(0);
+  }, [pendingDeckActionMessage?.id]);
+
   const canSend =
     (trimmed !== '' || image) &&
     !sending &&

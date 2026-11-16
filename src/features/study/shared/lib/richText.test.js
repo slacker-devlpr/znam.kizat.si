@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildClozeMarkdown, CLOZE_TOKEN } from './richText.js';
+import { buildClozeMarkdown, CLOZE_TOKEN, hasRichFormatting } from './richText.js';
 
 const placeholder = `\`${CLOZE_TOKEN}\``;
 
@@ -43,4 +43,29 @@ test('ne pretrga kodnega odseka', () => {
     buildClozeMarkdown('Ukaz `npm test` teče.', 'npm test', true).text,
     'Ukaz `npm test` teče.'
   );
+});
+
+test('prepozna Markdown in LaTeX v vsebini kartice', () => {
+  assert.equal(hasRichFormatting('**Pomembno** pravilo.'), true);
+  assert.equal(hasRichFormatting('To je *poševno*.'), true);
+  assert.equal(hasRichFormatting('- prva alineja\n- druga alineja'), true);
+  assert.equal(hasRichFormatting('1. prvi korak'), true);
+  assert.equal(hasRichFormatting('# Naslov'), true);
+  assert.equal(hasRichFormatting('Ukaz `npm test` teče.'), true);
+  assert.equal(hasRichFormatting('[povezava](https://example.com)'), true);
+  assert.equal(hasRichFormatting('| a | b |\n| --- | --- |'), true);
+  assert.equal(hasRichFormatting('Vrednost $x^2$ je kvadrat.'), true);
+  assert.equal(hasRichFormatting('Enačba $$x = 1$$ velja.'), true);
+});
+
+test('ne prikaže namiga pri navadnem besedilu', () => {
+  assert.equal(hasRichFormatting(''), false);
+  assert.equal(hasRichFormatting('   '), false);
+  assert.equal(hasRichFormatting('Navadno vprašanje brez oblikovanja?'), false);
+  assert.equal(hasRichFormatting('2 * 3 = 6'), false);
+  assert.equal(hasRichFormatting('ime_datoteke_končno'), false);
+  assert.equal(hasRichFormatting('Cena je 5 $ brez zaključka'), false);
+  assert.equal(hasRichFormatting('Dobesedni zapis \\$x\\$ ni LaTeX.'), false);
+  assert.equal(hasRichFormatting('Prazna izraza $ $ in $$ $$.'), false);
+  assert.equal(hasRichFormatting('a | b | c'), false);
 });

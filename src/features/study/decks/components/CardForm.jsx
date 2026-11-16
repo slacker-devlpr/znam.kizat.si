@@ -3,6 +3,7 @@ import { ArrowRight, ArrowRightLeft, TextCursorInput } from 'lucide-react';
 import { Field } from '../../shared/components/Field.jsx';
 import { SheetCloseButton, useSheetClose } from '../../shared/components/Sheet.jsx';
 import { ClozeText } from '../../shared/components/ClozeText.jsx';
+import { hasRichFormatting } from '../../shared/lib/richText.js';
 import { normalizeCloze } from '../../../../../shared/cloze.js';
 
 const CARD_TYPES = [
@@ -30,6 +31,9 @@ export function CardForm({
   const answerCount = normalized?.back ? normalized.front.split(normalized.back).length - 1 : 0;
   const invalidCloze = type === 'cloze' && answerCount !== 1;
   const canSave = cleanFront !== '' && cleanBack !== '' && !invalidCloze;
+  // Namig o Markdownu in LaTeXu pokažemo le, kadar je oblikovanje v vnosu res
+  // prisotno; pri navadnih karticah bi bila to le dodatna šum.
+  const showRichTextHint = hasRichFormatting(front) || hasRichFormatting(back);
 
   const submit = (e) => {
     e.preventDefault();
@@ -119,10 +123,12 @@ export function CardForm({
           placeholder="Odgovor ali razlaga"
         />
       )}
-      <p className="cardform__hint">
-        Podprta sta Markdown in LaTeX: <code>**pomembno**</code>, seznami in{' '}
-        <code>$x^2$</code> se izrišejo samodejno.
-      </p>
+      {showRichTextHint && (
+        <p className="cardform__hint">
+          Podprta sta Markdown in LaTeX: <code>**pomembno**</code>, seznami in{' '}
+          <code>$x^2$</code> se izrišejo samodejno.
+        </p>
+      )}
       <div className="form-actions">
         <SheetCloseButton className="btn btn--secondary" onClose={onCancel}>
           Prekliči
