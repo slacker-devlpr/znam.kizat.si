@@ -61,3 +61,18 @@ test('leaves cards without the answer or a blank untouched', () => {
   });
   assert.deepEqual(normalizeCloze('', 'sonce'), { front: '', back: 'sonce' });
 });
+
+test('uskladi LaTeX odgovor z drugačnimi presledki in zunanjimi dolarskimi oklepaji', () => {
+  assert.deepEqual(normalizeCloze('Vrednost $ \\frac{1}{2} $ je polovica.', '$\\frac{1}{2}$'), {
+    front: 'Vrednost $ \\frac{1}{2} $ je polovica.',
+    back: '$ \\frac{1}{2} $',
+  });
+
+  const formula = String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`;
+  const result = normalizeCloze(
+    `Rešitvi enačbe sta $x = ${formula}$.`,
+    `$${formula}$`
+  );
+  assert.equal(result.front, `Rešitvi enačbe sta $x = ${formula}$.`);
+  assert.equal(result.back, formula);
+});

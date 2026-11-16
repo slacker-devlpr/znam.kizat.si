@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layers, Sparkles } from 'lucide-react';
-import { Sheet } from '../../shared/components/Sheet.jsx';
+import { Sheet, SheetAction, SHEET_CLOSE_MS } from '../../shared/components/Sheet.jsx';
 import { DeckSelect } from '../../shared/components/DeckSelect.jsx';
 import { makeId } from '../../shared/lib/utils.js';
 import { CardReviewList, CardReviewSheets } from '../../decks/components/CardReview.jsx';
@@ -17,14 +17,47 @@ export function TutorDeckActionSheet({ message, decks, error, busy = false, onCo
   const [deckId, setDeckId] = useState('');
   const [preview, setPreview] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [closing, setClosing] = useState(false);
   const isCreate = action.type === 'create_deck';
   const targetDeck = decks.find((deck) => deck.id === deckId);
   const chosen = cards.filter((card) => selected.includes(card.id));
   const hasTarget = isCreate || Boolean(targetDeck);
-  const canConfirm = hasTarget && chosen.length > 0 && !busy;
+  const canConfirm = hasTarget && chosen.length > 0 && !busy && !closing;
   const deckColor = isCreate ? undefined : targetDeck?.color || DEFAULT_DECK_COLOR;
 
   const cancel = () => onCancel(message);
+
+  // Zaprtje s strani gumbov v nogi naj sproži animacijo plošče, ne pa še
+  // enkrat zavrniti predloga. Odločitev zato izvedemo šele po animaciji.
+  const closingRef = useRef(false);
+  const skipCloseRef = useRef(false);
+  const closeTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    },
+    []
+  );
+
+  const handleClose = () => {
+    if (skipCloseRef.current) {
+      skipCloseRef.current = false;
+      return;
+    }
+    cancel();
+  };
+
+  const runAfterClose = (action) => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    skipCloseRef.current = true;
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      action();
+    }, SHEET_CLOSE_MS);
+  };
 
   const toggle = (id) =>
     setSelected((ids) =>
@@ -42,39 +75,35 @@ export function TutorDeckActionSheet({ message, decks, error, busy = false, onCo
     <>
       <Sheet
         title="Predlog tutorja"
-        onClose={cancel}
+        onClose={handleClose}
         dismissable={false}
         dragToClose
         closeOnBackdrop={false}
         dataDeckColor={deckColor}
         footer={
           <div className="form-actions">
-            {/* Navadna gumba (ne SheetAction), ker SheetAction ploščo samodejno
-                zapre in bi zaprtje sprožilo onClose (= zavrnitev predloga)
-                hkrati s potrditvijo. Ploščo zapre šele sprememba stanja
-                sporočila po uspešni odločitvi. */}
-            <button
-              type="button"
+            <SheetAction
               className="btn btn--secondary"
-              disabled={busy}
-              onClick={cancel}
+              disabled={busy || closing}
+              onAction={() => runAfterClose(cancel)}
             >
               Zavrni predlog
-            </button>
-            <button
-              type="button"
+            </SheetAction>
+            <SheetAction
               className="btn btn--primary"
               disabled={!canConfirm}
-              onClick={() =>
-                onConfirm(
-                  message,
-                  deckId,
-                  chosen.map(({ front, back, type }) => ({ front, back, type }))
+              onAction={() =>
+                runAfterClose(() =>
+                  onConfirm(
+                    message,
+                    deckId,
+                    chosen.map(({ front, back, type }) => ({ front, back, type }))
+                  )
                 )
               }
             >
               {busy ? 'Uveljavljam …' : isCreate ? 'Ustvari komplet' : `Dodaj ${chosen.length}`}
-            </button>
+            </SheetAction>
           </div>
         }
       >

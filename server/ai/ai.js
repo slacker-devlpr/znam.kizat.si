@@ -255,14 +255,16 @@ export function parseCardsJson(text) {
       let front = String(c && c.front != null ? c.front : '').trim();
       let back = String(c && c.back != null ? c.back : '').trim();
       if (type === 'cloze') ({ front, back } = normalizeCloze(front, back));
+      if (!front || !back) return null;
+      // Če odgovora tudi po normalizaciji ni mogoče najti natanko enkrat
+      // (pogosto pri LaTeXu), kartice ne zavržemo tiho. Vsebino ohranimo kot
+      // enosmerno kartico, uporabnik pa jo lahko v pregledu uredi.
+      if (type === 'cloze' && front.split(back).length !== 2) {
+        return { front, back, type: 'oneway' };
+      }
       return { front, back, type };
     })
-    .filter(
-      (c) =>
-        c.front &&
-        c.back &&
-        (c.type !== 'cloze' || c.front.split(c.back).length === 2)
-    );
+    .filter(Boolean);
 }
 
 async function generateCards(messageContent, maxTokens) {
