@@ -36,6 +36,28 @@ export function getHorizontalSwipeDirection(start, end) {
   return deltaX < 0 ? 'left' : 'right';
 }
 
+// Vodoravni poteg znotraj široke tabele, bloka kode ipd. pripada temu elementu
+// in ne sme zapreti pogovora ali zamenjati strani. Poiščemo prednika, ki se
+// dejansko drsi vodoravno (ima overflow in večjo vsebino od vidne širine).
+export function isInsideHorizontalScroller(
+  target,
+  readStyle = (node) => window.getComputedStyle(node),
+  root = typeof document !== 'undefined' ? document.body : null
+) {
+  let node = target && target.nodeType === 1 ? target : null;
+  while (node && node !== root) {
+    const { overflowX } = readStyle(node);
+    if (
+      (overflowX === 'auto' || overflowX === 'scroll') &&
+      node.scrollWidth > node.clientWidth + 1
+    ) {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
 export function cardCountWord(count) {
   return count === 1 ? 'flashcard' : count === 2 ? 'flashcarda' : 'flashcardov';
 }

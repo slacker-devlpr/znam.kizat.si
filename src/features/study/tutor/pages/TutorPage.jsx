@@ -21,6 +21,7 @@ import {
 import {
   makeId,
   getHorizontalSwipeDirection,
+  isInsideHorizontalScroller,
   hoursLabel,
   readSkeletonCount,
   writeSkeletonCount,
@@ -305,7 +306,14 @@ export function TutorPage({
     const el = scrollRef.current;
     if (!el || !activeChat) return;
     if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
-  }, [activeChat?.id, activeChat?.messages.length, lastMessage?.text, lastMessage?.reasoning, sending]);
+  }, [
+    activeChat?.id,
+    activeChat?.messages.length,
+    lastMessage?.text,
+    lastMessage?.reasoning,
+    lastMessage?.suggestions,
+    sending,
+  ]);
 
   // Ob prvem prikazu se seznam začne na vrhu; ob vrnitvi obnovimo položaj.
   useLayoutEffect(() => {
@@ -320,8 +328,19 @@ export function TutorPage({
     }
   }, [activeChat, historyLoading]);
 
-  const runSend = async () => {
-    if (!canSend) return;
+  // Pošlje sporočilo. Če podamo besedilo (npr. klik na predlagani odgovor),
+  // uporabimo njega namesto vsebine vnosnega polja.
+  const runSend = async (presetText) => {
+    const outgoing = typeof presetText === 'string' ? presetText.trim() : trimmed;
+    if (
+      (!outgoing && !image) ||
+      sending ||
+      decisionPending ||
+      pendingDeckActionMessage ||
+      outOfTokens
+    ) {
+      return;
+    }
 
     let chat = activeChat;
     const isFirstQuestion = !chat;
@@ -339,7 +358,7 @@ export function TutorPage({
     }
 
     const chatId = chat.id;
-    const userMsg = { id: makeId('t'), role: 'user', text: trimmed, image: image || null };
+    const userMsg = { id: makeId('t'), role: 'user', text: outgoing, image: image || null };
     const assistantMsg = { id: makeId('t'), role: 'assistant', text: '' };
 
     setActiveChat((c) =>
@@ -348,7 +367,7 @@ export function TutorPage({
     setChats((prev) =>
       prev.map((c) =>
         c.id === chatId
-          ? { ...c, updatedAt: Date.now(), preview: previewText(trimmed, image) }
+          ? { ...c, updatedAt: Date.now(), preview: previewText(outgoing, image) }
           : c
       )
     );
@@ -402,11 +421,30 @@ export function TutorPage({
     try {
       const result = await sendMessage(
         chatId,
-        { text: trimmed, image: image || null },
+        { text: outgoing, image: image || null },
         onDelta,
         (event) => {
           if (event.type === 'deck_action_start') setDeckActionThinking(true);
           if (event.type === 'tokens') onTokensChange?.(event.tokens);
+          if (event.type === 'suggestions' && Array.isArray(event.suggestions)) {
+            // Predloge pripnemo na pravkar nastali odgovor; prikažejo se takoj,
+            // ko se pisanje konča (glej TutorConversation).
+            const suggestions = event.suggestions.filter(
+              (suggestion) => typeof suggestion === 'string' && suggestion.trim() !== ''
+            );
+            if (suggestions.length > 0) {
+              setActiveChat((c) =>
+                c?.id === chatId
+                  ? {
+                      ...c,
+                      messages: c.messages.map((message) =>
+                        message.id === assistantMsg.id ? { ...message, suggestions } : message
+                      ),
+                    }
+                  : c
+              );
+            }
+          }
           if (event.type === 'retry') {
             // Model popravlja neveljaven predlog kartic; začnemo odgovor znova.
             buffer.text = '';
@@ -454,7 +492,7 @@ export function TutorPage({
       if (isFirstQuestion && responseText.trim()) {
         try {
           const answerExcerpt = responseText.trim().slice(0, 300);
-          const titleSource = `Vprašanje: ${trimmed}\nOdgovor: ${answerExcerpt}`;
+          const titleSource = `Vprašanje: ${outgoing}\nOdgovor: ${answerExcerpt}`;
           const generated = await apiGenerateChatTitle(chatId, titleSource);
           setChats((prev) =>
             prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
@@ -659,6 +697,11 @@ export function TutorPage({
       swipeStartRef.current = null;
       return;
     }
+    // Vodoravno drsenje tabele ali bloka kode ne sme zapreti pogovora.
+    if (isInsideHorizontalScroller(event.target)) {
+      swipeStartRef.current = null;
+      return;
+    }
     const touch = event.touches[0];
     swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
   };
@@ -708,6 +751,8 @@ export function TutorPage({
             applyingMessageId={applyingMessageId}
             scrollRef={scrollRef}
             onBack={backToList}
+            onPickSuggestion={(suggestion) => runSend(suggestion)}
+            suggestionsDisabled={outOfTokens}
           />
         ) : (
           <TutorHistory
@@ -774,7 +819,7 @@ export function TutorPage({
           <button
             type="button"
             className="tutor-send"
-            onClick={runSend}
+            onClick={() => runSend()}
             disabled={!canSend}
             aria-label="Pošlji sporočilo"
           >

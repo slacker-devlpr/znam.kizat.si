@@ -13,6 +13,7 @@ import {
   buildDeckActionRetryInput,
   createDeckActionStreamParser,
 } from '../ai/deck-actions.js';
+import { createSuggestionsStreamParser } from '../ai/suggestions.js';
 import {
   applySecurityHeaders,
   clientIp,
@@ -82,20 +83,23 @@ export async function handleChatMessage(req, res, user, chatId) {
   let activeAttempt = null;
 
   // En prehod modela: pretočno pisanje, zaznava predloga kartic in obračun
-  // dodatnega kredita takoj, ko model začne pisati blok <deck_action>.
+  // dodatnega kredita takoj, ko model začne pisati blok <deck_action>. Isti
+  // odgovor na koncu vsebuje še blok <suggestions> s predlaganima vprašanjema;
+  // ta blok se iz toka odstrani in uporabniku ni nikoli izpisan.
   const runAttempt = async (attemptMessages) => {
-    const attempt = { text: '', reasoning: '', action: null, error: null, raw: '' };
+    const attempt = {
+      text: '',
+      reasoning: '',
+      action: null,
+      error: null,
+      raw: '',
+      suggestions: [],
+    };
     activeAttempt = attempt;
     const actionParser = createDeckActionStreamParser();
-    for await (const chunk of streamTutor(attemptMessages)) {
-      if (chunk.type === 'reasoning') {
-        attempt.reasoning += chunk.delta;
-        write({ type: 'reasoning', delta: chunk.delta });
-        continue;
-      }
-      if (chunk.type !== 'text') continue;
+    const suggestionsParser = createSuggestionsStreamParser();
 
-      const parsed = actionParser.push(chunk.delta);
+    const handleParsed = async (parsed) => {
       if (parsed.started) {
         if (!deckActionCharged) {
           try {
@@ -113,7 +117,24 @@ export async function handleChatMessage(req, res, user, chatId) {
         attempt.text += parsed.text;
         write({ type: 'text', delta: parsed.text });
       }
+    };
+
+    for await (const chunk of streamTutor(attemptMessages)) {
+      if (chunk.type === 'reasoning') {
+        attempt.reasoning += chunk.delta;
+        write({ type: 'reasoning', delta: chunk.delta });
+        continue;
+      }
+      if (chunk.type !== 'text') continue;
+
+      const withoutSuggestions = suggestionsParser.push(chunk.delta);
+      await handleParsed(actionParser.push(withoutSuggestions.text));
     }
+
+    // Zadržano besedilo (npr. delna značka) ob koncu pošljemo naprej, šele
+    // nato zaključimo parser predloga kartic.
+    const suggestionResult = suggestionsParser.finish();
+    await handleParsed(actionParser.push(suggestionResult.text));
 
     const parsed = actionParser.finish();
     if (parsed.text) {
@@ -123,6 +144,7 @@ export async function handleChatMessage(req, res, user, chatId) {
     attempt.action = parsed.action;
     attempt.error = parsed.error;
     attempt.raw = parsed.raw;
+    attempt.suggestions = suggestionResult.suggestions;
     return attempt;
   };
 
@@ -131,6 +153,7 @@ export async function handleChatMessage(req, res, user, chatId) {
     assistantText = first.text;
     reasoning = first.reasoning;
     deckAction = first.action;
+    let suggestions = first.suggestions;
 
     if (first.error) {
       // Predlog kartic je bil neveljaven: počistimo prikazani odgovor in model
@@ -142,6 +165,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       assistantText = retry.text;
       reasoning = retry.reasoning;
       deckAction = retry.action;
+      suggestions = retry.suggestions;
       if (!retry.action) {
         const failure = `\n\n${DECK_ACTION_FAILED_MESSAGE}`;
         assistantText += failure;
@@ -156,6 +180,14 @@ export async function handleChatMessage(req, res, user, chatId) {
       reasoning,
       deckAction,
     });
+
+    // Predlogi so že del tega odgovora; ob predlogu kartic jih izpustimo, ker
+    // uporabnik najprej potrdi ali zavrne predlog. Brez kreditov bi bila gumba
+    // neuporabna, zato jih takrat ne prikažemo.
+    if (!deckAction && remaining > 0 && suggestions.length > 0) {
+      write({ type: 'suggestions', suggestions });
+    }
+
     write({
       type: 'done',
       tokens: remaining,

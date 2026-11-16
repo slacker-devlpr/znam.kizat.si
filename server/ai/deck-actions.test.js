@@ -77,6 +77,25 @@ test('rejects invalid cloze cards and proposals that exceed the card limit', () 
   );
 });
 
+test('keeps the short intro that follows the action block visible', () => {
+  const parser = createDeckActionStreamParser();
+  const chunks = [
+    '<deck_action>{"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}</deck_action>',
+    'Pripravil sem predlog kartic. Preglej ga in potrdi, kar želiš dodati.',
+  ];
+  let visible = '';
+  for (const chunk of chunks) visible += parser.push(chunk).text;
+  const final = parser.finish();
+  visible += final.text;
+
+  assert.equal(
+    visible,
+    'Pripravil sem predlog kartic. Preglej ga in potrdi, kar želiš dodati.'
+  );
+  assert.equal(final.action.type, 'add_cards');
+  assert.equal(final.error, null);
+});
+
 test('adds the persisted proposal decision to the next tutor input', () => {
   const accepted = buildAiInput([
     {

@@ -12,7 +12,7 @@ import { ShareRequestDialog } from './decks/components/ShareRequestDialog.jsx';
 import { TOKEN_CAP, nav } from './shared/content.js';
 import { useAppState } from './state/useAppState.js';
 import { LoadingScreen } from './shared/components/LoadingScreen.jsx';
-import { getHorizontalSwipeDirection } from './shared/lib/utils.js';
+import { getHorizontalSwipeDirection, isInsideHorizontalScroller } from './shared/lib/utils.js';
 import { InstallShortcutDialog } from './shared/components/InstallShortcutDialog.jsx';
 import { shouldShowInstallPrompt } from './shared/lib/installPrompt.js';
 import { api } from './shared/lib/api.js';
@@ -119,6 +119,12 @@ export function AppShell({ user, onSignOut }) {
       target instanceof Element &&
       target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .sheet-overlay, .deckfilter, .tutor-composer')
     ) {
+      swipeStartRef.current = null;
+      return;
+    }
+
+    // Tabele, bloki kode in podobni vodoravno drsni elementi obdržijo gesto zase.
+    if (isInsideHorizontalScroller(target)) {
       swipeStartRef.current = null;
       return;
     }

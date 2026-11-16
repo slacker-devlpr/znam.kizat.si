@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, X } from 'lucide-react';
+import { Bot, ChevronLeft, Reply, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
@@ -15,6 +15,8 @@ export function TutorConversation({
   applyingMessageId,
   scrollRef,
   onBack,
+  onPickSuggestion,
+  suggestionsDisabled = false,
 }) {
   const [expandedImage, setExpandedImage] = useState(null);
   const [closing, setClosing] = useState(false);
@@ -87,6 +89,14 @@ export function TutorConversation({
 
           const isLast = index === chat.messages.length - 1;
           const isThinking = isLast && sending && message.text === '';
+          // Predlagani odgovori se pokažejo šele, ko je pisanje končano, in le
+          // pod zadnjim sporočilom — s tem pošiljanje novega sporočila (ali
+          // nadaljevanje pogovora) stare predloge samodejno skrije.
+          const showSuggestions =
+            isLast &&
+            !sending &&
+            Array.isArray(message.suggestions) &&
+            message.suggestions.length > 0;
 
           return (
             <div key={message.id} className="msg msg--assistant">
@@ -106,6 +116,26 @@ export function TutorConversation({
                   />
                 )}
                 {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
+                {showSuggestions && (
+                  <div
+                    className="msg__suggestions"
+                    role="group"
+                    aria-label="Predlagana nadaljevalna vprašanja"
+                  >
+                    {message.suggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        className="msg__suggestion"
+                        onClick={() => onPickSuggestion?.(suggestion)}
+                        disabled={suggestionsDisabled}
+                      >
+                        <Reply size={16} strokeWidth={2} aria-hidden="true" />
+                        <span>{suggestion}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {message.deckActionDecision && (
                   <p className="tutor-deck-action__status" role="status">
                     {message.deckActionDecision === 'rejected'

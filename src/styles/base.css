@@ -28,6 +28,9 @@ html {
 html,
 body {
   overflow-x: hidden;
+  /* Vodoravni poteg ob robu široke tabele naj ne sproži brskalnikovega
+     pomika naprej/nazaj, ki bi zapustil pogovor. */
+  overscroll-behavior-x: none;
 }
 
 /* Skrij vidne drsnike (palec drsnika) — vsebina ostane drsljiva. */

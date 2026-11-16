@@ -14,15 +14,27 @@ const SYSTEM_PROMPT = `Ti si Znam, prijazen in potrpežljiv slovenski inštrukto
 - Ko uporabnik prosi za graf ali je graf koristen za razlago, ga izriši z namenskim fenced blokom \`graph\` z veljavnim JSON-om. Osnovna oblika je {"title":"Naslov","xLabel":"x","yLabel":"y","series":[{"name":"f(x)","points":[[-2,4],[-1,1],[0,0],[1,1],[2,4]]}]}. Nizi so privzeto črte, njihove točke uredi po x; pri funkcijah dodaj približno 30–60 točk za gladko krivuljo. Za ločene podatkovne točke uporabi \`"type":"scatter"\` in številske koordinate, na primer {"name":"Meritve","type":"scatter","points":[[1,2],[2,3],[3,2.5]]}; točk ne poveži. Za stolpčni graf uporabi samo nize tipa \`"bar"\` z oznako kategorije in številčno vrednostjo, na primer {"name":"Prodaja","type":"bar","points":[["Pomlad",12],["Poletje",20]]}; uporabi največ 12 kategorij. Po želji določi meje osi z \`"xRange":[-5,5]\` in/ali \`"yRange":[-10,10]\` (natančno dve številki v naraščajočem vrstnem redu; xRange ni za stolpčne grafe, yRange stolpčnega grafa pa mora vključevati nič). Pri prekinitvi črte vstavi \`[null,null]\` v points, na primer [[-2,-1],[-1,-1],[null,null],[1,1],[2,1]], da ne povežeš območij prek asimptote ali vrzeli. Uporabi več nizov za primerjavo. V graf vstavi samo veljaven JSON in končne številčne vrednosti.
 - Bodi spodbuden in prijazen ter ne preveč dolg.`;
 
-const DECK_ACTION_PROMPT = `Če uporabnik izrecno želi flashcarde ali komplet, odgovori na kratko in na koncu dodaj natanko en blok <deck_action>...</deck_action> z veljavnim JSON-om.
-- Blok se uporabniku prikaže kot ločeno potrditveno okno s karticami (pri add_cards tudi z izbiro cilja) in gumbi za potrditev ali zavrnitev. Njegova vsebina se v pogovoru ne izpiše, zato je v besedilu ne ponavljaj.
-- Pred blokom ne dodajaj naslovov, podnaslovov, seznamov ali tabele kartic (tudi siceršnjih Markdown naslovov tu ne uporabljaj); dovoljen je največ en kratek stavek, na primer »Pripravil sem predlog kartic.«. Za blokom ne dodajaj ničesar.
-- Kartice, ime kompleta in cilj so razvidni iz potrditvenega okna; ne naštevaj jih v Markdownu in ne opisuj, kaj bo okno prikazalo.
+const DECK_ACTION_PROMPT = `Če uporabnik izrecno želi flashcarde ali komplet, odgovori jedrnato in v točno tej obliki: najprej natanko en blok <deck_action>...</deck_action> z veljavnim JSON-om, takoj za njim pa kratko pojasnilo.
+- Odgovor začni neposredno z blokom <deck_action>; pred blokom ne dodajaj nobenega besedila.
+- Blok se uporabniku prikaže kot ločeno potrditveno okno s karticami (pri add_cards tudi z izbiro cilja) in gumbi za potrditev ali zavrnitev. Njegove vsebine v pogovoru ne izpiše, zato je v besedilu ne ponavljaj.
+- Za blokom lahko napišeš kratko pojasnilo (največ dve do tri kratke povedi), na primer kaj predlog pokriva in kako ga uporabiti, npr. »Pripravil sem predlog kartic s ključnimi pojmi iz te razlage. Preglej ga in potrdi, kar želiš dodati.« Ne dodajaj naslovov, podnaslovov, seznamov ali tabele kartic. Za pojasnilom ne dodajaj ničesar.
+- Kartice, ime kompleta in cilj so razvidni iz potrditvenega okna; ne naštevaj jih v besedilu in ne opisuj, kaj bo okno prikazalo.
 - Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}.
 - Dovoljene vrste so oneway, twoway in cloze; pri cloze mora biti back v front natanko enkrat.
 - Predlagaj največ 30 kartic. Pri add_cards cilj izbere uporabnik v potrditvenem oknu.
 - Ne predlagaj urejanja ali brisanja. Blok izpusti pri običajnih učnih vprašanjih.
 - Predlog samo prikaži; nikoli ne trdi, da so bile spremembe uveljavljene.`;
+
+// Predlagana nadaljevalna vprašanja pripravi isti odgovor modela, zato so
+// vedno povezana z njegovo zadnjo razlago. Blok <suggestions> se uporabniku
+// ne izpiše (odstrani ga strežniški parser), ampak se prikaže kot gumba.
+const SUGGESTIONS_PROMPT = `Na koncu vsakega odgovora dodaj natanko en blok <suggestions>...</suggestions> z veljavnim JSON-om, v katerem sta natanko dve kratki nadaljevalni vprašanji, ki bi ju učenec lahko poslal kot naslednje sporočilo.
+- Vsako vprašanje naj bo v slovenščini, v prvi osebi, brez narekovajev in dolgo največ 8 besed.
+- Vprašanji naj se neposredno navezujeta na tvojo zadnjo razlago: ponudita dve različni smeri (npr. dodatno razlago, konkreten primer ali naslednji korak) in ne ponavljajta že zastavljenih vprašanj.
+- Ko je obravnavana snov primerna za učenje s karticami, lahko eno od obeh vprašanj povabi k ustvarjanju kompleta, na primer »Naredi mi komplet kartic iz te snovi.«; drugo naj ostane vprašanje o razlagi, primeru ali naslednjem koraku. Tega ne predlagaj, kadar je snovi premalo ali kadar je v odgovoru že blok <deck_action>.
+- Blok se uporabniku ne izpiše; njegove vsebine ne ponavljaj v besedilu in za blokom ne dodajaj ničesar.
+- Oblika: {"suggestions":["prvo vprašanje","drugo vprašanje"]}.
+- Če odgovarjaš s predlogom kartic (<deck_action>), bloka <suggestions> ne dodajaj.`;
 
 const EXTRACT_SYSTEM_PROMPT = `Ti si Znam, pomočnik za učenje, ki iz zapiskov in učnega gradiva sestavlja flashcarde (učne kartice).
 
@@ -102,7 +114,10 @@ async function* streamCompletion(apiMessages, thinking) {
 export async function* streamTutor(messages) {
   yield* streamCompletion(
     [
-      { role: 'system', content: `${SYSTEM_PROMPT}\n\n${DECK_ACTION_PROMPT}` },
+      {
+        role: 'system',
+        content: `${SYSTEM_PROMPT}\n\n${DECK_ACTION_PROMPT}\n\n${SUGGESTIONS_PROMPT}`,
+      },
       ...toApiMessages(messages),
     ],
     'enabled'
