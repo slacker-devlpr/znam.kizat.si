@@ -4,6 +4,7 @@ import { Sheet, SheetAction, SHEET_CLOSE_MS } from '../../shared/components/Shee
 import { CardForm } from './CardForm.jsx';
 import { makeId, hoursLabel } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { EXTRACT_COST } from '../../shared/content.js';
 import { extractCardsFromFile } from '../lib/extract.js';
 import { CardTypeBadge, cardTypeLabel } from './CardTypeBadge.jsx';
 import {
@@ -84,6 +85,10 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
   const cameraRef = useRef(null);
 
   const outOfTokens = (tokens ?? 0) <= 0;
+  const insufficientTokens = (tokens ?? 0) < EXTRACT_COST;
+  const creditNote = outOfTokens
+    ? `Zmanjkalo ti je kreditov. +6 kreditov dobiš ${hoursLabel(nextTopUpHours)}.`
+    : `Za ustvarjanje flashcardov potrebuješ ${EXTRACT_COST} kredita, na voljo pa imaš samo ${tokens} kredit.`;
 
   const goTo = (next) => {
     if (next === stepRef.current) return;
@@ -166,7 +171,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
             type="button"
             className="addchoose__option"
             onClick={() => goTo('source')}
-            disabled={outOfTokens}
+            disabled={insufficientTokens}
           >
             <span className="addchoose__icon">
               <ScanLine size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -176,10 +181,10 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
               <small>Znam prebere zapiske in predlaga flashcarde.</small>
             </span>
           </button>
-          {outOfTokens && (
+          {insufficientTokens && (
             <p className="credit-note">
               <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Zmanjkalo ti je kreditov. +6 kreditov dobiš {hoursLabel(nextTopUpHours)}.</span>
+              <span>{creditNote}</span>
             </p>
           )}
         </div>
@@ -203,7 +208,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
             type="button"
             className="addsource__option"
             onClick={() => cameraRef.current?.click()}
-            disabled={outOfTokens}
+            disabled={insufficientTokens}
           >
             <Camera size={28} strokeWidth={1.75} aria-hidden="true" />
             <span>Poslikaj zapiske</span>
@@ -212,7 +217,7 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
             type="button"
             className="addsource__option"
             onClick={() => fileRef.current?.click()}
-            disabled={outOfTokens}
+            disabled={insufficientTokens}
           >
             <Upload size={28} strokeWidth={1.75} aria-hidden="true" />
             <span>Naloži datoteko</span>
@@ -221,10 +226,10 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
             PDF, Word, PowerPoint ali PNG, JPEG, WebP, GIF, BMP in TIFF. Največ{' '}
             {MAX_FLASHCARD_SOURCE_SIZE_MB} MB.
           </p>
-          {outOfTokens && (
+          {insufficientTokens && (
             <p className="credit-note">
               <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Zmanjkalo ti je kreditov. +6 kreditov dobiš {hoursLabel(nextTopUpHours)}.</span>
+              <span>{creditNote}</span>
             </p>
           )}
           {error && <p className="addsource__error">{error}</p>}
