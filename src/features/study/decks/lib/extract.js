@@ -3,14 +3,19 @@ import { MAX_FLASHCARD_DIRECT_UPLOAD_BYTES } from '../../../../../shared/flashca
 async function readJsonResponse(res) {
   if (!res.ok) {
     let message = 'Prišlo je do napake na strežniku.';
+    let tokens = null;
     try {
       const data = await res.json();
       if (data && data.error) message = data.error;
+      if (data && typeof data.tokens === 'number') tokens = data.tokens;
     } catch {
       /* telo ni JSON */
     }
     const err = new Error(message);
     err.status = res.status;
+    // Tudi neuspešna pretvorba lahko porabi kredite; strežnik vrne novo stanje,
+    // da ga prikaz takoj prevzame.
+    if (typeof tokens === 'number') err.tokens = tokens;
     throw err;
   }
 

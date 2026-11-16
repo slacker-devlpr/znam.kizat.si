@@ -63,7 +63,7 @@ Pravila:
 - "twoway" uporabi le, kadar sta obe strani kratki, enoznačni in se smiselno prikličeta v obe smeri.
 - "cloze" uporabi za pomembno besedo ali frazo v stavku, ki vsebuje dovolj konteksta za ugibanje. "front" naj bo celoten stavek z odgovorom, zapisanim brez oznak vrzeli (brez {{ }}, ___, [...] in podobnega); "back" pa točen del stavka, ki se v njem pojavi natanko enkrat — tudi kadar je zapisan v LaTeXu. Namig v oklepajih, npr. (delati), lahko dodaš; ostane viden in ni del odgovora. Vrzel v predogledu nariše aplikacija. Primer: {"type":"cloze","front":"Jaz delam (delati) vsak dan.","back":"delam"}.
 - Če tip ni očiten ali bi bila obratna stran dvoumna, izberi "oneway".
-- Če v viru ni prepoznavne snovi, vrni prazno polje [].`;
+- Če v viru ni prepoznavne snovi, vrni {"cards":[]}.`;
 
 let client = null;
 

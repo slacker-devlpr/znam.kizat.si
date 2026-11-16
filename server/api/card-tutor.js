@@ -58,7 +58,7 @@ export async function handleCardTutor(req, res, user) {
     }
     write({ type: 'done', tokens: remaining });
   } catch (err) {
-    write({ type: 'error', message: friendlyAiError(err) });
+    write({ type: 'error', message: friendlyAiError(err), tokens: remaining });
   }
   res.end();
 }

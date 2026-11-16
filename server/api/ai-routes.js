@@ -113,6 +113,9 @@ export async function handleAiRoutes({ req, res, seg, method, user }) {
     let blobPathname = null;
     let response;
     let responseError;
+    // Stanje po morebitnem obračunu; tudi ob neuspešni pretvorbi ga vrnemo
+    // odjemalcu, da se prikaz kreditov takoj uskladi s strežnikom.
+    let remaining;
     try {
       let upload;
       if (String(req.headers['content-type'] || '').includes('application/json')) {
@@ -139,7 +142,7 @@ export async function handleAiRoutes({ req, res, seg, method, user }) {
       }
 
       try {
-        const remaining = await spendTokens(user.id, EXTRACT_COST);
+        remaining = await spendTokens(user.id, EXTRACT_COST);
         const cards = await extractCards(upload);
         response = { cards, tokens: remaining };
       } catch (err) {
@@ -160,7 +163,11 @@ export async function handleAiRoutes({ req, res, seg, method, user }) {
       }
     }
     if (responseError) {
-      sendApiError(res, responseError);
+      sendApiError(
+        res,
+        responseError,
+        typeof remaining === 'number' ? { tokens: remaining } : undefined
+      );
       return true;
     }
     sendJson(res, 200, response);

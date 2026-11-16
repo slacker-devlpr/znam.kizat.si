@@ -85,7 +85,10 @@ export function CardTutorSheet({
           card: buildCardContext({ deckName, card, reverse, revealed }),
           messages: history.map((m) => ({ role: m.role, text: m.text })),
         },
-        onDelta
+        onDelta,
+        (event) => {
+          if (event.type === 'tokens') onTokensChange?.(event.tokens);
+        }
       );
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
     } catch (err) {

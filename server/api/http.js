@@ -135,9 +135,10 @@ export function sendJson(res, status, body) {
   res.end(payload);
 }
 
-export function sendError(res, status, message, code) {
+export function sendError(res, status, message, code, extra) {
   const body = { error: message };
   if (code) body.code = code;
+  if (extra && typeof extra === 'object') Object.assign(body, extra);
   sendJson(res, status, body);
 }
 
@@ -225,13 +226,13 @@ export async function getAuthUser(req) {
   }
 }
 
-export function sendApiError(res, err) {
+export function sendApiError(res, err, extra) {
   const status = err instanceof ApiError ? err.status : 500;
   // Notranjih podrobnosti napak ne razkrivamo odjemalcu.
   const message =
     err instanceof ApiError ? err.message : 'Prišlo je do napake na strežniku.';
   if (status >= 500) console.error(err);
-  sendError(res, status, message, err instanceof ApiError ? err.code : undefined);
+  sendError(res, status, message, err instanceof ApiError ? err.code : undefined, extra);
 }
 
 // Normalizira in omeji niz vnosa na dovoljeno dolžino.

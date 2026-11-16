@@ -77,7 +77,7 @@ export function CardForm({
         placeholder={
           type === 'cloze'
             ? 'Mitoza se konča z nastankom dveh celic.'
-            : 'Vprašanje ali pojem (npr. $x^2$)'
+            : 'Vprašanje ali pojem'
         }
         textarea
         rows={type === 'cloze' ? 3 : 2}

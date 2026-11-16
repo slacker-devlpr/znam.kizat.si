@@ -22,8 +22,9 @@ export function buildCardContext({ deckName, card, reverse, revealed }) {
 }
 
 // Pošlje celoten pogovor in sproti kliče onDelta z vsakim koščkom odgovora.
+// Prek onEvent prejme dogodke toka (npr. novo stanje kreditov ob napaki).
 // Vrne { tokens } (novo stanje kreditov).
-export async function sendCardTutorMessage({ card, messages }, onDelta) {
+export async function sendCardTutorMessage({ card, messages }, onDelta, onEvent) {
   const res = await fetch('/api/ai/card-tutor', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -44,5 +45,5 @@ export async function sendCardTutorMessage({ card, messages }, onDelta) {
     throw err;
   }
 
-  return readNdjsonStream(res, onDelta);
+  return readNdjsonStream(res, onDelta, onEvent);
 }

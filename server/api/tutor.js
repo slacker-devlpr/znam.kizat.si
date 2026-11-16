@@ -224,7 +224,7 @@ export async function handleChatMessage(req, res, user, chatId) {
           reasoning,
         }).catch(() => {});
       }
-      write({ type: 'error', message: friendlyAiError(err) });
+      write({ type: 'error', message: friendlyAiError(err), tokens: remaining });
     }
   }
   res.end();

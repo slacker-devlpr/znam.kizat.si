@@ -107,6 +107,8 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
       setSelected(withIds.map((c) => c.id));
       goTo('review');
     } catch (err) {
+      // Strežnik kredite porabi pred pretvorbo; ob napaki vrne novo stanje.
+      if (typeof err.tokens === 'number') onTokensChange?.(err.tokens);
       setError(err.message || 'Branja zapiskov ni uspelo. Poskusi znova.');
       goTo('source');
     }
