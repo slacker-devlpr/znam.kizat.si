@@ -154,9 +154,8 @@ export function PracticePage({
   }, [current]);
 
   const totalShowings = answered + queue.length;
-  // Pri eni sami kartici ni vmesnega napredka — drsnik naj bo že na koncu.
   const progress =
-    finished || totalShowings === 1
+    finished
       ? 100
       : totalShowings
         ? Math.round((answered / totalShowings) * 100)
