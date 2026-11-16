@@ -1,5 +1,6 @@
 import { ApiError } from '../accounts/users.js';
 import { isDeckColor } from '../../shared/deckColors.js';
+import { normalizeCloze } from '../../shared/cloze.js';
 
 export const MAX_DECK_NAME = 100;
 export const MAX_CARD_TEXT = 4000;
@@ -41,8 +42,10 @@ export function cleanCardInput(card) {
   const type = card?.type == null ? 'oneway' : card.type;
   if (!CARD_TYPES.has(type)) throw new ApiError(400, 'Neveljavna vrsta flashcarda.');
 
-  const front = cleanText(card?.front, MAX_CARD_TEXT);
-  const back = cleanText(card?.back, MAX_CARD_TEXT);
+  let front = cleanText(card?.front, MAX_CARD_TEXT);
+  let back = cleanText(card?.back, MAX_CARD_TEXT);
+  if (type === 'cloze') ({ front, back } = normalizeCloze(front, back));
+
   if (type === 'cloze' && (!back || front.split(back).length !== 2)) {
     throw new ApiError(400, 'Odgovor pri kartici »Dopolni« mora biti v stavku natanko enkrat.');
   }
@@ -100,15 +103,18 @@ export function buildAiInput(messages) {
 // Vrne null, če kartica nima obeh strani.
 export function cleanCardTutorContext(card) {
   if (!card || typeof card !== 'object') return null;
-  const front = cleanText(card.front, MAX_CARD_TEXT);
-  const back = cleanText(card.back, MAX_CARD_TEXT);
+  let front = cleanText(card.front, MAX_CARD_TEXT);
+  let back = cleanText(card.back, MAX_CARD_TEXT);
   if (!front || !back) return null;
+
+  const type = CARD_TYPES.has(card.type) ? card.type : 'oneway';
+  if (type === 'cloze') ({ front, back } = normalizeCloze(front, back));
 
   return {
     deckName: cleanText(card.deckName, MAX_DECK_NAME),
     front,
     back,
-    type: CARD_TYPES.has(card.type) ? card.type : 'oneway',
+    type,
     visibleSide: card.visibleSide === 'back' ? 'back' : 'front',
     revealed: card.revealed === true,
   };

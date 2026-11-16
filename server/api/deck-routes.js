@@ -13,6 +13,7 @@ import {
   resetDeckProgress,
 } from '../database/db.js';
 import { readJson, sendJson, sendError } from './http.js';
+import { normalizeCloze } from '../../shared/cloze.js';
 import {
   cleanText,
   cleanId,
@@ -168,9 +169,14 @@ export async function handleDeckRoutes({ req, res, seg, method, user }) {
         sendError(res, 404, 'Flashcard ne obstaja.');
         return true;
       }
-      const front = patch.front ?? existing.front;
-      const back = patch.back ?? existing.back;
+      let front = patch.front ?? existing.front;
+      let back = patch.back ?? existing.back;
       const type = patch.type ?? existing.type ?? 'oneway';
+      if (type === 'cloze') {
+        ({ front, back } = normalizeCloze(front, back));
+        patch.front = front;
+        patch.back = back;
+      }
       if (type === 'cloze' && (!back || front.split(back).length !== 2)) {
         sendError(
           res,

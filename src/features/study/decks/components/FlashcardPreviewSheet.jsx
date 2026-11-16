@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Sheet } from '../../shared/components/Sheet.jsx';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { normalizeCloze } from '../../../../../shared/cloze.js';
 import { cardTypeLabel } from './CardTypeBadge.jsx';
 
 // Besedilo kartice tipa »dopolni«: odgovor je na sprednji strani skrit,
@@ -11,20 +12,23 @@ export function ClozeText({
   reveal = false,
   blankClassName = 'flashcard-preview__blank',
 }) {
-  const index = sentence.indexOf(answer);
-  if (index === -1) return sentence;
+  const { front, back } = normalizeCloze(sentence, answer);
+  if (!front || !back) return front;
+  const index = front.indexOf(back);
+  // Če odgovora ni v stavku, oznak vrzeli vseeno ne kažemo.
+  if (index === -1) return front.replace(/\{\{([^{}]*)\}\}/g, '$1');
 
   return (
     <>
-      {sentence.slice(0, index)}
+      {front.slice(0, index)}
       {reveal ? (
-        <mark className="flashcard-preview__answer">{answer}</mark>
+        <mark className="flashcard-preview__answer">{back}</mark>
       ) : (
         <span className={blankClassName} aria-label="skriti odgovor">
-          {answer.replace(/[^\s]/g, '\u00a0')}
+          {back.replace(/[^\s]/g, '\u00a0')}
         </span>
       )}
-      {sentence.slice(index + answer.length)}
+      {front.slice(index + back.length)}
     </>
   );
 }

@@ -2,6 +2,7 @@
 // API ključ živi samo na strežniku; odjemalec klice opravi prek /api/ai/*.
 import OpenAI, { toFile } from 'openai';
 import { extractDocumentText } from './document-text.js';
+import { normalizeCloze } from '../../shared/cloze.js';
 
 const MODEL = 'deepseek-flash';
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff']);
@@ -20,7 +21,7 @@ const DECK_ACTION_PROMPT = `Če uporabnik izrecno želi flashcarde ali komplet, 
 - Za blokom lahko napišeš kratko pojasnilo (največ dve do tri kratke povedi), na primer kaj predlog pokriva in kako ga uporabiti, npr. »Pripravil sem predlog kartic s ključnimi pojmi iz te razlage. Preglej ga in potrdi, kar želiš dodati.« Ne dodajaj naslovov, podnaslovov, seznamov ali tabele kartic. Za pojasnilom ne dodajaj ničesar.
 - Kartice, ime kompleta in cilj so razvidni iz potrditvenega okna; ne naštevaj jih v besedilu in ne opisuj, kaj bo okno prikazalo.
 - Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}.
-- Dovoljene vrste so oneway, twoway in cloze; pri cloze mora biti back v front natanko enkrat.
+- Dovoljene vrste so oneway, twoway in cloze. Pri cloze je front celoten stavek z odgovorom, zapisanim brez oznak vrzeli (brez {{ }}, ___, [...] in podobnega); back je točen del stavka, ki se v njem pojavi natanko enkrat. Vrzel v predogledu nariše aplikacija. Primer: {"type":"cloze","front":"Jaz delam vsak dan.","back":"delam"}.
 - Predlagaj največ 30 kartic. Pri add_cards cilj izbere uporabnik v potrditvenem oknu.
 - Ne predlagaj urejanja ali brisanja. Blok izpusti pri običajnih učnih vprašanjih.
 - Predlog samo prikaži; nikoli ne trdi, da so bile spremembe uveljavljene.`;
@@ -53,7 +54,7 @@ Pravila:
 - Izberi vrsto kartice glede na snov; uporabljaj samo "oneway", "twoway" ali "cloze".
 - "oneway" uporabi za običajno kratko vprašanje in jasen odgovor.
 - "twoway" uporabi le, kadar sta obe strani kratki, enoznačni in se smiselno prikličeta v obe smeri.
-- "cloze" uporabi za pomembno besedo ali frazo v stavku, ki vsebuje dovolj konteksta za ugibanje. "front" mora vsebovati celoten stavek, "back" pa točen manjkajoči del, ki se v stavku pojavi natanko enkrat.
+- "cloze" uporabi za pomembno besedo ali frazo v stavku, ki vsebuje dovolj konteksta za ugibanje. "front" naj bo celoten stavek z odgovorom, zapisanim brez oznak vrzeli (brez {{ }}, ___, [...] in podobnega); "back" pa točen del stavka, ki se v njem pojavi natanko enkrat. Namig v oklepajih, npr. (delati), lahko dodaš; ostane viden in ni del odgovora. Vrzel v predogledu nariše aplikacija. Primer: {"type":"cloze","front":"Jaz delam (delati) vsak dan.","back":"delam"}.
 - Če tip ni očiten ali bi bila obratna stran dvoumna, izberi "oneway".
 - Če v viru ni prepoznavne snovi, vrni prazno polje [].`;
 
@@ -145,7 +146,7 @@ export function buildCardTutorSystemPrompt(context) {
 
   if (context.type === 'cloze') {
     lines.push(
-      '- Kartica je tipa »dopolni«: na sprednji strani je stavek z vrzeljo, na zadnji pa manjkajoči del, ki ga je treba vpisati.'
+      '- Kartica je tipa »dopolni«: na sprednji strani je celoten stavek, v katerem aplikacija skrije odgovor, na zadnji pa je ta manjkajoči del, ki ga je treba vpisati.'
     );
   }
 
@@ -242,11 +243,13 @@ export function parseCardsJson(text) {
   if (!list) throw new Error(INVALID);
 
   return list
-    .map((c) => ({
-      front: String(c && c.front != null ? c.front : '').trim(),
-      back: String(c && c.back != null ? c.back : '').trim(),
-      type: ['twoway', 'cloze'].includes(c?.type) ? c.type : 'oneway',
-    }))
+    .map((c) => {
+      const type = ['twoway', 'cloze'].includes(c?.type) ? c.type : 'oneway';
+      let front = String(c && c.front != null ? c.front : '').trim();
+      let back = String(c && c.back != null ? c.back : '').trim();
+      if (type === 'cloze') ({ front, back } = normalizeCloze(front, back));
+      return { front, back, type };
+    })
     .filter(
       (c) =>
         c.front &&

@@ -13,6 +13,7 @@ import { FlashcardPreviewSheet } from '../components/FlashcardPreviewSheet.jsx';
 import { deckProgress } from '../../shared/content.js';
 import { cardCountLabel } from '../../shared/lib/utils.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
+import { normalizeCloze } from '../../../../../shared/cloze.js';
 
 const CARD_STATUS = {
   well: { label: 'Obvladam', icon: Check, cls: 'well' },
@@ -295,13 +296,15 @@ export function DeckDetailPage({
             {visibleCards.map((card) => {
               const status = cardStatus(card.score);
               const StatusIcon = status.icon;
+              const cloze =
+                card.type === 'cloze' ? normalizeCloze(card.front, card.back) : null;
               return (
                 <li key={card.id} className="flashcard">
                   <button
                     type="button"
                     className="flashcard__preview-trigger"
                     onClick={() => setPreviewCard(card)}
-                    aria-label={`Predogled flashcarda: ${card.front}`}
+                    aria-label={`Predogled flashcarda: ${cloze ? cloze.front : card.front}`}
                   >
                     <span className="flashcard__indicators">
                       <CardTypeBadge type={card.type} className="flashcard__type" />
@@ -315,8 +318,8 @@ export function DeckDetailPage({
                       </span>
                     </span>
                     <span className="flashcard__text">
-                      <span className="flashcard__front">{card.front}</span>
-                      <span className="flashcard__back">{card.back}</span>
+                      <span className="flashcard__front">{cloze ? cloze.front : card.front}</span>
+                      <span className="flashcard__back">{cloze ? cloze.back : card.back}</span>
                     </span>
                   </button>
                   <button

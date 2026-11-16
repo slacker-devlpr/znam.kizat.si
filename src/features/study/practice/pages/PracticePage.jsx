@@ -7,6 +7,7 @@ import { shuffle } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
 import { CARD_TUTOR_COST } from '../lib/cardTutor.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
+import { normalizeCloze } from '../../../../../shared/cloze.js';
 
 const ANSWERS = {
   know: { label: 'Znam', icon: Check, cls: 'well' },
@@ -15,20 +16,22 @@ const ANSWERS = {
 };
 
 function ClozeSentence({ sentence, answer, reveal = false }) {
-  const index = sentence.indexOf(answer);
-  if (index === -1) return sentence;
+  const { front, back } = normalizeCloze(sentence, answer);
+  if (!front || !back) return front;
+  const index = front.indexOf(back);
+  if (index === -1) return front.replace(/\{\{([^{}]*)\}\}/g, '$1');
 
   return (
     <>
-      {sentence.slice(0, index)}
+      {front.slice(0, index)}
       {reveal ? (
-        <mark className="cloze-answer">{answer}</mark>
+        <mark className="cloze-answer">{back}</mark>
       ) : (
         <span className="cloze-gap" aria-label="manjkajoči del">
           {'\u00a0\u00a0\u00a0\u00a0\u00a0'}
         </span>
       )}
-      {sentence.slice(index + answer.length)}
+      {front.slice(index + back.length)}
     </>
   );
 }

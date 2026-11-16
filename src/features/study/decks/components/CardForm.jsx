@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, ArrowRightLeft, TextCursorInput } from 'lucide-react';
 import { Field } from '../../shared/components/Field.jsx';
 import { SheetCloseButton, useSheetClose } from '../../shared/components/Sheet.jsx';
+import { normalizeCloze } from '../../../../../shared/cloze.js';
 
 const CARD_TYPES = [
   { id: 'oneway', label: 'Enosmerna', Icon: ArrowRight },
@@ -10,21 +11,22 @@ const CARD_TYPES = [
 ];
 
 function renderCloze(sentence, answer, reveal) {
-  if (!answer) return sentence;
-  const index = sentence.indexOf(answer);
-  if (index === -1) return sentence;
+  const { front, back } = normalizeCloze(sentence, answer);
+  if (!back) return front;
+  const index = front.indexOf(back);
+  if (index === -1) return front;
 
   return (
     <>
-      {sentence.slice(0, index)}
+      {front.slice(0, index)}
       {reveal ? (
-        <mark className="cloze-preview__answer">{answer}</mark>
+        <mark className="cloze-preview__answer">{back}</mark>
       ) : (
         <span className="cloze-preview__blank" aria-label="skriti odgovor">
-          {answer.replace(/[^\s]/g, '\u00a0')}
+          {back.replace(/[^\s]/g, '\u00a0')}
         </span>
       )}
-      {sentence.slice(index + answer.length)}
+      {front.slice(index + back.length)}
     </>
   );
 }
@@ -37,20 +39,26 @@ export function CardForm({
   onSubmit,
   onCancel,
 }) {
-  const [front, setFront] = useState(initialFront);
-  const [back, setBack] = useState(initialBack);
+  const initialCloze = initialType === 'cloze' ? normalizeCloze(initialFront, initialBack) : null;
+  const [front, setFront] = useState(initialCloze ? initialCloze.front : initialFront);
+  const [back, setBack] = useState(initialCloze ? initialCloze.back : initialBack);
   const [type, setType] = useState(initialType);
   const close = useSheetClose();
   const cleanFront = front.trim();
   const cleanBack = back.trim();
-  const answerCount = cleanBack ? cleanFront.split(cleanBack).length - 1 : 0;
+  const normalized = type === 'cloze' ? normalizeCloze(cleanFront, cleanBack) : null;
+  const answerCount = normalized?.back ? normalized.front.split(normalized.back).length - 1 : 0;
   const invalidCloze = type === 'cloze' && answerCount !== 1;
   const canSave = cleanFront !== '' && cleanBack !== '' && !invalidCloze;
 
   const submit = (e) => {
     e.preventDefault();
     if (!canSave) return;
-    onSubmit({ front: cleanFront, back: cleanBack, type });
+    onSubmit(
+      normalized
+        ? { front: normalized.front, back: normalized.back, type }
+        : { front: cleanFront, back: cleanBack, type }
+    );
     if (close) close();
     else onCancel?.();
   };

@@ -77,6 +77,21 @@ test('rejects invalid cloze cards and proposals that exceed the card limit', () 
   );
 });
 
+test('normalizes cloze markers in tutor proposals', () => {
+  const action = validateDeckAction({
+    type: 'add_cards',
+    cards: [
+      { type: 'cloze', front: 'Jaz {{c1::delam}} (delati) vsak dan.', back: 'delam' },
+      { type: 'cloze', front: 'Jaz {{_____}} (delati) včeraj.', back: 'sem delal' },
+    ],
+  });
+
+  assert.deepEqual(action.cards, [
+    { type: 'cloze', front: 'Jaz delam (delati) vsak dan.', back: 'delam' },
+    { type: 'cloze', front: 'Jaz sem delal (delati) včeraj.', back: 'sem delal' },
+  ]);
+});
+
 test('keeps the short intro that follows the action block visible', () => {
   const parser = createDeckActionStreamParser();
   const chunks = [
