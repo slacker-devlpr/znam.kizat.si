@@ -126,14 +126,8 @@ export async function recordDeckActionDecision(chatId, messageId, { decision, ap
 
 // Če model vrne LaTeX oklepaje \[ ... \] ali \( ... \) namesto dolarskih,
 // jih pretvori v $$ ... $$ oz. $ ... $, da jih remark-math pravilno izriše.
-export function fixMathDelimiters(text) {
-  if (!text) return text;
-  return text
-    .replaceAll('\\[', () => '$$')
-    .replaceAll('\\]', () => '$$')
-    .replaceAll('\\(', () => '$')
-    .replaceAll('\\)', () => '$');
-}
+// Pomožnik živi med skupnimi funkcijami, ker ga uporabljajo tudi kartice.
+export { fixMathDelimiters } from '../../shared/lib/utils.js';
 
 // Prebere sliko, jo pomanjša in vrne kot JPEG data URL (base64).
 export function compressImage(file, maxSize = 1280, quality = 0.85) {

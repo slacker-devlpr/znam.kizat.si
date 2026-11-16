@@ -122,6 +122,12 @@
   -webkit-user-select: none;
 }
 
+.card3d[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-card);
+}
+
 .card3d__inner {
   position: relative;
   display: grid;
@@ -179,6 +185,10 @@
   font-weight: 500;
   color: var(--text);
   overflow-wrap: anywhere;
+}
+
+.card3d__text .markdown {
+  width: 100%;
 }
 
 .card3d__eyebrow {

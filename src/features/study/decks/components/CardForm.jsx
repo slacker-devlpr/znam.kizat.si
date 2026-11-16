@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, ArrowRightLeft, TextCursorInput } from 'lucide-react';
 import { Field } from '../../shared/components/Field.jsx';
 import { SheetCloseButton, useSheetClose } from '../../shared/components/Sheet.jsx';
+import { ClozeText } from '../../shared/components/ClozeText.jsx';
 import { normalizeCloze } from '../../../../../shared/cloze.js';
 
 const CARD_TYPES = [
@@ -9,27 +10,6 @@ const CARD_TYPES = [
   { id: 'twoway', label: 'Dvosmerna', Icon: ArrowRightLeft },
   { id: 'cloze', label: 'Dopolni', Icon: TextCursorInput },
 ];
-
-function renderCloze(sentence, answer, reveal) {
-  const { front, back } = normalizeCloze(sentence, answer);
-  if (!back) return front;
-  const index = front.indexOf(back);
-  if (index === -1) return front;
-
-  return (
-    <>
-      {front.slice(0, index)}
-      {reveal ? (
-        <mark className="cloze-preview__answer">{back}</mark>
-      ) : (
-        <span className="cloze-preview__blank" aria-label="skriti odgovor">
-          {back.replace(/[^\s]/g, '\u00a0')}
-        </span>
-      )}
-      {front.slice(index + back.length)}
-    </>
-  );
-}
 
 export function CardForm({
   initialFront = '',
@@ -90,8 +70,13 @@ export function CardForm({
         onChange={(e) => {
           setFront(e.target.value);
         }}
-        placeholder={type === 'cloze' ? 'Mitoza se konča z nastankom dveh celic.' : 'Vprašanje ali pojem'}
-        textarea={type === 'cloze'}
+        placeholder={
+          type === 'cloze'
+            ? 'Mitoza se konča z nastankom dveh celic.'
+            : 'Vprašanje ali pojem (npr. $x^2$)'
+        }
+        textarea
+        rows={type === 'cloze' ? 3 : 2}
         autoFocus
       />
       {type === 'cloze' ? (
@@ -111,9 +96,16 @@ export function CardForm({
           <div className="cloze-preview" aria-live="polite">
             <span className="cloze-preview__label">Predogled</span>
             <p className="cloze-preview__text">
-              {cleanFront
-                ? renderCloze(cleanFront, cleanBack, false)
-                : 'Tvoj stavek z manjkajočim odgovorom se bo prikazal tukaj.'}
+              {cleanFront ? (
+                <ClozeText
+                  sentence={cleanFront}
+                  answer={cleanBack}
+                  blankClassName="cloze-preview__blank"
+                  answerClassName="cloze-preview__answer"
+                />
+              ) : (
+                'Tvoj stavek z manjkajočim odgovorom se bo prikazal tukaj.'
+              )}
             </p>
           </div>
         </>
@@ -127,6 +119,10 @@ export function CardForm({
           placeholder="Odgovor ali razlaga"
         />
       )}
+      <p className="cardform__hint">
+        Podprta sta Markdown in LaTeX: <code>**pomembno**</code>, seznami in{' '}
+        <code>$x^2$</code> se izrišejo samodejno.
+      </p>
       <div className="form-actions">
         <SheetCloseButton className="btn btn--secondary" onClose={onCancel}>
           Prekliči

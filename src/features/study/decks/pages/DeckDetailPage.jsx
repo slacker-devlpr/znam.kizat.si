@@ -10,6 +10,7 @@ import { DeckOptionsSheet } from '../components/DeckOptionsSheet.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 import { CardTypeBadge } from '../components/CardTypeBadge.jsx';
 import { FlashcardPreviewSheet } from '../components/FlashcardPreviewSheet.jsx';
+import { Markdown } from '../../tutor/components/Markdown.jsx';
 import { deckProgress } from '../../shared/content.js';
 import { cardCountLabel } from '../../shared/lib/utils.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
@@ -318,8 +319,12 @@ export function DeckDetailPage({
                       </span>
                     </span>
                     <span className="flashcard__text">
-                      <span className="flashcard__front">{cloze ? cloze.front : card.front}</span>
-                      <span className="flashcard__back">{cloze ? cloze.back : card.back}</span>
+                      <span className="flashcard__front">
+                        <Markdown variant="inline">{cloze ? cloze.front : card.front}</Markdown>
+                      </span>
+                      <span className="flashcard__back">
+                        <Markdown variant="inline">{cloze ? cloze.back : card.back}</Markdown>
+                      </span>
                     </span>
                   </button>
                   <button

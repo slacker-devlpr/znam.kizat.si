@@ -84,3 +84,14 @@ export function shuffle(arr) {
   }
   return a;
 }
+
+// Modeli včasih namesto dolarskih oklepajev vrnejo \[ ... \] ali \( ... \).
+// Za remark-math jih pretvorimo v $$ ... $$ oziroma $ ... $.
+export function fixMathDelimiters(text) {
+  if (!text) return text;
+  return text
+    .replaceAll('\\[', () => '$$')
+    .replaceAll('\\]', () => '$$')
+    .replaceAll('\\(', () => '$')
+    .replaceAll('\\)', () => '$');
+}

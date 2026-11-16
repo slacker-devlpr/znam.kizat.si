@@ -1,84 +1,65 @@
 import { useState } from 'react';
 import { Sheet } from '../../shared/components/Sheet.jsx';
 import { playUiSound } from '../../shared/lib/sounds.js';
-import { normalizeCloze } from '../../../../../shared/cloze.js';
+import { Markdown } from '../../tutor/components/Markdown.jsx';
+import { ClozeText } from '../../shared/components/ClozeText.jsx';
 import { cardTypeLabel } from './CardTypeBadge.jsx';
-
-// Besedilo kartice tipa »dopolni«: odgovor je na sprednji strani skrit,
-// na zadnji pa poudarjen. Uporablja se tudi v seznamu predlaganih kartic.
-export function ClozeText({
-  sentence,
-  answer,
-  reveal = false,
-  blankClassName = 'flashcard-preview__blank',
-}) {
-  const { front, back } = normalizeCloze(sentence, answer);
-  if (!front || !back) return front;
-  const index = front.indexOf(back);
-  // Če odgovora ni v stavku, oznak vrzeli vseeno ne kažemo.
-  if (index === -1) return front.replace(/\{\{([^{}]*)\}\}/g, '$1');
-
-  return (
-    <>
-      {front.slice(0, index)}
-      {reveal ? (
-        <mark className="flashcard-preview__answer">{back}</mark>
-      ) : (
-        <span className={blankClassName} aria-label="skriti odgovor">
-          {back.replace(/[^\s]/g, '\u00a0')}
-        </span>
-      )}
-      {front.slice(index + back.length)}
-    </>
-  );
-}
 
 // Plošča s predogledom posameznega flashcarda. Kartico ob dotiku obrnemo.
 export function FlashcardPreviewSheet({ card, onClose, dataDeckColor }) {
   const [flipped, setFlipped] = useState(false);
   const isCloze = card.type === 'cloze';
 
+  const flip = () => {
+    playUiSound('flip');
+    setFlipped((value) => !value);
+  };
+
   return (
     <Sheet title="Predogled flashcarda" onClose={onClose} dataDeckColor={dataDeckColor}>
       <div className="flashcard-preview">
         <p className="flashcard-preview__type">{cardTypeLabel(card.type)}</p>
         <div className="flashcard-preview__stage">
-          <button
-            type="button"
+          <div
             className={`card3d${flipped ? ' card3d--flipped' : ''}`}
-            onClick={() => {
-              playUiSound('flip');
-              setFlipped((value) => !value);
+            role="button"
+            tabIndex={0}
+            onClick={flip}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                flip();
+              }
             }}
             aria-label={flipped ? 'Pokaži sprednjo stran' : 'Pokaži zadnjo stran'}
           >
-            <span className="card3d__inner">
-              <span className="card3d__face card3d__face--front">
+            <div className="card3d__inner">
+              <div className="card3d__face card3d__face--front">
                 <span className="card3d__eyebrow">
                   {isCloze ? 'Dopolni manjkajoči del' : 'Sprednja stran'}
                 </span>
-                <span className="card3d__text">
+                <div className="card3d__text">
                   {isCloze ? (
-                    <ClozeText sentence={card.front} answer={card.back} />
+                    <ClozeText variant="card" sentence={card.front} answer={card.back} />
                   ) : (
-                    card.front
+                    <Markdown variant="card">{card.front}</Markdown>
                   )}
-                </span>
-              </span>
-              <span className="card3d__face card3d__face--back">
+                </div>
+              </div>
+              <div className="card3d__face card3d__face--back">
                 <span className="card3d__eyebrow">
                   {isCloze ? 'Pravilen odgovor' : 'Zadnja stran'}
                 </span>
-                <span className="card3d__text">
+                <div className="card3d__text">
                   {isCloze ? (
-                    <ClozeText sentence={card.front} answer={card.back} reveal />
+                    <ClozeText variant="card" sentence={card.front} answer={card.back} reveal />
                   ) : (
-                    card.back
+                    <Markdown variant="card">{card.back}</Markdown>
                   )}
-                </span>
-              </span>
-            </span>
-          </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <p className="flashcard-preview__hint">Dotakni se kartice, da jo obrneš.</p>
       </div>

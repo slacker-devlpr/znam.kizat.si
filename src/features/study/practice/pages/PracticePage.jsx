@@ -3,38 +3,18 @@ import { ArrowDown, ArrowUp, Check, CircleQuestionMark, Minus, RefreshCw, X } fr
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { CardTutorSheet } from '../components/CardTutorSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
+import { Markdown } from '../../tutor/components/Markdown.jsx';
+import { ClozeText } from '../../shared/components/ClozeText.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
 import { CARD_TUTOR_COST } from '../lib/cardTutor.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
-import { normalizeCloze } from '../../../../../shared/cloze.js';
 
 const ANSWERS = {
   know: { label: 'Znam', icon: Check, cls: 'well' },
   kinda: { label: 'Delno znam', icon: RefreshCw, cls: 'ok' },
   dont: { label: 'Ne znam', icon: X, cls: 'poor' },
 };
-
-function ClozeSentence({ sentence, answer, reveal = false }) {
-  const { front, back } = normalizeCloze(sentence, answer);
-  if (!front || !back) return front;
-  const index = front.indexOf(back);
-  if (index === -1) return front.replace(/\{\{([^{}]*)\}\}/g, '$1');
-
-  return (
-    <>
-      {front.slice(0, index)}
-      {reveal ? (
-        <mark className="cloze-answer">{back}</mark>
-      ) : (
-        <span className="cloze-gap" aria-label="manjkajoči del">
-          {'\u00a0\u00a0\u00a0\u00a0\u00a0'}
-        </span>
-      )}
-      {front.slice(index + back.length)}
-    </>
-  );
-}
 
 const DONE_MESSAGES = {
   perfect: ['Odlično', 'Popolno', 'Brez napake'],
@@ -341,8 +321,8 @@ export function PracticePage({
           key={`${current.card.id}-${current.showing}`}
         >
           <div className={`card3d${flipped ? ' card3d--flipped' : ''}`}>
-            <span className="card3d__inner">
-              <span className="card3d__face card3d__face--front">
+            <div className="card3d__inner">
+              <div className="card3d__face card3d__face--front">
                 {!flipped && (
                   <>
                     <button
@@ -361,32 +341,41 @@ export function PracticePage({
                       ? 'Poišči pojem'
                       : 'Priklic iz spomina'}
                 </span>
-                <span className="card3d__text">
+                <div className="card3d__text">
                   {isCloze ? (
-                    <ClozeSentence sentence={current.card.front} answer={current.card.back} />
+                    <ClozeText
+                      variant="card"
+                      sentence={current.card.front}
+                      answer={current.card.back}
+                      blankClassName="cloze-gap"
+                      answerClassName="cloze-answer"
+                    />
                   ) : (
-                    prompt
+                    <Markdown variant="card">{prompt}</Markdown>
                   )}
-                </span>
-              </span>
-              <span className="card3d__face card3d__face--back">
+                </div>
+              </div>
+              <div className="card3d__face card3d__face--back">
                 {flipped && <TutorButton disabled={leaving} onOpen={openTutor} />}
                 <span className="card3d__eyebrow">
                   {isCloze ? 'Pravilen odgovor' : 'Odgovor'}
                 </span>
-                <span className="card3d__text">
+                <div className="card3d__text">
                   {isCloze ? (
-                    <ClozeSentence
+                    <ClozeText
+                      variant="card"
                       sentence={current.card.front}
                       answer={current.card.back}
                       reveal
+                      blankClassName="cloze-gap"
+                      answerClassName="cloze-answer"
                     />
                   ) : (
-                    answerText
+                    <Markdown variant="card">{answerText}</Markdown>
                   )}
-                </span>
-              </span>
-            </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

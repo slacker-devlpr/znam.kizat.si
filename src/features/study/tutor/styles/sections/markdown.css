@@ -125,6 +125,164 @@
   padding: var(--space-1) 0;
 }
 
+/* Različice za kartice in strnjene vrstice seznamov. */
+.markdown--card,
+.markdown--inline {
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.markdown--inline {
+  display: inline;
+  overflow-wrap: inherit;
+}
+
+.markdown--card > :first-child {
+  margin-top: 0;
+}
+
+.markdown--card > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown--card p {
+  margin: 0 0 var(--space-2);
+}
+
+.markdown--card h1,
+.markdown--card h2,
+.markdown--card h3,
+.markdown--card h4,
+.markdown--card h5,
+.markdown--card h6 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.15em;
+  line-height: var(--lh-h3);
+}
+
+.markdown--card ul,
+.markdown--card ol {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-6);
+  text-align: left;
+}
+
+.markdown--card li {
+  margin-bottom: var(--space-1);
+}
+
+.markdown--card pre,
+.markdown--card table {
+  max-width: 100%;
+  text-align: left;
+}
+
+.markdown--card .katex {
+  font-size: 1em;
+}
+
+.markdown--card .katex-display {
+  max-width: 100%;
+  margin: var(--space-1) 0;
+}
+
+.markdown--card .markdown__table-wrap {
+  max-height: 40vh;
+}
+
+/* Blokovni elementi, izrisani kot span, da ostanejo znotraj gumbov in
+   enovrstičnih predogledov. */
+.markdown--inline .markdown__paragraph {
+  display: inline;
+}
+
+.markdown--inline .markdown__paragraph + .markdown__paragraph::before {
+  content: ' ';
+}
+
+.markdown--inline .markdown__heading {
+  font-weight: 700;
+}
+
+.markdown--inline .markdown__list,
+.markdown--inline .markdown__list-item {
+  display: inline;
+}
+
+.markdown--inline .markdown__list--ul > .markdown__list-item::before {
+  content: ' • ';
+}
+
+.markdown--inline .markdown__list--ol {
+  counter-reset: markdown-list;
+}
+
+.markdown--inline .markdown__list--ol > .markdown__list-item {
+  counter-increment: markdown-list;
+}
+
+.markdown--inline .markdown__list--ol > .markdown__list-item::before {
+  content: ' ' counter(markdown-list) '. ';
+}
+
+.markdown--inline .markdown__quote {
+  font-style: italic;
+}
+
+.markdown--inline .markdown__pre {
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.markdown--inline .markdown__table,
+.markdown--inline .markdown__row,
+.markdown--inline .markdown__cell {
+  display: inline;
+}
+
+.markdown--inline .markdown__cell--head {
+  font-weight: 600;
+}
+
+.markdown--inline .markdown__row + .markdown__row::before {
+  content: ' · ';
+}
+
+.markdown--inline .markdown__rule::before {
+  content: '—';
+}
+
+.markdown--inline .markdown__image {
+  font-style: italic;
+}
+
+.markdown--inline .katex {
+  font-size: 1em;
+}
+
+.markdown--inline .katex-display {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* Vrzel in poudarjen odgovor kartice »dopolni«, kadar pogled ne poda svojih
+   razredov. */
+.markdown__cloze-answer {
+  border-radius: 3px;
+  background-color: var(--success-soft);
+  color: var(--success);
+  padding: 0 3px;
+}
+
+.markdown__cloze-blank {
+  display: inline-block;
+  min-width: 3.5em;
+  border-bottom: 2px dashed var(--accent);
+  white-space: pre;
+}
+
 .markdown .tutor-graph {
   margin: 0 0 var(--space-3);
   padding: var(--space-4);

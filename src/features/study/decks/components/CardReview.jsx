@@ -2,7 +2,9 @@ import { Check, Pencil } from 'lucide-react';
 import { Sheet } from '../../shared/components/Sheet.jsx';
 import { CardForm } from './CardForm.jsx';
 import { CardTypeBadge, cardTypeLabel } from './CardTypeBadge.jsx';
-import { ClozeText, FlashcardPreviewSheet } from './FlashcardPreviewSheet.jsx';
+import { Markdown } from '../../tutor/components/Markdown.jsx';
+import { ClozeText } from '../../shared/components/ClozeText.jsx';
+import { FlashcardPreviewSheet } from './FlashcardPreviewSheet.jsx';
 
 // Seznam flashcardov za pregled: izbira (kljukica), predogled (dotik besedila)
 // in urejanje (svinčnik). Uporablja ga dodajanje flashcardov in tutorski predlog.
@@ -47,10 +49,12 @@ export function CardReviewList({
                     blankClassName="review__blank"
                   />
                 ) : (
-                  card.front
+                  <Markdown variant="inline">{card.front}</Markdown>
                 )}
               </span>
-              <span className="review__back">{card.back}</span>
+              <span className="review__back">
+                <Markdown variant="inline">{card.back}</Markdown>
+              </span>
             </button>
             <button
               type="button"
