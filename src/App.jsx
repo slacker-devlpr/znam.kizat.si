@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react';
-import { LandingPage } from './features/landing/LandingPage.jsx';
-import { AppShell } from './features/study/AppShell.jsx';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LoadingScreen } from './features/study/shared/components/LoadingScreen.jsx';
 import { api } from './features/study/shared/lib/api.js';
 import { playUiSound } from './features/study/shared/lib/sounds.js';
+
+const LandingPage = lazy(() =>
+  import('./features/landing/LandingPage.jsx').then(({ LandingPage }) => ({
+    default: LandingPage,
+  }))
+);
+const AppShell = lazy(() =>
+  import('./features/study/AppShell.jsx').then(({ AppShell }) => ({
+    default: AppShell,
+  }))
+);
 
 const TITLE_LANDING = 'Znam – Brezplačen AI tutor in pametno učenje';
 const TITLE_APP = 'znam.kizat.si';
@@ -101,8 +110,16 @@ export default function App() {
   }
 
   if (user) {
-    return <AppShell user={user} onSignOut={handleSignOut} />;
+    return (
+      <Suspense fallback={<LoadingScreen variant="app" />}>
+        <AppShell user={user} onSignOut={handleSignOut} />
+      </Suspense>
+    );
   }
 
-  return <LandingPage onAuth={handleAuth} />;
+  return (
+    <Suspense fallback={<LoadingScreen variant="landing" />}>
+      <LandingPage onAuth={handleAuth} />
+    </Suspense>
+  );
 }
