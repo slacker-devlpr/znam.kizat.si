@@ -429,7 +429,6 @@ function PracticeSession({
                 >
                   Ponovi težje kartice
                 </button>
-                {saveStatus === 'saving' && <p className="practice-done__save-status" role="status">Shranjujem napredek …</p>}
                 {saveStatus === 'error' && <p className="practice-done__save-status" role="status">Napredka ni bilo mogoče shraniti. Ponovi vadbo pozneje.</p>}
               </>
             )}
