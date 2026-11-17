@@ -85,13 +85,90 @@ export function shuffle(arr) {
   return a;
 }
 
-// Modeli včasih namesto dolarskih oklepajev vrnejo \[ ... \] ali \( ... \).
-// Za remark-math jih pretvorimo v $$ ... $$ oziroma $ ... $.
-export function fixMathDelimiters(text) {
-  if (!text) return text;
+function isEscaped(text, index) {
+  let slashes = 0;
+  for (let i = index - 1; i >= 0 && text[i] === '\\'; i -= 1) slashes += 1;
+  return slashes % 2 === 1;
+}
+
+function findBacktickRun(text, from, expectedLength = null) {
+  for (let i = from; i < text.length; i += 1) {
+    if (text[i] !== '`' || isEscaped(text, i)) continue;
+    let end = i + 1;
+    while (text[end] === '`') end += 1;
+    const length = end - i;
+    if (expectedLength === null || length === expectedLength) return { start: i, end, length };
+    i = end - 1;
+  }
+  return null;
+}
+
+function replaceMathDelimiters(text) {
   return text
     .replaceAll('\\[', () => '$$')
     .replaceAll('\\]', () => '$$')
     .replaceAll('\\(', () => '$')
     .replaceAll('\\)', () => '$');
+}
+
+function replaceMathOutsideInlineCode(text) {
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < text.length) {
+    const opening = findBacktickRun(text, cursor);
+    if (!opening) {
+      result += replaceMathDelimiters(text.slice(cursor));
+      break;
+    }
+
+    result += replaceMathDelimiters(text.slice(cursor, opening.start));
+    const closing = findBacktickRun(text, opening.end, opening.length);
+    if (!closing) {
+      result += text.slice(opening.start, opening.end);
+      cursor = opening.end;
+      continue;
+    }
+
+    result += text.slice(opening.start, closing.end);
+    cursor = closing.end;
+  }
+
+  return result;
+}
+
+// Modeli včasih namesto dolarskih oklepajev vrnejo \[ ... \] ali \( ... \).
+// Za remark-math jih pretvorimo, ne da bi spreminjali primere znotraj kode.
+export function fixMathDelimiters(text) {
+  if (!text) return text;
+
+  const parts = text.split(/(\r\n|\n|\r)/);
+  let result = '';
+  let prose = '';
+  let fence = null;
+
+  for (let i = 0; i < parts.length; i += 2) {
+    const line = parts[i];
+    const ending = parts[i + 1] || '';
+    const fullLine = line + ending;
+
+    if (fence) {
+      result += fullLine;
+      const closePattern = new RegExp(`^ {0,3}${fence.char}{${fence.length},}[ \\t]*$`);
+      if (closePattern.test(line)) fence = null;
+      continue;
+    }
+
+    const opening = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (opening) {
+      result += replaceMathOutsideInlineCode(prose) + fullLine;
+      prose = '';
+      fence = { char: opening[1][0], length: opening[1].length };
+      continue;
+    }
+
+    prose += fullLine;
+  }
+
+  return result + replaceMathOutsideInlineCode(prose);
 }

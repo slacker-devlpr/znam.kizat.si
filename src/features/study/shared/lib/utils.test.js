@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getHorizontalSwipeDirection, isInsideHorizontalScroller } from './utils.js';
+import {
+  fixMathDelimiters,
+  getHorizontalSwipeDirection,
+  isInsideHorizontalScroller,
+} from './utils.js';
 
 function node({ parent = null, scrollWidth = 0, clientWidth = 0 } = {}) {
   return { nodeType: 1, parentElement: parent, scrollWidth, clientWidth };
@@ -39,4 +43,31 @@ test('detects horizontal swipes only', () => {
   assert.equal(getHorizontalSwipeDirection({ x: 80, y: 0 }, { x: 0, y: 6 }), 'left');
   assert.equal(getHorizontalSwipeDirection({ x: 0, y: 0 }, { x: 80, y: 90 }), null);
   assert.equal(getHorizontalSwipeDirection({ x: 0, y: 0 }, { x: 40, y: 0 }), null);
+});
+
+test('converts legacy math delimiters outside inline and fenced code', () => {
+  const source = [
+    'Inline \\(x\\) and display \\[y\\].',
+    '`\\(inline code\\)`.',
+    '```js',
+    'const formula = "\\[x\\]";',
+    '```',
+    '~~~',
+    '\\(fenced code\\)',
+    '~~~',
+  ].join('\n');
+
+  assert.equal(
+    fixMathDelimiters(source),
+    [
+      'Inline $x$ and display $$y$$.',
+      '`\\(inline code\\)`.',
+      '```js',
+      'const formula = "\\[x\\]";',
+      '```',
+      '~~~',
+      '\\(fenced code\\)',
+      '~~~',
+    ].join('\n')
+  );
 });

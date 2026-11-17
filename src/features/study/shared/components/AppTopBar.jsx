@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { TokenBadge } from './TokenBadge.jsx';
 import { hoursLabel } from '../lib/utils.js';
-import { DECK_ACTION_COST, EXTRACT_COST, TUTOR_COST } from '../content.js';
+import { EXTRACT_COST, TUTOR_COST } from '../content.js';
 
 // Trajanje izhodne animacije mehurčka s krediti (ujemati se mora s CSS).
 const POPOVER_CLOSE_MS = 160;
@@ -78,8 +78,7 @@ export function AppTopBar({ title, remaining, total, nextTopUpHours }) {
               </div>
               <p className="credits-popover__desc">
                 AI krediti so valuta za AI funkcije: sporočilo tutorju porabi {TUTOR_COST}{' '}
-                kredit, ustvarjanje flashcardov v pogovoru pa še {DECK_ACTION_COST} kredit.
-                Pretvorba datoteke v flashcarde porabi {EXTRACT_COST} kredita.
+                kredit. Pretvorba datoteke v flashcarde porabi {EXTRACT_COST} kredita.
               </p>
               <p className="credits-popover__next">
                 <strong>+6 kreditov</strong> dobiš {hoursLabel(nextTopUpHours)}.

@@ -17,8 +17,10 @@ const JSON_ESCAPES = new Set(['"', '\\', '/', 'b', 'f', 'n', 'r', 't']);
 // Ubežni znak požre tudi črko ukaza, zato jo je treba pri obnovi vrniti.
 // Tabulator in prelom vrstice sta lahko namerna, zato ju obnovimo le, kadar
 // jima sledi nedvoumen začetek ukaza (\text, \times, \neq ...).
-const LATEX_AFTER_TAB = /\t(?=ext[{\s(\[]|imes|heta|au(?![a-zA-Zčšžćđ])|riangle|ilde|frac|herefore)/g;
-const LATEX_AFTER_NEWLINE = /\n(?=eq(?![a-zA-Zčšžćđ])|abla(?![a-zA-Zčšžćđ])|olimits|ewline)/g;
+const LATEX_AFTER_TAB =
+  /\t(?=ext[{\s(\[]|imes|heta|au(?![a-zA-Zčšžćđ])|riangle|ilde|frac|herefore|o(?![a-zA-Zčšžćđ])|an(?:h)?(?![a-zA-Zčšžćđ])|op(?![a-zA-Zčšžćđ]))/g;
+const LATEX_AFTER_NEWLINE =
+  /\n(?=(?:eq|e|otin|ot|u|abla|atural|eg|exists|geq|gtr|i|ni|parallel|prec|preceq|rightarrow|Rightarrow|subseteq?|sim|simeq|supseteq?|triangleleft|triangleright|vdash|Vdash|warrow|wedge|wr|olimits|ewline)(?![a-zA-Zčšžćđ]))/g;
 
 function restoreLatex(value) {
   return value

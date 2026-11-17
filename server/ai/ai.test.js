@@ -155,3 +155,18 @@ test('obnovi \\neq, ki se je spremenil v prelom vrstice', () => {
 
   assert.equal(parseCardsJson(raw)[0].front, '$a ' + B + 'neq b$');
 });
+
+test('obnovi pogoste LaTeX ukaze, ki se spremenijo v tabulator ali prelom vrstice', () => {
+  const commands = ['not', 'nu', 'to', 'tan', 'tanh'];
+  const raw =
+    '{"cards":[' +
+    commands
+      .map((command) => `{"front":"$a ${B}${command} b$","back":"x"}`)
+      .join(',') +
+    ']}';
+
+  assert.deepEqual(
+    parseCardsJson(raw).map((card) => card.front),
+    commands.map((command) => `$a ${B}${command} b$`)
+  );
+});

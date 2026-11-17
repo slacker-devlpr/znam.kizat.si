@@ -6,8 +6,6 @@ export const TOKEN_START = 40;
 export const TOKEN_CAP = 40;
 export const TOKEN_DAILY = 6;
 export const TUTOR_COST = 1;
-// Če tutor med odgovorom ustvari predlog flashcardov, se obračuna še ta dodatek.
-export const DECK_ACTION_COST = 1;
 export const EXTRACT_COST = 2;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
