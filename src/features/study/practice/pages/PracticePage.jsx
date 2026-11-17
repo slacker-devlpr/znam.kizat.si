@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, CircleQuestionMark, Minus, RefreshCw, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, CircleQuestionMark, Minus, RefreshCw, Undo2, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { CardTutorSheet } from '../components/CardTutorSheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
@@ -164,11 +164,13 @@ function PracticeSession({
   const [praise, setPraise] = useState('');
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
   const [saveStatus, setSaveStatus] = useState('idle');
+  const [lastAnswer, setLastAnswer] = useState(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
   // Pogovor s tutorjem ostane shranjen, dokler je vidna ista stran kartice.
   const [tutorSession, setTutorSession] = useState(null);
   const reviewedCards = useRef(new Set());
+  const completionRecorded = useRef(false);
   const answerRefs = useRef({});
   const resultRefs = useRef({});
   const morphRefs = useRef({});
@@ -296,8 +298,11 @@ function PracticeSession({
     if (shouldPersist) {
       setSaveStatus('saving');
       Promise.resolve()
-        .then(() => onComplete(nextScores))
-        .then((saved) => setSaveStatus(saved === true ? 'saved' : 'error'))
+        .then(() => onComplete(nextScores, { countPractice: !completionRecorded.current }))
+        .then((saved) => {
+          if (saved === true) completionRecorded.current = true;
+          setSaveStatus(saved === true ? 'saved' : 'error');
+        })
         .catch((error) => {
           console.warn('Could not save practice progress.', error);
           setSaveStatus('error');
@@ -342,6 +347,14 @@ function PracticeSession({
     const next =
       kind === 'know' ? Math.min(3, cur + 1) : kind === 'dont' ? Math.max(0, cur - 1) : cur;
     const nextScores = { ...scores, [card.id]: next };
+    setLastAnswer({
+      queue,
+      scores,
+      answered,
+      streak,
+      endingStreak,
+      reviewedCards: new Set(reviewedCards.current),
+    });
     reviewedCards.current.add(card.id);
 
     const requeue = showing === 1 && kind !== 'know';
@@ -369,7 +382,29 @@ function PracticeSession({
   const confirmEarlyExit = () => {
     window.clearTimeout(answerTimer.current);
     setConfirmExit(false);
-    finish(scores, reviewedCards.current.size > 0);
+    finish(scores, reviewedCards.current.size > 0 || completionRecorded.current);
+  };
+
+  const undoAnswer = () => {
+    if (!lastAnswer || (leaving && !finished) || (finished && saveStatus !== 'saved')) return;
+    window.clearTimeout(answerTimer.current);
+    window.clearTimeout(completionTimer.current);
+    setQueue(lastAnswer.queue);
+    setScores(lastAnswer.scores);
+    setAnswered(lastAnswer.answered);
+    setStreak(lastAnswer.streak);
+    setEndingStreak(lastAnswer.endingStreak);
+    reviewedCards.current = lastAnswer.reviewedCards;
+    setLastAnswer(null);
+    setFlipped(true);
+    setLeaving(false);
+    setCompleting(false);
+    setEndingEarly(false);
+    setFinished(false);
+    setMorphOrigins(null);
+    setSaveStatus('idle');
+    setTutorOpen(false);
+    setTutorSession(null);
   };
 
   if (finished) {
@@ -428,8 +463,21 @@ function PracticeSession({
                 >
                   Ponovi težje kartice
                 </button>
-                {saveStatus === 'error' && <p className="practice-done__save-status" role="status">Napredka ni bilo mogoče shraniti. Ponovi vadbo pozneje.</p>}
               </>
+            )}
+            {lastAnswer && (
+              <button
+                type="button"
+                className="btn btn--tertiary btn--full practice-done__undo"
+                disabled={saveStatus !== 'saved'}
+                onClick={undoAnswer}
+              >
+                <Undo2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                Razveljavi zadnji odgovor
+              </button>
+            )}
+            {saveStatus === 'error' && (
+              <p className="practice-done__save-status" role="status">Napredka ni bilo mogoče shraniti. Ponovi vadbo pozneje.</p>
             )}
             <button
               type="button"
@@ -507,6 +555,16 @@ function PracticeSession({
             onStreakEnd={() => setEndingStreak(0)}
           />
         </div>
+        <button
+          type="button"
+          className={`icon-btn practice__undo${lastAnswer ? '' : ' practice__undo--unavailable'}`}
+          aria-label="Razveljavi zadnji odgovor"
+          title="Razveljavi zadnji odgovor"
+          disabled={!lastAnswer || leaving || endingEarly}
+          onClick={undoAnswer}
+        >
+          <Undo2 size={21} strokeWidth={1.75} aria-hidden="true" />
+        </button>
         <span className="practice__count">
           {answered + (completing ? 1 : 0)} / {totalShowings}
         </span>

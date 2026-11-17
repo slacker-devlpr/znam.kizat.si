@@ -119,7 +119,7 @@ export async function handleDeckRoutes({ req, res, seg, method, user }) {
         return true;
       }
       const body = await readJson(req);
-      const deck = await applyScores(user.id, seg[1], body.scores || {});
+      const deck = await applyScores(user.id, seg[1], body.scores || {}, body.countPractice !== false);
       if (!deck) {
         sendError(res, 404, 'Komplet ne obstaja.');
         return true;

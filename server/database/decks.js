@@ -250,7 +250,7 @@ export async function moveCard(userId, id, toDeckId) {
   }
 }
 
-export async function applyScores(userId, deckId, scores) {
+export async function applyScores(userId, deckId, scores, countPractice = true) {
   const p = getPool();
   const client = await p.connect();
   try {
@@ -270,9 +270,10 @@ export async function applyScores(userId, deckId, scores) {
         [cardId, clamped, deckId]
       );
     }
-    await client.query('UPDATE decks SET practised = practised + 1, updated_at = $2 WHERE id = $1', [
+    await client.query('UPDATE decks SET practised = practised + $3, updated_at = $2 WHERE id = $1', [
       deckId,
       Date.now(),
+      countPractice ? 1 : 0,
     ]);
     await client.query('COMMIT');
   } catch (err) {

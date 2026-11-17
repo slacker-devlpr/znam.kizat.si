@@ -18,8 +18,20 @@
   padding: var(--space-2) 0;
 }
 
-.practice__top .icon-btn {
+.practice__exit {
   margin-left: calc(-1 * var(--space-2));
+}
+
+.practice__undo--unavailable {
+  color: var(--text-secondary);
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .practice__undo:disabled:hover {
+    background-color: transparent;
+  }
 }
 
 .practice__progress {

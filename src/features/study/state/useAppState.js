@@ -229,14 +229,14 @@ export function useAppState({ user, onSignOut } = {}) {
     setChooserDeckId(null);
   };
 
-  const completePractice = (deckId, scores) => {
+  const completePractice = (deckId, scores, { countPractice = true } = {}) => {
     const updatedAt = Date.now();
     setDecks((ds) =>
       ds.map((d) =>
         d.id === deckId
           ? {
               ...d,
-              practised: d.practised + 1,
+              practised: d.practised + (countPractice ? 1 : 0),
               updatedAt,
               cards: d.cards.map((c) =>
                 scores && scores[c.id] !== undefined ? { ...c, score: scores[c.id] } : c
@@ -245,7 +245,7 @@ export function useAppState({ user, onSignOut } = {}) {
           : d
       )
     );
-    return run(() => api('POST', `/decks/${deckId}/complete`, { scores }));
+    return run(() => api('POST', `/decks/${deckId}/complete`, { scores, countPractice }));
   };
   const resetDeckProgress = (deckId) => {
     const updatedAt = Date.now();
