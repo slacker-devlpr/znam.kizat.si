@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, CircleQuestionMark, Minus, RefreshCw, X } from 'lucide-react';
 import { ProgressBar } from '../components/ProgressBar.jsx';
 import { CardTutorSheet } from '../components/CardTutorSheet.jsx';
@@ -15,6 +15,12 @@ const ANSWERS = {
   kinda: { label: 'Delno znam', icon: RefreshCw, cls: 'ok' },
   dont: { label: 'Ne znam', icon: X, cls: 'poor' },
 };
+
+const RESULTS = [
+  { kind: 'know', cls: 'up', Icon: ArrowUp, label: 'Napredovalo' },
+  { kind: 'kinda', cls: 'same', Icon: Minus, label: 'Ostalo enako' },
+  { kind: 'dont', cls: 'down', Icon: ArrowDown, label: 'Poslabšalo' },
+];
 
 const DONE_MESSAGES = {
   perfect: ['Odlično', 'Popolno', 'Brez napake'],
@@ -58,21 +64,30 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   };
 });
 
-function CountUp({ value }) {
+function CountUp({ value, delay = 0 }) {
   const [display, setDisplay] = useState(0);
   useEffect(() => {
     let raf;
-    const start = performance.now();
-    const duration = 650;
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(Math.round(eased * value));
-      if (t < 1) raf = requestAnimationFrame(step);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplay(value);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      const start = performance.now();
+      const duration = 650;
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        setDisplay(Math.round(eased * value));
+        if (t < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, delay);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
+  }, [value, delay]);
   return display;
 }
 
@@ -115,9 +130,13 @@ export function PracticePage({
   });
   const [answered, setAnswered] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [endingStreak, setEndingStreak] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [endingEarly, setEndingEarly] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [morphOrigins, setMorphOrigins] = useState(null);
   const [praise, setPraise] = useState('');
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
   const [confirmExit, setConfirmExit] = useState(false);
@@ -126,6 +145,78 @@ export function PracticePage({
   const [tutorSession, setTutorSession] = useState(null);
   const reviewedCards = useRef(new Set());
   const previousShowing = useRef(null);
+  const answerRefs = useRef({});
+  const resultRefs = useRef({});
+  const morphRefs = useRef({});
+  const answerTimer = useRef(null);
+  const completionTimer = useRef(null);
+
+  useEffect(() => () => {
+    window.clearTimeout(answerTimer.current);
+    window.clearTimeout(completionTimer.current);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!finished || !morphOrigins) return undefined;
+    const targets = Object.keys(ANSWERS).map((kind) => ({
+      kind,
+      element: resultRefs.current[kind],
+      movingButton: morphRefs.current[kind],
+      rect: resultRefs.current[kind]?.getBoundingClientRect(),
+    }));
+    if (targets.some(({ movingButton, rect }) => !movingButton || !rect || !rect.width || !rect.height)) {
+      setMorphOrigins(null);
+      return undefined;
+    }
+
+    const animations = targets.flatMap(({ kind, element, movingButton, rect: target }, index) => {
+      const origin = morphOrigins[kind];
+      const delay = index * 35;
+      const handoff = { duration: 1400, delay, easing: 'steps(1, end)', fill: 'both' };
+      return [
+        movingButton.animate(
+          [
+            {
+              left: `${origin.left}px`,
+              top: `${origin.top}px`,
+              width: `${origin.width}px`,
+            },
+            {
+              left: `${target.left}px`,
+              top: `${target.top}px`,
+              width: `${target.width}px`,
+            },
+          ],
+          { duration: 1050, delay, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'both' }
+        ),
+        movingButton.animate(
+          [
+            { height: `${origin.height}px` },
+            { height: `${target.height}px`, borderRadius: getComputedStyle(element).borderRadius },
+          ],
+          { duration: 350, delay: delay + 850, easing: 'ease-in-out', fill: 'forwards' }
+        ),
+        movingButton.animate([{ opacity: 1 }, { opacity: 0 }], handoff),
+        element.animate([{ opacity: 0 }, { opacity: 1 }], handoff),
+        movingButton.animate(
+          [
+            { borderColor: getComputedStyle(movingButton).borderColor, borderWidth: getComputedStyle(movingButton).borderWidth },
+            { borderColor: 'transparent', borderWidth: '0px' },
+          ],
+          { duration: 350, delay: delay + 900, easing: 'ease-in-out', fill: 'forwards' }
+        ),
+        ...Array.from(movingButton.querySelectorAll('.practice-morph__answer'), (part) =>
+          part.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 350, delay: delay + 850, easing: 'ease-in-out', fill: 'forwards',
+          })
+        ),
+        movingButton.querySelector('.practice-morph__result').animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 350, delay: delay + 950, easing: 'ease-in-out', fill: 'forwards',
+        }),
+      ];
+    });
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [finished, morphOrigins]);
 
   const current = queue[0];
   useEffect(() => {
@@ -139,14 +230,14 @@ export function PracticePage({
 
   const totalShowings = answered + queue.length;
   const progress =
-    finished
+    finished || completing
       ? 100
       : totalShowings
         ? Math.round((answered / totalShowings) * 100)
         : 0;
 
   const flip = () => {
-    if (leaving || finished || flipped) return;
+    if (leaving || endingEarly || finished || flipped) return;
     playUiSound('flip');
     setFlipped(true);
   };
@@ -159,7 +250,7 @@ export function PracticePage({
   // Odpri pomoč tutorja. Dokler gleda isto stran kartice, se pogovor nadaljuje;
   // po obračanju kartice (ali na drugi kartici) se začne nov pogovor.
   const openTutor = () => {
-    if (leaving || !current) return;
+    if (leaving || endingEarly || !current) return;
     setTutorSession((prev) =>
       prev && prev.key === tutorKey ? prev : { key: tutorKey, messages: [] }
     );
@@ -173,7 +264,7 @@ export function PracticePage({
     );
   };
 
-  const finish = (nextScores, shouldPersist = true) => {
+  const finish = (nextScores, shouldPersist = true, mode = 'early') => {
     let up = 0;
     let down = 0;
     let same = 0;
@@ -186,13 +277,37 @@ export function PracticePage({
     }
     setStats({ up, down, same });
     setPraise(scoreMessage({ up, down, same }));
-    playUiSound('success');
-    setFinished(true);
     if (shouldPersist) onComplete(nextScores);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (mode === 'early') {
+      setEndingEarly(true);
+      completionTimer.current = window.setTimeout(() => {
+        playUiSound('success');
+        setFinished(true);
+      }, reducedMotion ? 0 : 500);
+      return;
+    }
+
+    setCompleting(true);
+    completionTimer.current = window.setTimeout(() => {
+      const origins = Object.fromEntries(
+        Object.keys(ANSWERS).map((kind) => [kind, answerRefs.current[kind]?.getBoundingClientRect()])
+      );
+      if (
+        !reducedMotion &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        Object.values(origins).every((rect) => rect && rect.width && rect.height) &&
+        Element.prototype.animate
+      ) {
+        setMorphOrigins(origins);
+      }
+      playUiSound('success');
+      setFinished(true);
+    }, reducedMotion ? 200 : 760);
   };
 
   const answer = (kind) => {
-    if (!flipped || leaving || finished || !current) return;
+    if (!flipped || leaving || endingEarly || finished || !current) return;
     const { card, showing } = current;
 
     setTutorOpen(false);
@@ -208,22 +323,25 @@ export function PracticePage({
     const willFinish = rest.length === 0 && !requeue;
 
     setScores(nextScores);
+    setEndingStreak(kind !== 'know' && streak >= 2 ? streak : 0);
     setStreak((n) => (kind === 'know' ? n + 1 : 0));
     setLeaving(true);
 
-    window.setTimeout(() => {
+    if (willFinish) {
+      finish(nextScores, true, 'complete');
+      return;
+    }
+
+    answerTimer.current = window.setTimeout(() => {
       setAnswered((n) => n + 1);
-      if (willFinish) {
-        finish(nextScores);
-      } else {
-        setQueue(requeue ? [...rest, { card, showing: 2, reverse: current.reverse }] : rest);
-        setFlipped(false);
-        setLeaving(false);
-      }
+      setQueue(requeue ? [...rest, { card, showing: 2, reverse: current.reverse }] : rest);
+      setFlipped(false);
+      setLeaving(false);
     }, 220);
   };
 
   const confirmEarlyExit = () => {
+    window.clearTimeout(answerTimer.current);
     setConfirmExit(false);
     finish(scores, reviewedCards.current.size > 0);
   };
@@ -231,9 +349,9 @@ export function PracticePage({
   if (finished) {
     return (
       <div className="practice" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
-        <div className="practice-done">
-          <div className="practice-done__burst" aria-hidden="true">
-            {CONFETTI.map((c) => (
+        <div className={`practice-done${morphOrigins ? ' practice-done--morphing' : ''}${endingEarly ? ' practice-done--early' : ''}`}>
+          <div className={`practice-done__burst${morphOrigins ? ' practice-done__burst--morphing' : ''}`} aria-hidden="true">
+            {!endingEarly && CONFETTI.map((c) => (
               <span
                 key={c.id}
                 className={`practice-confetti${c.round ? ' practice-confetti--round' : ''}`}
@@ -255,28 +373,22 @@ export function PracticePage({
             </svg>
           </div>
           <h1 className="practice-done__title">{praise}</h1>
-          <div className="practice-done__stats">
-            <div className="practice-stat practice-stat--up">
-              <span className="practice-stat__value">
-                <ArrowUp size={18} strokeWidth={2.2} aria-hidden="true" />
-                <CountUp value={stats.up} />
-              </span>
-              <span className="practice-stat__label">Napredovalo</span>
-            </div>
-            <div className="practice-stat practice-stat--down">
-              <span className="practice-stat__value">
-                <ArrowDown size={18} strokeWidth={2.2} aria-hidden="true" />
-                <CountUp value={stats.down} />
-              </span>
-              <span className="practice-stat__label">Poslabšalo</span>
-            </div>
-            <div className="practice-stat practice-stat--same">
-              <span className="practice-stat__value">
-                <Minus size={18} strokeWidth={2.2} aria-hidden="true" />
-                <CountUp value={stats.same} />
-              </span>
-              <span className="practice-stat__label">Ostalo enako</span>
-            </div>
+          <div className={`practice-done__stats${morphOrigins ? ' practice-done__stats--morphing' : ''}`}>
+            {RESULTS.map(({ kind, cls, Icon, label }) => (
+              <div
+                className={`practice-stat practice-stat--${cls}`}
+                key={kind}
+                ref={(element) => { resultRefs.current[kind] = element; }}
+              >
+                <span className="practice-stat__result">
+                  <span className="practice-stat__value">
+                    <Icon size={18} strokeWidth={2.2} aria-hidden="true" />
+                    <CountUp value={stats[cls]} delay={morphOrigins ? 1550 : endingEarly ? 250 : 0} />
+                  </span>
+                  <span className="practice-stat__label">{label}</span>
+                </span>
+              </div>
+            ))}
           </div>
           <div className="practice-done__cta">
             <button
@@ -288,6 +400,43 @@ export function PracticePage({
             </button>
           </div>
         </div>
+        {morphOrigins && (
+          <div className="practice-morph" aria-hidden="true">
+            {RESULTS.map(({ kind, cls, Icon: ResultIcon, label }) => {
+              const answer = ANSWERS[kind];
+              const AnswerIcon = answer.icon;
+              const origin = morphOrigins[kind];
+              return (
+                <button
+                  type="button"
+                  className={`practice-btn practice-btn--${answer.cls} practice-stat--${cls} practice-morph__button`}
+                  key={kind}
+                  ref={(element) => { morphRefs.current[kind] = element; }}
+                  style={{
+                    left: origin.left,
+                    top: origin.top,
+                    width: origin.width,
+                    height: origin.height,
+                  }}
+                  disabled
+                  tabIndex={-1}
+                >
+                  <AnswerIcon className="practice-morph__answer" size={22} strokeWidth={2} />
+                  <span className="practice-morph__answer">{answer.label}</span>
+                  <span className="practice-morph__result">
+                    <span className="practice-stat__result">
+                      <span className="practice-stat__value">
+                        <ResultIcon size={18} strokeWidth={2.2} />
+                        0
+                      </span>
+                      <span className="practice-stat__label">{label}</span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }
@@ -299,21 +448,27 @@ export function PracticePage({
   const answerText = current.reverse ? current.card.front : current.card.back;
 
   return (
-    <div className="practice" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
+    <div className={`practice${completing ? ' practice--completing' : ''}${endingEarly ? ' practice--ending-early' : ''}`} data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
       <header className="practice__top">
         <button
           type="button"
           className="icon-btn practice__exit"
           onClick={() => setConfirmExit(true)}
+          disabled={completing || endingEarly}
           aria-label="Končaj vadbo"
         >
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
         </button>
         <div className="practice__progress">
-          <ProgressBar value={progress} streak={streak} />
+          <ProgressBar
+            value={progress}
+            streak={streak}
+            endingStreak={endingStreak}
+            onStreakEnd={() => setEndingStreak(0)}
+          />
         </div>
         <span className="practice__count">
-          {answered} / {totalShowings}
+          {answered + (completing ? 1 : 0)} / {totalShowings}
         </span>
       </header>
 
@@ -331,9 +486,10 @@ export function PracticePage({
                       type="button"
                       className="card3d__flip"
                       onClick={flip}
+                      disabled={endingEarly}
                       aria-label="Pokaži odgovor"
                     />
-                    <TutorButton disabled={leaving} onOpen={openTutor} />
+                    <TutorButton disabled={leaving || endingEarly} onOpen={openTutor} />
                   </>
                 )}
                 <span className="card3d__eyebrow">
@@ -358,7 +514,7 @@ export function PracticePage({
                 </div>
               </div>
               <div className="card3d__face card3d__face--back">
-                {flipped && <TutorButton disabled={leaving} onOpen={openTutor} />}
+                {flipped && <TutorButton disabled={leaving || endingEarly} onOpen={openTutor} />}
                 <span className="card3d__eyebrow">
                   {isCloze ? 'Pravilen odgovor' : 'Odgovor'}
                 </span>
@@ -393,9 +549,10 @@ export function PracticePage({
           return (
             <button
               key={kind}
+              ref={(element) => { answerRefs.current[kind] = element; }}
               type="button"
               className={`practice-btn practice-btn--${a.cls}`}
-              disabled={leaving}
+              disabled={leaving || endingEarly}
               onClick={() => answer(kind)}
             >
               <Icon size={22} strokeWidth={2} aria-hidden="true" />

@@ -368,6 +368,7 @@ export function DeckDetailPage({
           onDelete={() => setDeleteRequested(true)}
           onShare={() => setSharing(true)}
           onReset={() => setResetRequested(true)}
+          onToast={onToast}
           onClose={() => {
             if (deleteRequested) {
               setDeleteRequested(false);

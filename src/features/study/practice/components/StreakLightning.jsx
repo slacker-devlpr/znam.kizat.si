@@ -8,10 +8,10 @@ const TAIL = 0.65;
 // Strela se ovija okoli vrstice kot vijačnica. Perspektiva: spredaj je večja in svetlejša,
 // zadaj manjša in temnejša; vmes jo zakrije vrstica.
 function makeHelix(width, level, phase, span, x0) {
-  const base = level === 2 ? 7 : 6;
+  const base = level === 3 ? 7 : level === 1 ? 4 : 6;
   const points = [];
   let theta = phase;
-  const n = Math.round(span / 7);
+  const n = Math.max(2, Math.round(span / 7));
   for (let i = 0; i <= n; i++) {
     theta += 0.4 + Math.random() * 0.3;
     const z = Math.cos(theta);
@@ -22,18 +22,22 @@ function makeHelix(width, level, phase, span, x0) {
       y: CENTER + Math.sin(theta) * r + (Math.random() - 0.5) * 1,
       z,
       taper: Math.sin((i / n) * Math.PI) * 0.7 + 0.3,
-      kink: (Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 0.9),
+      kink: (Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 0.9) * (level === 1 ? 0.7 : 1),
     });
   }
   return points;
 }
 
 function makeBolt(width, level) {
-  const span = width * (level === 2 ? 0.28 + Math.random() * 0.3 : 0.2 + Math.random() * 0.2);
+  const span = width * (
+    level === 3 ? 0.28 + Math.random() * 0.3
+      : level === 1 ? 0.12 + Math.random() * 0.12
+        : 0.2 + Math.random() * 0.2
+  );
   const x0 = Math.random() * Math.max(1, width - span);
   const phase = Math.random() * Math.PI * 2;
   const helices = [makeHelix(width, level, phase, span, x0)];
-  if (level === 2 && Math.random() < 0.6) {
+  if (level === 3 && Math.random() < 0.6) {
     helices.push(makeHelix(width, level, phase + Math.PI, span, x0));
   }
   return { helices, age: 0, life: 1700 + Math.random() * 600 };
@@ -65,7 +69,8 @@ function drawHelix(ctx, helix, progress, front, color, intensity, level) {
       const alpha = segmentAlpha(i, n, progress) * intensity;
       if (alpha <= 0.01) continue;
       const depth = front ? 0.75 + 0.25 * z : 0.25 + 0.1 * (z + 1);
-      const scale = (0.75 + 0.45 * z) * ((p.taper + q.taper) / 2) * (level === 2 ? 1.1 : 1);
+      const scale = (0.75 + 0.45 * z) * ((p.taper + q.taper) / 2) *
+        (level === 3 ? 1.1 : level === 1 ? 0.8 : 1);
       ctx.globalAlpha = Math.min(1, alpha * a * depth);
       ctx.lineWidth = Math.max(0.4, w * scale);
       ctx.beginPath();
@@ -137,7 +142,11 @@ export function StreakLightning({ level }) {
 
       if (now >= nextBolt && width > 20) {
         bolts.push(makeBolt(width, level));
-        nextBolt = now + (level === 2 ? 1100 + Math.random() * 900 : 2200 + Math.random() * 1400);
+        nextBolt = now + (
+          level === 3 ? 1100 + Math.random() * 900
+            : level === 1 ? 3200 + Math.random() * 1600
+              : 2200 + Math.random() * 1400
+        );
       }
 
       for (let i = bolts.length - 1; i >= 0; i--) {
@@ -149,9 +158,9 @@ export function StreakLightning({ level }) {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'miter';
       ctx.shadowColor = color;
-      ctx.shadowBlur = level === 2 ? 9 : 6;
+      ctx.shadowBlur = level === 3 ? 9 : level === 1 ? 4 : 6;
 
-      const intensity = level === 2 ? 1 : 0.75;
+      const intensity = level === 3 ? 1 : level === 1 ? 0.5 : 0.75;
       const state = bolts.map((bolt) => ({
         bolt,
         progress: bolt.age / bolt.life,
