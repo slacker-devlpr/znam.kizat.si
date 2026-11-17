@@ -114,6 +114,7 @@ export function PracticePage({
     return s;
   });
   const [answered, setAnswered] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -207,6 +208,7 @@ export function PracticePage({
     const willFinish = rest.length === 0 && !requeue;
 
     setScores(nextScores);
+    setStreak((n) => (kind === 'know' ? n + 1 : 0));
     setLeaving(true);
 
     window.setTimeout(() => {
@@ -308,7 +310,7 @@ export function PracticePage({
           <X size={24} strokeWidth={1.75} aria-hidden="true" />
         </button>
         <div className="practice__progress">
-          <ProgressBar value={progress} />
+          <ProgressBar value={progress} streak={streak} />
         </div>
         <span className="practice__count">
           {answered} / {totalShowings}
