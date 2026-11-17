@@ -14,6 +14,9 @@ export function useSheetClose() {
 
 export function Sheet({
   title,
+  // `title` ostane navaden niz (uporabi se tudi za aria-label), `titleContent`
+  // pa lahko vsebuje obogateno vsebino, npr. izrisan Markdown/LaTeX.
+  titleContent,
   onClose,
   children,
   footer,
@@ -200,7 +203,9 @@ export function Sheet({
           onPointerUp={finishHandleDrag}
           onPointerCancel={(event) => finishHandleDrag(event, true)}
         />
-        {title && <h2 className="sheet__title">{title}</h2>}
+        {(titleContent || title) && (
+          <h2 className="sheet__title">{titleContent || title}</h2>
+        )}
         <SheetCloseContext.Provider value={closeSheet}>
           <div className="sheet__body">{children}</div>
           {footer && <div className="sheet__footer">{footer}</div>}

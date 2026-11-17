@@ -3,11 +3,15 @@
 import OpenAI, { toFile } from 'openai';
 import { extractDocumentText } from './document-text.js';
 import { parseCardsJson, buildCardsRetryInput } from './cards-json.js';
+import { saveRawAiResponse } from './raw-response-log.js';
 
 // Izvoz ostane na istem mestu, da ga lahko uporabljajo testi in prihodnji klici.
 export { parseCardsJson, buildCardsRetryInput };
 
 const MODEL = 'deepseek-flash';
+// Največja dolžina izpisa pri pretvorbi datoteke v flashcarde. Podvojeno s
+// prvotnih 8192, da ima model dovolj prostora tudi brez omejitve števila kartic.
+const EXTRACT_MAX_TOKENS = 16384;
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff']);
 
 const SYSTEM_PROMPT = `Ti si Znam, prijazen in potrpežljiv slovenski inštruktor za dijake.
@@ -72,7 +76,7 @@ Pravila:
 - "twoway" uporabi le, kadar sta obe strani kratki, enoznačni in se smiselno prikličeta v obe smeri.
 - "cloze" uporabi za pomembno besedo ali frazo v stavku, ki vsebuje dovolj konteksta za ugibanje. "front" naj bo celoten stavek z odgovorom, zapisanim brez oznak vrzeli (brez {{ }}, ___, [...] in podobnega); "back" pa točen del stavka, ki se v njem pojavi natanko enkrat — tudi kadar je zapisan v LaTeXu. Namig v oklepajih, npr. (delati), lahko dodaš; ostane viden in ni del odgovora. Vrzel v predogledu nariše aplikacija. Primer: {"type":"cloze","front":"Jaz delam (delati) vsak dan.","back":"delam"}.
 - Če tip ni očiten ali bi bila obratna stran dvoumna, izberi "oneway".
-- Vsaka stran kartice naj ostane kratka (največ približno 600 znakov). Vrni največ 30 kartic; če je snovi več, zajemi najpomembnejše pojme, saj mora odgovor ostati veljaven JSON.
+- Vsaka stran kartice naj ostane kratka (največ približno 600 znakov). Če je snovi veliko, zajemi vse pomembne pojme; odgovor mora ostati popoln in veljaven JSON.
 - Če je del vira neberljiv (na primer okrnjeno besedilo iz PDF), ne vrni praznega seznama; sestavi kartice iz berljivih delov.
 - Če v viru res ni prepoznavne učne snovi, vrni {"cards":[]}.`;
 
@@ -232,7 +236,7 @@ export async function generateChatTitle(content) {
 
 // En klic modela. Ob preseženi dolžini odgovora javi napako, da lahko
 // uporabnik naloži manjši del gradiva.
-async function requestCards(client, messages, maxTokens) {
+async function requestCards(client, messages, maxTokens, context = {}) {
   const completion = await client.chat.completions.create({
     model: MODEL,
     max_tokens: maxTokens,
@@ -242,10 +246,24 @@ async function requestCards(client, messages, maxTokens) {
   });
 
   const choice = completion?.choices?.[0];
+  const content = choice?.message?.content;
+  // Surov izpis shranimo, preden ga obdelamo: tako ostane zabeležen tudi
+  // odgovor, ki je presegel omejitev ali se ni dal razčleniti.
+  if (typeof content === 'string') {
+    await saveRawAiResponse({
+      kind: 'extract-cards',
+      source: context.source,
+      attempt: context.attempt || 1,
+      model: MODEL,
+      maxTokens,
+      finishReason: choice?.finish_reason,
+      detail: context.detail,
+      raw: content,
+    });
+  }
   if (choice?.finish_reason === 'length') {
     throw new AiOutputLimitError();
   }
-  const content = choice?.message?.content;
   if (typeof content !== 'string' || content.trim() === '') {
     throw new Error('Prišlo je do napake. Poskusi znova.');
   }
@@ -267,20 +285,20 @@ function isExplicitlyEmpty(raw) {
   return /"cards"\s*:\s*\[\s*\]/.test(String(raw || ''));
 }
 
-async function generateCards(messageContent, maxTokens) {
+async function generateCards(messageContent, maxTokens, source = '') {
   const client = getClient();
   const messages = [
     { role: 'system', content: EXTRACT_SYSTEM_PROMPT },
     { role: 'user', content: messageContent },
   ];
 
-  const raw = await requestCards(client, messages, maxTokens);
+  const raw = await requestCards(client, messages, maxTokens, { source, attempt: 1 });
   let cards;
   try {
     cards = parseCardsJson(raw);
   } catch (err) {
     logInvalidCards(raw, err.message);
-    return retryCards(client, messages, raw, err.message, maxTokens);
+    return retryCards(client, messages, raw, err.message, maxTokens, source);
   }
   if (cards.length > 0 || isExplicitlyEmpty(raw)) return cards;
 
@@ -290,15 +308,20 @@ async function generateCards(messageContent, maxTokens) {
     messages,
     raw,
     'Manjka polje "cards" z veljavnimi karticami.',
-    maxTokens
+    maxTokens,
+    source
   );
 }
 
 // Ob neveljavnem izpisu model enkrat opozorimo na napako in zahtevamo popravljen
 // JSON. Brez tega bi ena sama slabo ubežana poševnica zavrgla vse kartice.
-async function retryCards(client, messages, raw, detail, maxTokens) {
+async function retryCards(client, messages, raw, detail, maxTokens, source = '') {
   const retryMessages = buildCardsRetryInput(messages, raw, detail);
-  const retried = await requestCards(client, retryMessages, maxTokens);
+  const retried = await requestCards(client, retryMessages, maxTokens, {
+    source,
+    attempt: 2,
+    detail: `Ponovni poskus po neveljavnem odgovoru: ${detail}`,
+  });
   try {
     return parseCardsJson(retried);
   } catch (err) {
@@ -319,7 +342,7 @@ export async function extractCards({ buffer, filename, mimeType }) {
   const extension = String(filename || '').split('.').pop().toLowerCase();
   if (!IMAGE_EXTENSIONS.has(extension)) {
     const text = await extractDocumentText({ buffer, filename });
-    return generateCards(`Iz zapiskov sestavi flashcarde:\n\n${text}`, 8192);
+    return generateCards(`Iz zapiskov sestavi flashcarde:\n\n${text}`, EXTRACT_MAX_TOKENS, filename);
   }
 
   const client = getClient();
@@ -333,7 +356,8 @@ export async function extractCards({ buffer, filename, mimeType }) {
       { type: 'file', file_id: uploaded.id },
       { type: 'text', text: 'Sestavi flashcarde iz teh zapiskov.' },
     ],
-    8192
+    EXTRACT_MAX_TOKENS,
+    filename
   );
 }
 

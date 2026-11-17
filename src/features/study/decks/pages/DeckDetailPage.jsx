@@ -445,7 +445,11 @@ export function DeckDetailPage({
       )}
 
       {cardMenu && (
-        <Sheet title={cardMenu.front} onClose={() => setCardMenu(null)}>
+        <Sheet
+          title={cardMenu.front}
+          titleContent={<Markdown variant="inline">{cardMenu.front}</Markdown>}
+          onClose={() => setCardMenu(null)}
+        >
           <div className="optionsmenu">
             <SheetAction
               className="optionsmenu__item"

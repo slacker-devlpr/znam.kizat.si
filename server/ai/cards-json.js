@@ -203,7 +203,7 @@ export function buildCardsRetryInput(messages, rawOutput, error) {
   }
   retry.push({
     role: 'user',
-    content: `Tvoj prejšnji odgovor ni bil veljaven JSON za flashcarde: ${detail}\nOdgovori znova in vrni samo veljaven JSON objekt z največ 30 karticami v polju "cards". Vsak "front" in "back" naj bo en niz v eni vrstici; prelome zapiši kot \\n, vsako poševnico v LaTeXu pa podvoji (npr. \\\\frac{1}{2}). Ne dodajaj drugih polj.`,
+    content: `Tvoj prejšnji odgovor ni bil veljaven JSON za flashcarde: ${detail}\nOdgovori znova in vrni samo veljaven JSON objekt z veljavnim seznamom kartic v polju "cards". Vsak "front" in "back" naj bo en niz v eni vrstici; prelome zapiši kot \\n, vsako poševnico v LaTeXu pa podvoji (npr. \\\\frac{1}{2}). Ne dodajaj drugih polj.`,
   });
   return retry;
 }
