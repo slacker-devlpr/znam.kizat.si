@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
-import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
+import { isTopmostModal, useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 export const SHEET_CLOSE_MS = 200;
 const SHEET_DRAG_CLOSE_DISTANCE = 88;
@@ -147,7 +147,7 @@ export function Sheet({
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') requestClose();
+      if (e.key === 'Escape' && isTopmostModal(sheetRef.current)) requestClose();
     };
     window.addEventListener('keydown', onKey);
     lockScroll();

@@ -237,6 +237,7 @@ export function AppShell({ user, onSignOut }) {
             onPractice={startPractice}
             onResetProgress={resetDeckProgress}
             onToast={showToast}
+            onSignOut={onSignOut}
             onTokensChange={applyTokens}
             tokens={tokens}
             nextTopUpHours={nextTopUpHours}
@@ -261,6 +262,7 @@ export function AppShell({ user, onSignOut }) {
           onPractice={startPractice}
           onResetProgress={resetDeckProgress}
           onToast={showToast}
+          onSignOut={onSignOut}
         />
       </div>
     );

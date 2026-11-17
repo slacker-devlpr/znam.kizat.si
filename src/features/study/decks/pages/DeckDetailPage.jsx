@@ -50,6 +50,7 @@ export function DeckDetailPage({
   onPractice,
   onResetProgress,
   onToast,
+  onSignOut,
   onTokensChange,
   tokens,
   nextTopUpHours,
@@ -421,6 +422,7 @@ export function DeckDetailPage({
           deck={deck}
           onToast={onToast}
           onClose={() => setSharing(false)}
+          onSignOut={onSignOut}
         />
       )}
 

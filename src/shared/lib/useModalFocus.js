@@ -14,7 +14,7 @@ function isVisible(element) {
   return element.getClientRects().length > 0 && !element.hasAttribute('hidden');
 }
 
-function isTopmostModal(modal) {
+export function isTopmostModal(modal) {
   const modals = document.querySelectorAll('[data-modal-focus-root]');
   return modals[modals.length - 1] === modal;
 }

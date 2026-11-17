@@ -4,15 +4,15 @@ import { api } from '../../shared/lib/api.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 // Vnos e-poštnega naslova sošolca in pošiljanje povabila za deljenje kompleta.
-export function ShareDeckSheet({ deck, onClose, onToast }) {
+export function ShareDeckSheet({ deck, onClose, onToast, onSignOut }) {
   return (
     <Sheet title="Deli z sošolci" onClose={onClose}>
-      <ShareDeckForm deck={deck} onClose={onClose} onToast={onToast} />
+      <ShareDeckForm deck={deck} onClose={onClose} onToast={onToast} onSignOut={onSignOut} />
     </Sheet>
   );
 }
 
-function ShareDeckForm({ deck, onClose, onToast }) {
+function ShareDeckForm({ deck, onClose, onToast, onSignOut }) {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -37,6 +37,10 @@ function ShareDeckForm({ deck, onClose, onToast }) {
       if (close) close();
       else onClose();
     } catch (err) {
+      if (err.status === 401 && onSignOut) {
+        onSignOut();
+        return;
+      }
       setError(err.message || 'Pošiljanje ni uspelo.');
       setBusy(false);
     }

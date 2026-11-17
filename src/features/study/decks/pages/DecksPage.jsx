@@ -7,7 +7,7 @@ import { Dialog } from '../../shared/components/Dialog.jsx';
 import { ShareDeckSheet } from '../components/ShareDeckSheet.jsx';
 import { MAX_DECKS_PER_USER } from '../../../../../shared/deckLimits.js';
 
-export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRenameDeck, onSetDeckColor, onDeleteDeck, onPractice, onResetProgress, onToast }) {
+export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRenameDeck, onSetDeckColor, onDeleteDeck, onPractice, onResetProgress, onToast, onSignOut }) {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(null);
   const [options, setOptions] = useState(null);
@@ -170,6 +170,7 @@ export function DecksPage({ decks, sharingDeck, onOpenDeck, onCreateDeck, onRena
           deck={sharing}
           onToast={onToast}
           onClose={() => setSharing(null)}
+          onSignOut={onSignOut}
         />
       )}
     </div>

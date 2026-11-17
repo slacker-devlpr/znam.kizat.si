@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
-import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
+import { isTopmostModal, useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 // Trajanje izhodne animacije pogovornega okna (ujemati se mora s CSS).
 export const DIALOG_CLOSE_MS = 200;
@@ -52,7 +52,7 @@ export function Dialog({
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') requestDismiss();
+      if (e.key === 'Escape' && isTopmostModal(dialogRef.current)) requestDismiss();
     };
     window.addEventListener('keydown', onKey);
     lockScroll();
