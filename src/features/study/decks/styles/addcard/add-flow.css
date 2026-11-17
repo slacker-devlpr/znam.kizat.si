@@ -556,7 +556,12 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--space-3);
-  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.review__item:has(.review__text:active) {
+  transform: scale(0.98);
 }
 
 .review__item--on {
@@ -611,10 +616,32 @@
   color: var(--text-secondary);
 }
 
+.review__edit svg {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease-out;
+}
+
+.review__edit:active {
+  transform: none;
+}
+
+.review__edit:active svg {
+  transform: scale(0.96);
+}
+
 @media (hover: hover) {
   .review__edit:hover {
     background-color: transparent;
     color: var(--text-secondary);
+  }
+
+  .review__edit:hover:not(:active) {
+    transform: none;
+  }
+
+  .review__edit:hover:not(:active) svg {
+    transform: scale(1.08);
   }
 }
 

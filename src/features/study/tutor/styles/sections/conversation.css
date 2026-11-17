@@ -133,6 +133,10 @@
   background-color: rgba(0, 0, 0, 0.7);
 }
 
+.msg-image-viewer__close:hover:not(:active) {
+  transform: none;
+}
+
 .msg-image-overlay--closing {
   animation: image-overlay-out 200ms ease-out forwards;
 }
