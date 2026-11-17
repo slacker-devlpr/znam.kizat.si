@@ -13,6 +13,12 @@ export function filterPracticeCards(cards, levels) {
   );
 }
 
+export function buildRetryCards(cards, difficultIds, scores) {
+  return cards
+    .filter((card) => difficultIds.has(card.id))
+    .map((card) => ({ ...card, score: scores[card.id] ?? card.score ?? 0 }));
+}
+
 export function buildPracticeSelection(deck, config = {}) {
   if (!deck) {
     return { cards: [], empty: true };

@@ -8,6 +8,7 @@ import { ClozeText } from '../../shared/components/ClozeText.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
 import { CARD_TUTOR_COST } from '../lib/cardTutor.js';
+import { buildRetryCards } from '../lib/practice.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const ANSWERS = {
@@ -114,10 +115,27 @@ function TutorButton({ disabled, onOpen }) {
   );
 }
 
-export function PracticePage({
+export function PracticePage(props) {
+  const [retry, setRetry] = useState(null);
+
+  return (
+    <PracticeSession
+      {...props}
+      key={retry?.round ?? 0}
+      deck={retry ? { ...props.deck, cards: retry.cards } : props.deck}
+      onRetry={(cards) => setRetry((previous) => ({
+        cards,
+        round: (previous?.round ?? 0) + 1,
+      }))}
+    />
+  );
+}
+
+function PracticeSession({
   deck,
   onExit,
   onComplete,
+  onRetry,
   tokens,
   nextTopUpHours,
   onTokensChange,
@@ -145,11 +163,13 @@ export function PracticePage({
   const [morphOrigins, setMorphOrigins] = useState(null);
   const [praise, setPraise] = useState('');
   const [stats, setStats] = useState({ up: 0, down: 0, same: 0 });
+  const [saveStatus, setSaveStatus] = useState('idle');
   const [confirmExit, setConfirmExit] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
   // Pogovor s tutorjem ostane shranjen, dokler je vidna ista stran kartice.
   const [tutorSession, setTutorSession] = useState(null);
   const reviewedCards = useRef(new Set());
+  const difficultCards = useRef(new Set());
   const answerRefs = useRef({});
   const resultRefs = useRef({});
   const morphRefs = useRef({});
@@ -274,7 +294,16 @@ export function PracticePage({
     }
     setStats({ up, down, same });
     setPraise(scoreMessage({ up, down, same }));
-    if (shouldPersist) onComplete(nextScores);
+    if (shouldPersist) {
+      setSaveStatus('saving');
+      Promise.resolve()
+        .then(() => onComplete(nextScores))
+        .then((saved) => setSaveStatus(saved === true ? 'saved' : 'error'))
+        .catch((error) => {
+          console.warn('Could not save practice progress.', error);
+          setSaveStatus('error');
+        });
+    }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (mode === 'early') {
       setEndingEarly(true);
@@ -315,6 +344,7 @@ export function PracticePage({
       kind === 'know' ? Math.min(3, cur + 1) : kind === 'dont' ? Math.max(0, cur - 1) : cur;
     const nextScores = { ...scores, [card.id]: next };
     reviewedCards.current.add(card.id);
+    if (kind !== 'know') difficultCards.current.add(card.id);
 
     const requeue = showing === 1 && kind !== 'know';
     const rest = queue.slice(1);
@@ -389,6 +419,20 @@ export function PracticePage({
             ))}
           </div>
           <div className="practice-done__cta">
+            {difficultCards.current.size > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--full practice-done__retry"
+                  disabled={saveStatus !== 'saved'}
+                  onClick={() => onRetry(buildRetryCards(deck.cards, difficultCards.current, scores))}
+                >
+                  Ponovi težje kartice
+                </button>
+                {saveStatus === 'saving' && <p className="practice-done__save-status" role="status">Shranjujem napredek …</p>}
+                {saveStatus === 'error' && <p className="practice-done__save-status" role="status">Napredka ni bilo mogoče shraniti. Ponovi vadbo pozneje.</p>}
+              </>
+            )}
             <button
               type="button"
               className="btn btn--primary btn--full"

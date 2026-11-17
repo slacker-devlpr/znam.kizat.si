@@ -270,7 +270,32 @@
 
 .practice-done__cta {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   animation: done-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms backwards;
+}
+
+.practice-done__retry {
+  background-color: var(--error-soft);
+  color: var(--error);
+}
+
+@media (hover: hover) {
+  .practice-done__retry:hover {
+    background-color: var(--error-soft-hover);
+  }
+}
+
+.practice-done__retry:active {
+  background-color: var(--error-soft-hover);
+  transform: scale(0.98);
+}
+
+.practice-done__save-status {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
 }
 
 .practice-done--morphing .practice-done__cta {

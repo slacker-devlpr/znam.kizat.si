@@ -194,13 +194,15 @@ export function useAppState({ user, onSignOut } = {}) {
   const run = async (op) => {
     try {
       await op();
+      return true;
     } catch (err) {
       if (err.status === 401) {
         onSignOut?.();
-        return;
+        return false;
       }
       showToast(err.message || 'Prišlo je do napake.');
       await reloadDecks();
+      return false;
     }
   };
 
@@ -243,7 +245,7 @@ export function useAppState({ user, onSignOut } = {}) {
           : d
       )
     );
-    run(() => api('POST', `/decks/${deckId}/complete`, { scores }));
+    return run(() => api('POST', `/decks/${deckId}/complete`, { scores }));
   };
   const resetDeckProgress = (deckId) => {
     const updatedAt = Date.now();
