@@ -66,6 +66,12 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => {
 
 function CountUp({ value, delay = 0 }) {
   const [display, setDisplay] = useState(0);
+  const previousDisplay = useRef(0);
+  useEffect(() => {
+    if (display > previousDisplay.current) playUiSound('count');
+    previousDisplay.current = display;
+  }, [display]);
+
   useEffect(() => {
     let raf;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -144,7 +150,6 @@ export function PracticePage({
   // Pogovor s tutorjem ostane shranjen, dokler je vidna ista stran kartice.
   const [tutorSession, setTutorSession] = useState(null);
   const reviewedCards = useRef(new Set());
-  const previousShowing = useRef(null);
   const answerRefs = useRef({});
   const resultRefs = useRef({});
   const morphRefs = useRef({});
@@ -219,14 +224,6 @@ export function PracticePage({
   }, [finished, morphOrigins]);
 
   const current = queue[0];
-  useEffect(() => {
-    if (!current) return;
-    const showing = `${current.card.id}-${current.showing}`;
-    if (previousShowing.current && previousShowing.current !== showing) {
-      playUiSound('next');
-    }
-    previousShowing.current = showing;
-  }, [current]);
 
   const totalShowings = answered + queue.length;
   const progress =
@@ -282,7 +279,7 @@ export function PracticePage({
     if (mode === 'early') {
       setEndingEarly(true);
       completionTimer.current = window.setTimeout(() => {
-        playUiSound('success');
+        playUiSound('complete');
         setFinished(true);
       }, reducedMotion ? 0 : 500);
       return;
@@ -301,7 +298,7 @@ export function PracticePage({
       ) {
         setMorphOrigins(origins);
       }
-      playUiSound('success');
+      playUiSound(up > down ? 'success' : 'complete');
       setFinished(true);
     }, reducedMotion ? 200 : 760);
   };
@@ -310,6 +307,7 @@ export function PracticePage({
     if (!flipped || leaving || endingEarly || finished || !current) return;
     const { card, showing } = current;
 
+    playUiSound(kind);
     setTutorOpen(false);
 
     const cur = scores[card.id] ?? 0;
@@ -552,6 +550,7 @@ export function PracticePage({
               ref={(element) => { answerRefs.current[kind] = element; }}
               type="button"
               className={`practice-btn practice-btn--${a.cls}`}
+              data-sound="none"
               disabled={leaving || endingEarly}
               onClick={() => answer(kind)}
             >

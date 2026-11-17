@@ -41,14 +41,17 @@ export default function App() {
     const handleButtonClick = (event) => {
       if (!(event.target instanceof Element)) return;
       const button = event.target.closest('button, [role="button"]');
-      // Kartica in gumb za obračanje imata svoj zvok (»flip«).
       if (
         !button ||
-        button.matches(':disabled, [aria-disabled="true"], .card3d, .card3d__flip')
+        button.matches(':disabled, [aria-disabled="true"], [data-sound="none"], .card3d, .card3d__flip')
       ) {
         return;
       }
-      playUiSound('click');
+      const sound = button.dataset.sound ||
+        (button.matches('.tabbar__item, .deckcard__hit, .chatitem__hit, .flashcard__preview-trigger') ? 'navigate'
+          : button.matches('[role="switch"], [aria-pressed], .deckfilter__chip') ? 'select'
+            : 'click');
+      playUiSound(sound);
     };
 
     document.addEventListener('click', handleButtonClick, true);

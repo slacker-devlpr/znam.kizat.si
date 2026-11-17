@@ -5,6 +5,7 @@ import { TutorDeckActionSheet } from '../components/TutorDeckActionSheet.jsx';
 import { TutorHistory } from '../components/TutorHistory.jsx';
 import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
 import { DeckNameSheet } from '../../decks/components/DeckNameSheet.jsx';
+import { playUiSound } from '../../shared/lib/sounds.js';
 import {
   listChats,
   createChat,
@@ -349,6 +350,7 @@ export function TutorPage({
       return;
     }
 
+    playUiSound('send');
     let chat = activeChat;
     const isFirstQuestion = !chat;
     if (!chat) {
@@ -826,6 +828,7 @@ export function TutorPage({
           <button
             type="button"
             className="tutor-send"
+            data-sound="none"
             onClick={() => runSend()}
             disabled={!canSend}
             aria-label="Pošlji sporočilo"

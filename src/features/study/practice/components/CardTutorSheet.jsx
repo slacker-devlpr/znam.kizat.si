@@ -6,6 +6,7 @@ import { fixMathDelimiters } from '../../tutor/lib/tutor.js';
 import { hoursLabel, makeId } from '../../shared/lib/utils.js';
 import { TOKEN_CAP } from '../../shared/content.js';
 import { CARD_TUTOR_COST, buildCardContext, sendCardTutorMessage } from '../lib/cardTutor.js';
+import { playUiSound } from '../../shared/lib/sounds.js';
 
 // Plošča s pogovorom o eni sami kartici med vadbo. Sporočila hrani starš
 // (PracticePage), da pogovor preživi zaprtje plošče; nič se ne shrani na strežnik.
@@ -49,6 +50,7 @@ export function CardTutorSheet({
     const content = (raw ?? text).trim();
     if (!content || sending || outOfTokens) return;
 
+    playUiSound('send');
     const userMsg = { id: makeId('ct'), role: 'user', text: content };
     const assistantMsg = { id: makeId('ct'), role: 'assistant', text: '' };
     const history = [...messages, userMsg];
@@ -146,6 +148,7 @@ export function CardTutorSheet({
               <button
                 type="button"
                 className="tutor-send"
+                data-sound="none"
                 onClick={() => send()}
                 disabled={!canSend}
                 aria-label="Pošlji sporočilo"
@@ -178,6 +181,7 @@ export function CardTutorSheet({
             <button
               type="button"
               className="cardtutor__suggestion"
+              data-sound="none"
               onClick={() => send(revealed ? 'Razloži mi odgovor s te kartice.' : 'Daj mi namig.')}
               disabled={outOfTokens}
             >

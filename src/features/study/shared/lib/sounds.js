@@ -1,23 +1,52 @@
 let audioContext;
 let audioUnavailable = false;
 let soundsEnabled;
+let lastSliderSound = -Infinity;
 const SOUNDS_ENABLED_KEY = 'znam_sounds_enabled';
+
+const SLIDER_CUE = [{ frequency: 523, endFrequency: 440, duration: 0.045, volume: 0.009 }];
 
 const SOUND_CUES = {
   click: [
-    { frequency: 180, endFrequency: 82, duration: 0.11, volume: 0.024, type: 'triangle' },
-    { frequency: 680, endFrequency: 260, duration: 0.035, volume: 0.007, type: 'triangle' },
+    { frequency: 440, endFrequency: 330, duration: 0.065, volume: 0.014, type: 'triangle' },
   ],
-  slider: [{ frequency: 260, endFrequency: 170, duration: 0.04, volume: 0.012, type: 'triangle' }],
-  flip: [{ frequency: 340, endFrequency: 210, duration: 0.075, volume: 0.014, type: 'triangle' }],
-  next: [
-    { frequency: 620, duration: 0.07, volume: 0.016 },
-    { frequency: 830, delay: 0.045, duration: 0.09, volume: 0.012 },
+  navigate: [
+    { frequency: 440, endFrequency: 494, duration: 0.11, volume: 0.014 },
+    { frequency: 659, delay: 0.035, duration: 0.12, volume: 0.008 },
+  ],
+  select: [
+    { frequency: 494, endFrequency: 523, duration: 0.09, volume: 0.014 },
+  ],
+  slider: SLIDER_CUE,
+  count: SLIDER_CUE,
+  flip: [
+    { frequency: 330, endFrequency: 494, duration: 0.12, volume: 0.012, type: 'triangle' },
+    { frequency: 659, delay: 0.045, duration: 0.12, volume: 0.007 },
+  ],
+  send: [
+    { frequency: 440, endFrequency: 659, duration: 0.12, volume: 0.012 },
+    { frequency: 784, delay: 0.05, duration: 0.1, volume: 0.006 },
+  ],
+  know: [
+    { frequency: 523, duration: 0.13, volume: 0.013 },
+    { frequency: 659, delay: 0.045, duration: 0.16, volume: 0.011 },
+  ],
+  kinda: [
+    { frequency: 440, duration: 0.12, volume: 0.013 },
+    { frequency: 523, delay: 0.045, duration: 0.13, volume: 0.009 },
+  ],
+  dont: [
+    { frequency: 392, duration: 0.13, volume: 0.012 },
+    { frequency: 440, delay: 0.045, duration: 0.14, volume: 0.008 },
   ],
   success: [
-    { frequency: 520, delay: 0.66, duration: 0.11, volume: 0.014 },
-    { frequency: 660, delay: 0.77, duration: 0.12, volume: 0.012 },
-    { frequency: 790, delay: 0.88, duration: 0.16, volume: 0.01 },
+    { frequency: 523, duration: 0.22, volume: 0.012 },
+    { frequency: 659, delay: 0.09, duration: 0.24, volume: 0.011 },
+    { frequency: 784, delay: 0.18, duration: 0.34, volume: 0.009 },
+  ],
+  complete: [
+    { frequency: 440, duration: 0.18, volume: 0.011 },
+    { frequency: 523, delay: 0.08, duration: 0.24, volume: 0.009 },
   ],
 };
 
@@ -87,11 +116,19 @@ function playTone(context, cue) {
 export function playUiSound(name) {
   if (!readUiSoundsEnabled()) return;
 
-  const context = getAudioContext();
   const cues = SOUND_CUES[name];
-  if (!context || !cues) return;
+  if (!cues) return;
+  const context = getAudioContext();
+  if (!context) return;
 
-  const play = () => cues.forEach((cue) => playTone(context, cue));
+  const play = () => {
+    if (!readUiSoundsEnabled() || context.state !== 'running') return;
+    if (name === 'slider') {
+      if (context.currentTime - lastSliderSound < 0.075) return;
+      lastSliderSound = context.currentTime;
+    }
+    cues.forEach((cue) => playTone(context, cue));
+  };
   if (context.state === 'suspended') {
     context.resume().then(play).catch((error) => {
       console.warn('Could not start interface sounds.', error);

@@ -127,6 +127,7 @@ export function TutorConversation({
                         key={suggestion}
                         type="button"
                         className="msg__suggestion"
+                        data-sound="none"
                         onClick={() => onPickSuggestion?.(suggestion)}
                         disabled={suggestionsDisabled}
                       >

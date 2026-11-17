@@ -3,6 +3,7 @@ import { ProgressBar } from '../../practice/components/ProgressBar.jsx';
 import { deckProgress } from '../../shared/content.js';
 import { cardCountLabel } from '../../shared/lib/utils.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
+import { playUiSound } from '../../shared/lib/sounds.js';
 
 export function DeckCard({ deck, onClick, onOptions, onPractice, skeleton = false }) {
   const p = deckProgress(deck);
@@ -22,6 +23,7 @@ export function DeckCard({ deck, onClick, onOptions, onPractice, skeleton = fals
             : (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
+                  playUiSound('navigate');
                   onClick();
                 }
               }

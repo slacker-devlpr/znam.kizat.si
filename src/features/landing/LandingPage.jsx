@@ -117,6 +117,7 @@ function FlashcardDemo() {
       <button
         type="button"
         className={`demo-card${flipped ? ' is-flipped' : ''}`}
+        data-sound="flip"
         ref={cardRef}
         onClick={() => setFlipped((f) => !f)}
         aria-pressed={flipped}

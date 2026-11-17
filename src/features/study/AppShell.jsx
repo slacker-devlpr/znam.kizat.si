@@ -16,6 +16,7 @@ import { getHorizontalSwipeDirection, isInsideHorizontalScroller } from './share
 import { InstallShortcutDialog } from './shared/components/InstallShortcutDialog.jsx';
 import { shouldShowInstallPrompt } from './shared/lib/installPrompt.js';
 import { api } from './shared/lib/api.js';
+import { playUiSound } from './shared/lib/sounds.js';
 
 export function AppShell({ user, onSignOut }) {
   const swipeStartRef = useRef(null);
@@ -147,13 +148,19 @@ export function AppShell({ user, onSignOut }) {
     if (!direction) return;
 
     if (activeDeck) {
-      if (direction === 'right') closeDeck();
+      if (direction === 'right') {
+        playUiSound('navigate');
+        closeDeck();
+      }
       return;
     }
 
     const currentIndex = nav.findIndex((item) => item.id === page);
     const nextIndex = currentIndex + (direction === 'left' ? 1 : -1);
-    if (nextIndex >= 0 && nextIndex < nav.length) navigate(nav[nextIndex].id);
+    if (nextIndex >= 0 && nextIndex < nav.length) {
+      playUiSound('navigate');
+      navigate(nav[nextIndex].id);
+    }
   };
 
   if (loading) {
