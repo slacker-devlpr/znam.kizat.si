@@ -13,9 +13,11 @@ export function filterPracticeCards(cards, levels) {
   );
 }
 
-export function buildRetryCards(cards, difficultIds, scores) {
+export function buildRetryCards(cards, reviewedIds, scores) {
   return cards
-    .filter((card) => difficultIds.has(card.id))
+    .filter((card) =>
+      reviewedIds.has(card.id) && (scores[card.id] ?? card.score ?? 0) <= (card.score ?? 0)
+    )
     .map((card) => ({ ...card, score: scores[card.id] ?? card.score ?? 0 }));
 }
 

@@ -169,7 +169,6 @@ function PracticeSession({
   // Pogovor s tutorjem ostane shranjen, dokler je vidna ista stran kartice.
   const [tutorSession, setTutorSession] = useState(null);
   const reviewedCards = useRef(new Set());
-  const difficultCards = useRef(new Set());
   const answerRefs = useRef({});
   const resultRefs = useRef({});
   const morphRefs = useRef({});
@@ -344,7 +343,6 @@ function PracticeSession({
       kind === 'know' ? Math.min(3, cur + 1) : kind === 'dont' ? Math.max(0, cur - 1) : cur;
     const nextScores = { ...scores, [card.id]: next };
     reviewedCards.current.add(card.id);
-    if (kind !== 'know') difficultCards.current.add(card.id);
 
     const requeue = showing === 1 && kind !== 'know';
     const rest = queue.slice(1);
@@ -375,6 +373,7 @@ function PracticeSession({
   };
 
   if (finished) {
+    const retryCards = buildRetryCards(deck.cards, reviewedCards.current, scores);
     return (
       <div className="practice" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
         <div className={`practice-done${morphOrigins ? ' practice-done--morphing' : ''}${endingEarly ? ' practice-done--early' : ''}`}>
@@ -419,13 +418,13 @@ function PracticeSession({
             ))}
           </div>
           <div className="practice-done__cta">
-            {difficultCards.current.size > 0 && (
+            {retryCards.length > 0 && (
               <>
                 <button
                   type="button"
                   className="btn btn--full practice-done__retry"
                   disabled={saveStatus !== 'saved'}
-                  onClick={() => onRetry(buildRetryCards(deck.cards, difficultCards.current, scores))}
+                  onClick={() => onRetry(retryCards)}
                 >
                   Ponovi težje kartice
                 </button>
