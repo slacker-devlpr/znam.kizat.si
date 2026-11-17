@@ -281,6 +281,11 @@
   color: var(--error);
 }
 
+.practice-done__retry[aria-disabled='true']:not(:disabled),
+.practice-done__undo[aria-disabled='true']:not(:disabled) {
+  pointer-events: none;
+}
+
 @media (hover: hover) {
   .practice-done__retry:hover {
     background-color: var(--error-soft-hover);

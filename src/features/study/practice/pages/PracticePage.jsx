@@ -458,8 +458,11 @@ function PracticeSession({
                 <button
                   type="button"
                   className="btn btn--full practice-done__retry"
-                  disabled={saveStatus !== 'saved'}
-                  onClick={() => onRetry(retryCards)}
+                  disabled={saveStatus === 'error'}
+                  aria-disabled={saveStatus !== 'saved'}
+                  onClick={() => {
+                    if (saveStatus === 'saved') onRetry(retryCards);
+                  }}
                 >
                   Ponovi težje kartice
                 </button>
@@ -469,7 +472,8 @@ function PracticeSession({
               <button
                 type="button"
                 className="btn btn--tertiary btn--full practice-done__undo"
-                disabled={saveStatus !== 'saved'}
+                disabled={saveStatus === 'error'}
+                aria-disabled={saveStatus !== 'saved'}
                 onClick={undoAnswer}
               >
                 <Undo2 size={18} strokeWidth={1.75} aria-hidden="true" />
