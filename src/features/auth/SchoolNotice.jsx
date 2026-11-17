@@ -2,6 +2,7 @@
 // Prikaže se po zaprtju registracije, ko e-poštni naslov ni iz dovoljene šole.
 import { useEffect, useRef, useState } from 'react';
 import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
+import { useModalFocus } from '../../shared/lib/useModalFocus.js';
 
 const CLOSE_MS = 200;
 
@@ -9,8 +10,10 @@ export function SchoolNotice({ onClose }) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
+  const cardRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useModalFocus(cardRef);
 
   const requestClose = () => {
     if (closingRef.current) return;
@@ -39,6 +42,7 @@ export function SchoolNotice({ onClose }) {
       onClick={requestClose}
     >
       <div
+        ref={cardRef}
         className={`auth-card${closing ? ' auth-card--closing' : ''}`}
         role="dialog"
         aria-modal="true"

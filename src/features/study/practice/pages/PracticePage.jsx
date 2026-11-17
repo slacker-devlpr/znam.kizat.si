@@ -407,6 +407,17 @@ function PracticeSession({
     setTutorSession(null);
   };
 
+  const goBack = () => {
+    if (leaving || endingEarly || finished) return;
+    if (flipped) {
+      playUiSound('flip');
+      setFlipped(false);
+      setTutorOpen(false);
+      return;
+    }
+    undoAnswer();
+  };
+
   if (finished) {
     const retryCards = buildRetryCards(deck.cards, reviewedCards.current, scores);
     return (
@@ -561,11 +572,11 @@ function PracticeSession({
         </div>
         <button
           type="button"
-          className={`icon-btn practice__undo${lastAnswer ? '' : ' practice__undo--unavailable'}`}
-          aria-label="Razveljavi zadnji odgovor"
-          title="Razveljavi zadnji odgovor"
-          disabled={!lastAnswer || leaving || endingEarly}
-          onClick={undoAnswer}
+          className={`icon-btn practice__undo${flipped || lastAnswer ? '' : ' practice__undo--unavailable'}`}
+          aria-label={flipped ? 'Nazaj na vprašanje' : 'Razveljavi zadnji odgovor'}
+          title={flipped ? 'Nazaj na vprašanje' : 'Razveljavi zadnji odgovor'}
+          disabled={(!flipped && !lastAnswer) || leaving || endingEarly}
+          onClick={goBack}
         >
           <Undo2 size={21} strokeWidth={1.75} aria-hidden="true" />
         </button>

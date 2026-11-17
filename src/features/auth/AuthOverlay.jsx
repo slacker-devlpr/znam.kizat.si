@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { AuthStepContent } from './AuthStepContent.jsx';
 import { lockScroll, unlockScroll } from '../../shared/lib/scrollLock.js';
+import { useModalFocus } from '../../shared/lib/useModalFocus.js';
 
 // Omejitve ponovnega pošiljanja kode (usklajeno s strežnikom).
 const RESEND_COOLDOWN_SEC = 20;
@@ -51,8 +52,10 @@ export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllo
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
+  const cardRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useModalFocus(cardRef);
 
   const resetError = () => setError('');
 
@@ -63,7 +66,7 @@ export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllo
     return () => clearTimeout(t);
   }, [resendCooldown]);
 
-  // Zapiranje z animacijo (X, klik zunaj, Escape, uspešna prijava/registracija).
+  // Zapiranje z animacijo (X, Escape, uspešna prijava/registracija).
   const requestClose = (afterClose) => {
     if (closingRef.current) return;
     closingRef.current = true;
@@ -251,6 +254,7 @@ export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllo
   return (
     <div className={`auth-overlay${closing ? ' auth-overlay--closing' : ''}`}>
       <div
+        ref={cardRef}
         className={`auth-card${closing ? ' auth-card--closing' : ''}`}
         role="dialog"
         aria-modal="true"

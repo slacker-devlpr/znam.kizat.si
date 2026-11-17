@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
+import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 // Trajanje izhodne animacije pogovornega okna (ujemati se mora s CSS).
 export const DIALOG_CLOSE_MS = 200;
@@ -23,6 +24,8 @@ export function Dialog({
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
+  const dialogRef = useRef(null);
+  useModalFocus(dialogRef);
 
   const dismissableRef = useRef(dismissable);
   dismissableRef.current = dismissable;
@@ -68,6 +71,7 @@ export function Dialog({
       onClick={handleOverlayClick}
     >
       <div
+        ref={dialogRef}
         className={`dialog${closing ? ' dialog--closing' : ''}${className ? ` ${className}` : ''}`}
         data-deck-color={dataDeckColor}
         role={role}

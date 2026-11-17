@@ -6,6 +6,7 @@ import { Dialog } from '../../shared/components/Dialog.jsx';
 import { api } from '../../shared/lib/api.js';
 import { hoursLabel } from '../../shared/lib/utils.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
+import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 import {
   TOKEN_CAP,
   TOKEN_START,
@@ -22,8 +23,10 @@ function PrivacyModal({ onClose }) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timerRef = useRef(null);
+  const modalRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useModalFocus(modalRef);
 
   const requestClose = () => {
     if (closingRef.current) return;
@@ -52,6 +55,7 @@ function PrivacyModal({ onClose }) {
       onClick={requestClose}
     >
       <div
+        ref={modalRef}
         className={`auth-card${closing ? ' auth-card--closing' : ''}`}
         role="dialog"
         aria-modal="true"

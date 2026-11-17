@@ -26,6 +26,9 @@ TIPOGRAFIJA
 - Osnovno besedilo je 16 px; za sekundarne podatke se uporabljajo manjše
   velikosti iz tipografske lestvice v tokens.css.
 - Uporabi uteži pisave, ki so že vključene v aplikacijo.
+- Najpogosteje uporabljena lestvica je 28/34 px (H1), 22/28 px (H2),
+  18/24 px (H3), 16/24 px (osnovno besedilo), 14/20 px (sekundarni
+  podatki) in 12/16 px (opombe).
 
 RAZMIKI IN POSTAVITEV
 ---------------------
@@ -33,17 +36,56 @@ RAZMIKI IN POSTAVITEV
 - Postavitev naj bo prilagodljiva, z zračnimi razmiki in vsebino, prilagojeno
   širini zaslona.
 - Upoštevaj varna območja mobilnih naprav.
+- Mobilne postavitve naj ostanejo znotraj --max-width (480 px); razširjena
+  postavitev za študijsko aplikacijo uporablja --max-width-desktop (960 px).
+- Glavni študijski vmesnik je mobile-first. Ob 960 px in širše se razširi
+  vsebina, ob 1280 px pa preide v postavitev s stransko namestitvijo ter
+  namiznim menijem.
+- Pri postavitvah za pristajalno stran uporabljaj obstoječe prilagoditvene
+  prelome pri 640 px, 800 px in 960 px ter preveri dolge slovenske nize med
+  njimi.
 
 POVRŠINE IN KONTROLE
 --------------------
 - Kartice uporabljajo površinsko barvo, tanko obrobo in zaobljenost 16 px.
-- Vnosna polja uporabljajo zaobljenost 12 px in jasno vidno oznako.
+- Večje plošče in dialogi uporabljajo radij 24 px; povsem okrogle oblike so
+  namenjene zrnom, preklopnikom, ikonam in podobnim kompaktnim kontrolam.
+- Vnosna polja uporabljajo zaobljenost 12 px in jasno vidno oznako. Standardna
+  višina gumbov, vnosov in podobnih glavnih kontrol je 52 px.
 - Gumbi uporabljajo dosledne primarne, sekundarne, besedilne in nevarne sloge.
-- Fokus tipkovnice mora biti jasno viden.
+- Med splošnimi komponentami ni dovoljeno ponovno ustvarjati zamenljivih
+  overlayev, listov, dialogov, polj ali gumbov z novimi razredi. Če je potreben
+  drugačen videz, naj raje nastane kot omejen različica skupne komponente.
+- Kadar komplet določa poudarek, naj se njegova tematska barva uporablja
+  dosledno za primarno, sekundarno, hover, pressed, focus in dark-state
+  različico. Ne dodajaj poljubnih novih nastavitev barve kompleta.
+- Fokus tipkovnice mora biti jasno viden tudi po komponentnih preglasitvah.
+  Slog za hover ne sme biti edina povratna informacija za fokus.
+- Statično oblikovanje spletnega vmesnika naj je v CSS-ju. Inline slogi so
+  primerni le za dejansko dinamične vrednosti, na primer meritev napredka,
+  geometrijo predogleda ali barvni podatkovni niz. HTML e-pošta je izjema:
+  zaradi združljivosti s poštnimi odjemalci uporablja inline slog in naj
+  ohranja iste osnovne barve, pisave, razmike in zaobljenosti.
+
+PREDSTAVITVENA VSEBINA
+----------------------
+- Markdown in druga polstrukturirana vsebina morata ohraniti izvorno hierarhijo:
+  odstavke, naslove, sezname, citate, tabele, kode in povezave. Slogi naj
+  ciljajo na dejansko upodobljene elemente ali razrede, ne na nedosegljivo HTML
+  strukturo.
+- Posnetki, grafi, molekule in druge ustvarjene vizualizacije naj uporabljajo
+  barvne žetone oziroma dokumentirano paleto grafov. Jedinstvena geometrija in
+  podatkovne vrednosti se lahko določijo lokalno.
 
 GIBANJE IN DOSTOPNOST
 ---------------------
 - Uporabi kratke, umirjene prehode, ki pomagajo razumeti odziv vmesnika.
 - Upoštevaj sistemsko nastavitev za zmanjšano gibanje.
+- Ko ima komponenta lastno animacijo, mora njena zmanjšana-gibanja različica
+  zaustaviti ali bistveno poenostaviti tudi vse pomembnejše premike komponente.
+  Globalna zaščita ni dovoljenje za dodajanje lokalne izključitve.
+- Modalni dialog mora ob odprtju ohraniti fokus znotraj dialoga in ga ob zaprtju
+  vrniti na sprožilnik. Zapiranje z Escape in zunanjim klikom naj bo enotno, če
+  ga določa vrsta dialoga.
 - Pomen naj ne bo izražen samo z barvo; za besedilo in ikone uporabi smiselne
   oznake.

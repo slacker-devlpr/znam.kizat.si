@@ -4,6 +4,7 @@ import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
+import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
@@ -22,6 +23,8 @@ export function TutorConversation({
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
+  const imageViewerRef = useRef(null);
+  useModalFocus(imageViewerRef, Boolean(expandedImage));
 
   const openImage = (src) => {
     closingRef.current = false;
@@ -160,6 +163,7 @@ export function TutorConversation({
           onClick={closeImage}
         >
           <div
+            ref={imageViewerRef}
             className={`msg-image-viewer${closing ? ' msg-image-viewer--closing' : ''}`}
             role="dialog"
             aria-modal="true"

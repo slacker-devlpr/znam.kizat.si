@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
+import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 export const SHEET_CLOSE_MS = 200;
 const SHEET_DRAG_CLOSE_DISTANCE = 88;
@@ -31,6 +32,8 @@ export function Sheet({
   const [entered, setEntered] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
+  const sheetRef = useRef(null);
+  useModalFocus(sheetRef);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const dragRef = useRef(null);
@@ -174,6 +177,7 @@ export function Sheet({
       onClick={requestBackdropClose}
     >
       <div
+        ref={sheetRef}
         className={sheetClassName}
         data-deck-color={dataDeckColor}
         style={{
