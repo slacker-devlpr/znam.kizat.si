@@ -78,7 +78,7 @@ Pravila:
 - Če tip ni očiten ali bi bila obratna stran dvoumna, izberi "oneway".
 - Vsaka stran kartice naj ostane kratka (največ približno 600 znakov). Če je snovi veliko, zajemi vse pomembne pojme; odgovor mora ostati popoln in veljaven JSON.
 - Če je del vira neberljiv (na primer okrnjeno besedilo iz PDF), ne vrni praznega seznama; sestavi kartice iz berljivih delov.
-- Če v viru res ni prepoznavne učne snovi, vrni {"cards":[]}.`;
+- Če v viru res ni nobene učne snovi, vrni {"cards":[]}.`;
 
 let client = null;
 
