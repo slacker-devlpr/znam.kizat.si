@@ -24,16 +24,21 @@ const loadSettingsPage = () =>
     default: SettingsPage,
   }));
 const LazySettingsPage = lazy(loadSettingsPage);
-const PracticePage = lazy(() =>
+const loadPracticePage = () =>
   import('./practice/pages/PracticePage.jsx').then(({ PracticePage }) => ({
     default: PracticePage,
-  }))
-);
+  }));
+const LazyPracticePage = lazy(loadPracticePage);
 const loadTutorPage = () =>
   import('./tutor/pages/TutorPage.jsx').then(({ TutorPage }) => ({
     default: TutorPage,
   }));
 const LazyTutorPage = lazy(loadTutorPage);
+
+function PracticeScreen({ preloadedPage, ...props }) {
+  const [Page] = useState(() => preloadedPage || LazyPracticePage);
+  return <Page {...props} />;
+}
 
 export function AppShell({ user, onSignOut }) {
   const swipeStartRef = useRef(null);
@@ -43,6 +48,7 @@ export function AppShell({ user, onSignOut }) {
   const [settingsPage, setSettingsPage] = useState(null);
   const [tutorPage, setTutorPage] = useState(null);
   const [deckDetailPage, setDeckDetailPage] = useState(null);
+  const [practicePage, setPracticePage] = useState(null);
   const {
     page,
     pageTransition,
@@ -106,6 +112,7 @@ export function AppShell({ user, onSignOut }) {
       preloadPage(loadTutorPage, setTutorPage),
       preloadPage(loadSettingsPage, setSettingsPage),
       preloadPage(loadDeckDetailPage, setDeckDetailPage),
+      preloadPage(loadPracticePage, setPracticePage),
     ]).catch((error) => {
       console.error('Unable to preload app pages.', error);
     });
@@ -316,7 +323,8 @@ export function AppShell({ user, onSignOut }) {
   if (practiceDeck && practiceCards) {
     return (
       <Suspense fallback={null}>
-        <PracticePage
+        <PracticeScreen
+          preloadedPage={practicePage}
           deck={{ ...practiceDeck, cards: practiceCards }}
           onExit={exitPractice}
           onComplete={(scores, options) => completePractice(practiceDeck.id, scores, options)}
