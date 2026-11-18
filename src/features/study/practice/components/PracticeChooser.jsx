@@ -269,7 +269,8 @@ function PracticeSettings({
 
   const mix = levelCounts.filter((level) => selected.includes(level.id) && level.n > 0);
   const allSelected = matchedCount > 0 && count === matchedCount;
-  const progress = matchedCount > 1 ? ((count - 1) / (matchedCount - 1)) * 100 : 0;
+  const progress =
+    matchedCount === 1 ? 100 : matchedCount > 1 ? ((count - 1) / (matchedCount - 1)) * 100 : 0;
   const minutes = Math.max(1, Math.round(count * 0.25));
   const mixLabel = mix.length
     ? `Sestava: ${mix.map((segment) => `${segment.n} ${segment.label.toLowerCase()}`).join(', ')}.`

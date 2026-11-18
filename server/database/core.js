@@ -1,7 +1,6 @@
 // Podatkovna plast: PostgreSQL (pg) za komplete, flashcarde in pogovore.
 import pg from 'pg';
 import { DEFAULT_DECK_COLOR } from '../../shared/deckColors.js';
-import { migrateCardScoreScale } from './migrations.js';
 
 const { Pool } = pg;
 
@@ -96,7 +95,6 @@ export function initDb() {
       await p.query(
         "ALTER TABLE cards ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'oneway'"
       );
-      await migrateCardScoreScale(p);
       await p.query(`
         CREATE TABLE IF NOT EXISTS chats (
           id TEXT PRIMARY KEY,
