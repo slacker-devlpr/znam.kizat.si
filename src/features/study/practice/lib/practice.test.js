@@ -20,29 +20,32 @@ test('a repeated card changes by at most one level per practice', () => {
   assert.equal(nextPracticeScore(partial, 'dont', 0), 0);
 });
 
-test('retry includes only reviewed cards that stayed the same or worsened', () => {
+test('retry includes only reviewed, non-mastered cards that stayed the same or worsened', () => {
   const cards = [
     { id: 'improved', score: 0 },
     { id: 'same', score: 1 },
     { id: 'worse', score: 1 },
     { id: 'maximum', score: 2 },
+    { id: 'forgotten', score: 2 },
+    { id: 'maximum-fallback', score: 2 },
     { id: 'unreviewed', score: 1 },
   ];
-  const reviewed = new Set(['improved', 'same', 'worse', 'maximum']);
-  const scores = { improved: 1, same: 1, worse: 0, maximum: 2, unreviewed: 1 };
+  const reviewed = new Set(['improved', 'same', 'worse', 'maximum', 'forgotten', 'maximum-fallback']);
+  const scores = { improved: 1, same: 1, worse: 0, maximum: 2, forgotten: 1, unreviewed: 1 };
 
   assert.deepEqual(buildRetryCards(cards, reviewed, scores), [
     { id: 'same', score: 1 },
     { id: 'worse', score: 0 },
-    { id: 'maximum', score: 2 },
+    { id: 'forgotten', score: 1 },
   ]);
   assert.equal(cards[2].score, 1);
 });
 
-test('retry is empty when every reviewed card improved or none were reviewed', () => {
+test('retry is empty when reviewed cards improved, are mastered, or none were reviewed', () => {
   const cards = [{ id: 'a', score: 0 }, { id: 'b', score: 1 }];
 
   assert.deepEqual(buildRetryCards(cards, new Set(['a', 'b']), { a: 1, b: 2 }), []);
+  assert.deepEqual(buildRetryCards([{ id: 'mastered', score: 2 }], new Set(['mastered']), { mastered: 2 }), []);
   assert.deepEqual(buildRetryCards(cards, new Set(), {}), []);
 });
 
