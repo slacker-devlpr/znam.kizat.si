@@ -8,7 +8,7 @@ import { ClozeText } from '../../shared/components/ClozeText.jsx';
 import { shuffle } from '../../shared/lib/utils.js';
 import { playUiSound } from '../../shared/lib/sounds.js';
 import { CARD_TUTOR_COST } from '../lib/cardTutor.js';
-import { buildRetryCards } from '../lib/practice.js';
+import { buildRetryCards, nextPracticeScore } from '../lib/practice.js';
 import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const ANSWERS = {
@@ -344,8 +344,7 @@ function PracticeSession({
     setTutorOpen(false);
 
     const cur = scores[card.id] ?? 0;
-    const next =
-      kind === 'know' ? Math.min(3, cur + 1) : kind === 'dont' ? Math.max(0, cur - 1) : cur;
+    const next = nextPracticeScore(cur, kind, card.score ?? 0);
     const nextScores = { ...scores, [card.id]: next };
     setLastAnswer({
       queue,

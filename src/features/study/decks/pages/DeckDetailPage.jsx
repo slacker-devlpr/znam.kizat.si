@@ -30,8 +30,8 @@ const DECK_FILTERS = [
 ];
 
 function cardStatus(score) {
-  if (score === 3) return CARD_STATUS.well;
-  if (score === 1 || score === 2) return CARD_STATUS.ok;
+  if (score === 2) return CARD_STATUS.well;
+  if (score === 1) return CARD_STATUS.ok;
   return CARD_STATUS.poor;
 }
 

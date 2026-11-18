@@ -33,10 +33,11 @@ test('correcting a completed practice updates scores without counting another pr
     throw new Error(`Unexpected query: ${sql}`);
   });
 
-  const completed = await applyScores('user', 'deck', { card: 2 });
+  const completed = await applyScores('user', 'deck', { card: 3 });
   const corrected = await applyScores('user', 'deck', { card: 1 }, false);
 
   assert.equal(completed.practised, 1);
+  assert.equal(completed.cards[0].score, 2);
   assert.equal(corrected.practised, 1);
   assert.equal(corrected.cards[0].score, 1);
 });

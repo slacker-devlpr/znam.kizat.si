@@ -57,7 +57,7 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [], 
     let position = 0;
     for (const card of cards) {
       const cardId = card.id || crypto.randomUUID();
-      const score = Math.max(0, Math.min(3, Number(card.score) || 0));
+      const score = Math.max(0, Math.min(2, Number(card.score) || 0));
       await client.query(
         'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [cardId, deckId, card.front, card.back, card.type || 'oneway', score, position++]
@@ -120,7 +120,7 @@ export async function addCards(userId, deckId, cards) {
     const created = [];
     for (const card of cards) {
       const cardId = card.id || crypto.randomUUID();
-      const score = Math.max(0, Math.min(3, Number(card.score) || 0));
+      const score = Math.max(0, Math.min(2, Number(card.score) || 0));
       await client.query(
         'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [cardId, deckId, card.front, card.back, card.type || 'oneway', score, position++]
@@ -176,7 +176,7 @@ export async function updateCard(userId, id, patch) {
   }
   if (patch.score !== undefined) {
     sets.push(`score = $${i++}`);
-    values.push(Math.max(0, Math.min(3, Number(patch.score) || 0)));
+    values.push(Math.max(0, Math.min(2, Number(patch.score) || 0)));
   }
   if (sets.length === 0) return getCard(userId, id);
   values.push(id);
@@ -264,7 +264,7 @@ export async function applyScores(userId, deckId, scores, countPractice = true) 
       return null;
     }
     for (const [cardId, score] of Object.entries(scores || {})) {
-      const clamped = Math.max(0, Math.min(3, Number(score) || 0));
+      const clamped = Math.max(0, Math.min(2, Number(score) || 0));
       await client.query(
         'UPDATE cards SET score = $2 WHERE id = $1 AND deck_id = $3',
         [cardId, clamped, deckId]

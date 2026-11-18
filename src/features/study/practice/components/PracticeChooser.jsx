@@ -18,8 +18,8 @@ import { DEFAULT_DECK_COLOR } from '../../../../../shared/deckColors.js';
 
 const LEVELS = [
   { id: 'poor', label: 'Ne znam', Icon: X, match: (score) => score === 0 },
-  { id: 'ok', label: 'Delno znam', Icon: RefreshCw, match: (score) => score === 1 || score === 2 },
-  { id: 'well', label: 'Obvladam', Icon: Check, match: (score) => score === 3 },
+  { id: 'ok', label: 'Delno znam', Icon: RefreshCw, match: (score) => score === 1 },
+  { id: 'well', label: 'Obvladam', Icon: Check, match: (score) => score === 2 },
 ];
 
 const TYPES = [

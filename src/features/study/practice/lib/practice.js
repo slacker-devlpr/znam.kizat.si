@@ -2,9 +2,21 @@ import { shuffle } from '../../shared/lib/utils.js';
 
 export const LEVEL_MATCHERS = {
   poor: (score) => score === 0,
-  ok: (score) => score === 1 || score === 2,
-  well: (score) => score === 3,
+  ok: (score) => score === 1,
+  well: (score) => score === 2,
 };
+
+export function nextScore(score, answer) {
+  if (answer === 'know') return Math.min(2, score + 1);
+  if (answer === 'kinda') return 1;
+  if (answer === 'dont') return Math.max(0, score - 1);
+  throw new Error(`Unknown practice answer: ${answer}`);
+}
+
+export function nextPracticeScore(score, answer, startingScore) {
+  const next = nextScore(score, answer);
+  return Math.max(startingScore - 1, Math.min(startingScore + 1, next));
+}
 
 export function filterPracticeCards(cards, levels) {
   if (!Array.isArray(levels) || levels.length === 0) return [];

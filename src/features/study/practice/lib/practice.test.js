@@ -1,24 +1,42 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildRetryCards } from './practice.js';
+import { buildRetryCards, nextPracticeScore, nextScore } from './practice.js';
+
+test('answers update scores within the three-level scale', () => {
+  assert.deepEqual(
+    [0, 1, 2].map((score) => ['know', 'kinda', 'dont'].map((answer) => nextScore(score, answer))),
+    [[1, 1, 0], [2, 1, 0], [2, 1, 1]]
+  );
+  assert.throws(() => nextScore(1, 'unknown'), /Unknown practice answer/);
+});
+
+test('a repeated card changes by at most one level per practice', () => {
+  const partial = nextPracticeScore(0, 'kinda', 0);
+  assert.equal(partial, 1);
+  assert.equal(nextPracticeScore(partial, 'know', 0), 1);
+  const forgotten = nextPracticeScore(2, 'dont', 2);
+  assert.equal(forgotten, 1);
+  assert.equal(nextPracticeScore(forgotten, 'dont', 2), 1);
+  assert.equal(nextPracticeScore(partial, 'dont', 0), 0);
+});
 
 test('retry includes only reviewed cards that stayed the same or worsened', () => {
   const cards = [
     { id: 'improved', score: 0 },
-    { id: 'same', score: 2 },
-    { id: 'worse', score: 2 },
-    { id: 'maximum', score: 3 },
+    { id: 'same', score: 1 },
+    { id: 'worse', score: 1 },
+    { id: 'maximum', score: 2 },
     { id: 'unreviewed', score: 1 },
   ];
   const reviewed = new Set(['improved', 'same', 'worse', 'maximum']);
-  const scores = { improved: 1, same: 2, worse: 1, maximum: 3, unreviewed: 1 };
+  const scores = { improved: 1, same: 1, worse: 0, maximum: 2, unreviewed: 1 };
 
   assert.deepEqual(buildRetryCards(cards, reviewed, scores), [
-    { id: 'same', score: 2 },
-    { id: 'worse', score: 1 },
-    { id: 'maximum', score: 3 },
+    { id: 'same', score: 1 },
+    { id: 'worse', score: 0 },
+    { id: 'maximum', score: 2 },
   ]);
-  assert.equal(cards[2].score, 2);
+  assert.equal(cards[2].score, 1);
 });
 
 test('retry is empty when every reviewed card improved or none were reviewed', () => {
