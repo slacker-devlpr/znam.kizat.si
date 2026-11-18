@@ -93,19 +93,6 @@ export function useAppState({ user, onSignOut } = {}) {
     }
   };
 
-  // Osveži stanje kreditov s strežnika (dnevno polnjenje).
-  const refreshTokens = async () => {
-    try {
-      const data = await api('GET', '/me');
-      if (typeof data?.user?.tokens === 'number') setTokens(data.user.tokens);
-      if (typeof data?.user?.nextTopUpHours === 'number') {
-        setNextTopUpHours(data.user.nextTopUpHours);
-      }
-    } catch {
-      /* ob napaki pusti trenutno vrednost */
-    }
-  };
-
   const applyTokens = (n) => {
     if (typeof n === 'number') setTokens(n);
   };
@@ -156,7 +143,6 @@ export function useAppState({ user, onSignOut } = {}) {
 
   useEffect(() => {
     reloadDecks();
-    refreshTokens();
   }, []);
 
   // Občasno preveri, ali so prišle nove zahteve za deljenje.
@@ -505,7 +491,6 @@ export function useAppState({ user, onSignOut } = {}) {
     retryLoad: reloadDecks,
     tokens,
     nextTopUpHours,
-    refreshTokens,
     applyTokens,
     shareRequests,
     sharingDeck,

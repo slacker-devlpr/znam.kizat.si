@@ -1,13 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AppTopBar } from './shared/components/AppTopBar.jsx';
 import { BottomPillNav } from './shared/components/BottomPillNav.jsx';
 import { Toast } from './shared/components/Toast.jsx';
 import { PracticeChooser } from './practice/components/PracticeChooser.jsx';
 import { DecksPage } from './decks/pages/DecksPage.jsx';
-import { DeckDetailPage } from './decks/pages/DeckDetailPage.jsx';
-import { SettingsPage } from './settings/pages/SettingsPage.jsx';
-import { PracticePage } from './practice/pages/PracticePage.jsx';
-import { TutorPage } from './tutor/pages/TutorPage.jsx';
 import { ShareRequestDialog } from './decks/components/ShareRequestDialog.jsx';
 import { TOKEN_CAP, nav } from './shared/content.js';
 import { useAppState } from './state/useAppState.js';
@@ -18,11 +14,35 @@ import { shouldShowInstallPrompt } from './shared/lib/installPrompt.js';
 import { api } from './shared/lib/api.js';
 import { playUiSound } from './shared/lib/sounds.js';
 
+const loadDeckDetailPage = () =>
+  import('./decks/pages/DeckDetailPage.jsx').then(({ DeckDetailPage }) => ({
+    default: DeckDetailPage,
+  }));
+const LazyDeckDetailPage = lazy(loadDeckDetailPage);
+const loadSettingsPage = () =>
+  import('./settings/pages/SettingsPage.jsx').then(({ SettingsPage }) => ({
+    default: SettingsPage,
+  }));
+const LazySettingsPage = lazy(loadSettingsPage);
+const PracticePage = lazy(() =>
+  import('./practice/pages/PracticePage.jsx').then(({ PracticePage }) => ({
+    default: PracticePage,
+  }))
+);
+const loadTutorPage = () =>
+  import('./tutor/pages/TutorPage.jsx').then(({ TutorPage }) => ({
+    default: TutorPage,
+  }));
+const LazyTutorPage = lazy(loadTutorPage);
+
 export function AppShell({ user, onSignOut }) {
   const swipeStartRef = useRef(null);
   const installPromptRequestRef = useRef(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [settingsPage, setSettingsPage] = useState(null);
+  const [tutorPage, setTutorPage] = useState(null);
+  const [deckDetailPage, setDeckDetailPage] = useState(null);
   const {
     page,
     pageTransition,
@@ -72,6 +92,28 @@ export function AppShell({ user, onSignOut }) {
   } = useAppState({ user, onSignOut });
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
+
+  useEffect(() => {
+    if (loading) return;
+
+    let active = true;
+    const preloadPage = (loadPage, setPage) =>
+      loadPage().then(({ default: Page }) => {
+        if (active) setPage(() => Page);
+      });
+
+    void Promise.all([
+      preloadPage(loadTutorPage, setTutorPage),
+      preloadPage(loadSettingsPage, setSettingsPage),
+      preloadPage(loadDeckDetailPage, setDeckDetailPage),
+    ]).catch((error) => {
+      console.error('Unable to preload app pages.', error);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [loading]);
 
   useEffect(() => {
     if (
@@ -182,6 +224,7 @@ export function AppShell({ user, onSignOut }) {
 
   const renderPageContent = () => {
     if (page === 'settings') {
+      const SettingsPage = settingsPage || LazySettingsPage;
       return (
         <SettingsPage
           email={user.email}
@@ -198,6 +241,7 @@ export function AppShell({ user, onSignOut }) {
     }
 
     if (page === 'tutor') {
+      const TutorPage = tutorPage || LazyTutorPage;
       return (
         <TutorPage
           onChatOpenChange={setChatOpen}
@@ -214,6 +258,7 @@ export function AppShell({ user, onSignOut }) {
     }
 
     if (page === 'decks' && activeDeck) {
+      const DeckDetailPage = deckDetailPage || LazyDeckDetailPage;
       return (
         <div
           className={`deck-view${deckAnim === 'enter-detail' ? ' deck-view--enter' : ''}`}
@@ -270,14 +315,16 @@ export function AppShell({ user, onSignOut }) {
 
   if (practiceDeck && practiceCards) {
     return (
-      <PracticePage
-        deck={{ ...practiceDeck, cards: practiceCards }}
-        onExit={exitPractice}
-        onComplete={(scores, options) => completePractice(practiceDeck.id, scores, options)}
-        tokens={tokens}
-        nextTopUpHours={nextTopUpHours}
-        onTokensChange={applyTokens}
-      />
+      <Suspense fallback={null}>
+        <PracticePage
+          deck={{ ...practiceDeck, cards: practiceCards }}
+          onExit={exitPractice}
+          onComplete={(scores, options) => completePractice(practiceDeck.id, scores, options)}
+          tokens={tokens}
+          nextTopUpHours={nextTopUpHours}
+          onTokensChange={applyTokens}
+        />
+      </Suspense>
     );
   }
 
@@ -294,7 +341,7 @@ export function AppShell({ user, onSignOut }) {
           key={page}
           className={`page-transition${pageTransition ? ` page-transition--${pageTransition}` : ''}`}
         >
-          {renderPageContent()}
+          <Suspense fallback={null}>{renderPageContent()}</Suspense>
         </div>
       </main>
       <BottomPillNav page={page} onNavigate={navigate} />
