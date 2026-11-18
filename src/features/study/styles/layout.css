@@ -238,6 +238,31 @@
   min-height: 40px;
 }
 
+.scroll-top {
+  z-index: 40;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 180ms ease-out, visibility 0s linear 180ms, transform 120ms ease-out;
+}
+
+.scroll-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 180ms ease-out, visibility 0s linear, transform 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .scroll-top:hover {
+    background-color: var(--surface);
+  }
+}
+
 /* Zaslon za nalaganje / napako pri branju baze. */
 .app-state {
   min-height: 100dvh;

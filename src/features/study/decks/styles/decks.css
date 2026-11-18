@@ -156,6 +156,25 @@
   margin-top: var(--space-4);
 }
 
+.deck-scroll-top {
+  position: fixed;
+  right: max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter)));
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  color: var(--deck-accent);
+}
+
+@media (min-width: 960px) {
+  .deck-scroll-top {
+    right: max(var(--gutter), calc((100vw - var(--max-width-desktop)) / 2 + var(--gutter)));
+  }
+}
+
+@media (min-width: 1280px) {
+  .deck-scroll-top {
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+}
+
 .cardlist__head {
   display: flex;
   align-items: baseline;

@@ -3,6 +3,7 @@ import { Plus, MoreVertical, Pencil, Trash2, ArrowRightLeft, Layers, Search, Pla
 import { ProgressRing } from '../../practice/components/ProgressRing.jsx';
 import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
 import { Dialog } from '../../shared/components/Dialog.jsx';
+import { ScrollTopButton } from '../../shared/components/ScrollTopButton.jsx';
 import { CardForm } from '../components/CardForm.jsx';
 import { AddCardSheet } from '../components/AddCardSheet.jsx';
 import { DeckNameSheet } from '../components/DeckNameSheet.jsx';
@@ -72,9 +73,11 @@ export function DeckDetailPage({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const filterRef = useRef(null);
+  const cardListRef = useRef(null);
   const metaRef = useRef(null);
   const statsRef = useRef(null);
   const [filterFade, setFilterFade] = useState({ start: false, end: false });
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const otherDecks = decks.filter((d) => d.id !== deck.id);
 
@@ -98,6 +101,24 @@ export function DeckDetailPage({
     setQuery('');
     setFilter('all');
   };
+
+  useEffect(() => {
+    const update = () => {
+      const cardList = cardListRef.current;
+      setShowScrollTop(
+        deck.cards.length > 0 &&
+        window.scrollY > 0 &&
+        cardList && cardList.getBoundingClientRect().top <= window.innerHeight / 2
+      );
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [deck.cards.length]);
 
   useEffect(() => {
     const el = filterRef.current;
@@ -226,7 +247,7 @@ export function DeckDetailPage({
         </div>
       </section>
 
-      <section className="cardlist">
+      <section className="cardlist" ref={cardListRef}>
         <div className="cardlist__head">
           <h2 className="cardlist__heading">Flashcardi</h2>
         </div>
@@ -342,6 +363,8 @@ export function DeckDetailPage({
           </ul>
         )}
       </section>
+
+      <ScrollTopButton visible={showScrollTop} className="deck-scroll-top" />
 
       {adding && (
         <AddCardSheet

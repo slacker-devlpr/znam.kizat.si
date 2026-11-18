@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Bot, MoreVertical, Search } from 'lucide-react';
 import { Spinner } from '../../shared/components/Spinner.jsx';
+import { ScrollTopButton } from '../../shared/components/ScrollTopButton.jsx';
 import { formatTime } from '../lib/history.js';
 
 function ChatSkeletonGroup({ size, label }) {
@@ -90,9 +92,18 @@ export function TutorHistory({
   onOptions,
   onScroll,
 }) {
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
   return (
     <>
-      <div className="tutor__history" ref={historyRef} onScroll={onScroll}>
+      <div
+        className="tutor__history"
+        ref={historyRef}
+        onScroll={(event) => {
+          setShowScrollTop(event.currentTarget.scrollTop > 200);
+          onScroll(event);
+        }}
+      >
         {(historyLoading ? skeletonGroups.length > 0 : chats.length > 0) && (
           <div className="searchfield tutor__searchfield">
             <Search className="searchfield__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -152,6 +163,7 @@ export function TutorHistory({
         )}
       </div>
       <div className="tutor__fade" aria-hidden="true" />
+      <ScrollTopButton visible={showScrollTop} scrollRef={historyRef} className="tutor-scroll-top" />
     </>
   );
 }
