@@ -419,11 +419,11 @@ function PracticeSettings({
             id="practice-count"
             type="range"
             className="practice-range"
-            min={matchedCount > 0 ? 1 : 0}
+            min={matchedCount > 1 ? 1 : 0}
             max={matchedCount}
             step={1}
             value={count}
-            disabled={matchedCount === 0}
+            disabled={matchedCount <= 1}
             aria-label="Število flashcardov v vadbi"
             onChange={(e) => {
               playUiSound('slider');
