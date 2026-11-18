@@ -29,7 +29,7 @@ export function buildRetryCards(cards, reviewedIds, scores) {
   return cards
     .filter((card) => {
       const score = scores[card.id] ?? card.score ?? 0;
-      return reviewedIds.has(card.id) && score < 2 && score <= (card.score ?? 0);
+      return reviewedIds.has(card.id) && (score === 0 || score === 1);
     })
     .map((card) => ({ ...card, score: scores[card.id] ?? card.score ?? 0 }));
 }
