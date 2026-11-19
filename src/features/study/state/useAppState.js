@@ -8,7 +8,7 @@ import { startVisiblePolling } from '../shared/lib/visiblePolling.js';
 import { pickUnusedDeckColor } from '../../../../shared/deckColors.js';
 import { nav } from '../shared/content.js';
 
-export function useAppState({ user, onSignOut } = {}) {
+export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
   const [page, setPage] = useState('decks');
   const [pageTransition, setPageTransition] = useState('');
   const [activeDeckId, setActiveDeckId] = useState(null);
@@ -39,6 +39,7 @@ export function useAppState({ user, onSignOut } = {}) {
   const deckRevisionRef = useRef(0);
   const pendingDeckWritesRef = useRef(0);
   const creditRevisionRef = useRef(0);
+  const initialDecksRequestRef = useRef(initialDecksRequest);
   const onSignOutRef = useRef(onSignOut);
   onSignOutRef.current = onSignOut;
   const setDecks = (next) => {
@@ -70,8 +71,15 @@ export function useAppState({ user, onSignOut } = {}) {
   const showToast = (message, undo) => setToast({ message, undo });
   const hideToast = () => setToast(null);
 
-  const fetchDecks = async () => {
-    const data = await api('GET', '/decks');
+  const fetchDecks = async (preparedRequest = null) => {
+    let data;
+    if (preparedRequest) {
+      const prepared = await preparedRequest;
+      if (prepared.error) throw prepared.error;
+      data = prepared.data;
+    } else {
+      data = await api('GET', '/decks');
+    }
     const next = Array.isArray(data.decks) ? data.decks : [];
     setDecks(next);
     setDbError(null);
@@ -81,14 +89,18 @@ export function useAppState({ user, onSignOut } = {}) {
 
   const reloadDecks = async () => {
     setLoading(true);
+    const preparedRequest = initialDecksRequestRef.current;
     try {
-      await fetchDecks();
+      await fetchDecks(preparedRequest);
       return true;
     } catch (err) {
       if (err.status === 401) onSignOut?.();
       else setDbError(err.message || 'Baze ni bilo mogoče naložiti.');
       return false;
     } finally {
+      if (preparedRequest === initialDecksRequestRef.current) {
+        initialDecksRequestRef.current = null;
+      }
       setLoading(false);
     }
   };

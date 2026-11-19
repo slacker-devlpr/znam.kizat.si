@@ -1,18 +1,18 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LoadingScreen } from './features/study/shared/components/LoadingScreen.jsx';
 import { api } from './features/study/shared/lib/api.js';
 import { playUiSound } from './features/study/shared/lib/sounds.js';
 
-const LandingPage = lazy(() =>
+const loadLandingPage = () =>
   import('./features/landing/LandingPage.jsx').then(({ LandingPage }) => ({
     default: LandingPage,
-  }))
-);
-const AppShell = lazy(() =>
+  }));
+const loadAppShell = () =>
   import('./features/study/AppShell.jsx').then(({ AppShell }) => ({
     default: AppShell,
-  }))
-);
+  }));
+const LandingPage = lazy(loadLandingPage);
+const AppShell = lazy(loadAppShell);
 
 const TITLE_LANDING = 'Znam – Brezplačen AI tutor in pametno učenje';
 const TITLE_APP = 'znam.kizat.si';
@@ -45,6 +45,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
   const [bootingVariant] = useState(() => (readAuthHint() ? 'app' : 'landing'));
+  const initialDecksRequestRef = useRef(null);
 
   useEffect(() => {
     const handleButtonClick = (event) => {
@@ -69,20 +70,38 @@ export default function App() {
 
   // Ob zagonu preveri, ali seja (HttpOnly piškotek) še velja.
   useEffect(() => {
+    if (bootingVariant === 'app') {
+      if (!initialDecksRequestRef.current) {
+        initialDecksRequestRef.current = api('GET', '/decks').then(
+          (data) => ({ data }),
+          (error) => ({ error })
+        );
+      }
+      void loadAppShell().catch((error) => {
+        console.error('Unable to preload the app shell.', error);
+      });
+    } else {
+      void loadLandingPage().catch((error) => {
+        console.error('Unable to preload the landing page.', error);
+      });
+    }
+
     (async () => {
       try {
         const data = await api('GET', '/me');
         const nextUser = data.user || null;
+        if (!nextUser) initialDecksRequestRef.current = null;
         setUser(nextUser);
         writeAuthHint(Boolean(nextUser));
       } catch {
+        initialDecksRequestRef.current = null;
         setUser(null);
         writeAuthHint(false);
       } finally {
         setBooting(false);
       }
     })();
-  }, []);
+  }, [bootingVariant]);
 
   // Naslov zavihka: marketinški naslov na ciljni strani, ime aplikacije v notranjosti.
   useEffect(() => {
@@ -112,7 +131,11 @@ export default function App() {
   if (user) {
     return (
       <Suspense fallback={<LoadingScreen variant="app" />}>
-        <AppShell user={user} onSignOut={handleSignOut} />
+        <AppShell
+          user={user}
+          onSignOut={handleSignOut}
+          initialDecksRequest={initialDecksRequestRef.current}
+        />
       </Suspense>
     );
   }

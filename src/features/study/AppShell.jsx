@@ -40,7 +40,7 @@ function PracticeScreen({ preloadedPage, ...props }) {
   return <Page {...props} />;
 }
 
-export function AppShell({ user, onSignOut }) {
+export function AppShell({ user, onSignOut, initialDecksRequest }) {
   const swipeStartRef = useRef(null);
   const installPromptRequestRef = useRef(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -95,7 +95,7 @@ export function AppShell({ user, onSignOut }) {
     shareRequests,
     sharingDeck,
     respondShare,
-  } = useAppState({ user, onSignOut });
+  } = useAppState({ user, onSignOut, initialDecksRequest });
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
 
@@ -103,22 +103,29 @@ export function AppShell({ user, onSignOut }) {
     if (loading) return;
 
     let active = true;
+    let paintFrame = null;
     const preloadPage = (loadPage, setPage) =>
       loadPage().then(({ default: Page }) => {
         if (active) setPage(() => Page);
       });
 
-    void Promise.all([
-      preloadPage(loadTutorPage, setTutorPage),
-      preloadPage(loadSettingsPage, setSettingsPage),
-      preloadPage(loadDeckDetailPage, setDeckDetailPage),
-      preloadPage(loadPracticePage, setPracticePage),
-    ]).catch((error) => {
-      console.error('Unable to preload app pages.', error);
+    paintFrame = window.requestAnimationFrame(() => {
+      paintFrame = window.requestAnimationFrame(() => {
+        if (!active) return;
+        void Promise.all([
+          preloadPage(loadDeckDetailPage, setDeckDetailPage),
+          preloadPage(loadPracticePage, setPracticePage),
+          preloadPage(loadTutorPage, setTutorPage),
+          preloadPage(loadSettingsPage, setSettingsPage),
+        ]).catch((error) => {
+          console.error('Unable to preload app pages.', error);
+        });
+      });
     });
 
     return () => {
       active = false;
+      if (paintFrame !== null) window.cancelAnimationFrame(paintFrame);
     };
   }, [loading]);
 
