@@ -4,6 +4,7 @@ import { makeId, writeSkeletonCount } from '../shared/lib/utils.js';
 import { api } from '../shared/lib/api.js';
 import { buildPracticeSelection } from '../practice/lib/practice.js';
 import { readUiSoundsEnabled, setUiSoundsEnabled } from '../shared/lib/sounds.js';
+import { startVisiblePolling } from '../shared/lib/visiblePolling.js';
 import { pickUnusedDeckColor } from '../../../../shared/deckColors.js';
 import { nav } from '../shared/content.js';
 
@@ -15,7 +16,7 @@ export function useAppState({ user, onSignOut } = {}) {
   const [practiceDeckId, setPracticeDeckId] = useState(null);
   const [practiceCards, setPracticeCards] = useState(null);
   const [chooserDeckId, setChooserDeckId] = useState(null);
-  const [decks, setDecks] = useState([]);
+  const [decks, setDecksState] = useState([]);
   const [chatHistory, setChatHistory] = useState(() => ({
     chats: [],
     hasMore: false,
@@ -35,6 +36,15 @@ export function useAppState({ user, onSignOut } = {}) {
   // Položaj seznama kompletov, da se ob vrnitvi iz kompleta vrnemo tja.
   const deckListScrollRef = useRef(0);
   const scrollAfterShareRef = useRef(false);
+  const deckRevisionRef = useRef(0);
+  const pendingDeckWritesRef = useRef(0);
+  const creditRevisionRef = useRef(0);
+  const onSignOutRef = useRef(onSignOut);
+  onSignOutRef.current = onSignOut;
+  const setDecks = (next) => {
+    deckRevisionRef.current += 1;
+    setDecksState(next);
+  };
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -94,7 +104,10 @@ export function useAppState({ user, onSignOut } = {}) {
   };
 
   const applyTokens = (n) => {
-    if (typeof n === 'number') setTokens(n);
+    if (typeof n === 'number') {
+      creditRevisionRef.current += 1;
+      setTokens(n);
+    }
   };
 
   // Sprejme ali zavrne zahtevo za deljenje kompleta.
@@ -108,6 +121,7 @@ export function useAppState({ user, onSignOut } = {}) {
       showToast(`Komplet »${request.deckName}« se nalaga.`);
     }
 
+    pendingDeckWritesRef.current += 1;
     try {
       const data = await api('POST', '/shares/respond', { requestId, accept });
       if (accept) {
@@ -138,6 +152,8 @@ export function useAppState({ user, onSignOut } = {}) {
       }
       showToast(err.message || 'Prišlo je do napake.');
       return false;
+    } finally {
+      pendingDeckWritesRef.current -= 1;
     }
   };
 
@@ -145,24 +161,74 @@ export function useAppState({ user, onSignOut } = {}) {
     reloadDecks();
   }, []);
 
+  useEffect(
+    () => {
+      if (loading) return undefined;
+      return startVisiblePolling(
+        async ({ isActive }) => {
+          const canRefreshDecks = pendingDeckWritesRef.current === 0;
+          const deckRevision = deckRevisionRef.current;
+          const creditRevision = creditRevisionRef.current;
+          const [decksResult, profileResult] = await Promise.allSettled([
+            canRefreshDecks ? api('GET', '/decks') : Promise.resolve(null),
+            api('GET', '/me'),
+          ]);
+          if (!isActive()) return;
+
+          const refreshErrors = [decksResult, profileResult]
+            .filter((result) => result.status === 'rejected')
+            .map((result) => result.reason);
+          if (refreshErrors.some((error) => error.status === 401)) {
+            onSignOutRef.current?.();
+            return;
+          }
+
+          if (
+            canRefreshDecks &&
+            decksResult.status === 'fulfilled' &&
+            deckRevisionRef.current === deckRevision
+          ) {
+            const next = Array.isArray(decksResult.value.decks) ? decksResult.value.decks : [];
+            setDecks(next);
+            writeSkeletonCount('znam_deck_count', next.length);
+          } else if (canRefreshDecks && decksResult.status === 'rejected') {
+            console.error('Unable to refresh decks.', decksResult.reason);
+          }
+
+          if (profileResult.status === 'fulfilled') {
+            if (creditRevisionRef.current !== creditRevision) return;
+            const profile = profileResult.value.user;
+            if (typeof profile?.tokens === 'number') setTokens(profile.tokens);
+            if (profile && 'nextTopUpHours' in profile) {
+              setNextTopUpHours(profile.nextTopUpHours);
+            }
+          } else {
+            console.error('Unable to refresh account credits.', profileResult.reason);
+          }
+        },
+        { intervalMs: 30000, runImmediately: false }
+      );
+    },
+    [loading]
+  );
+
   // Občasno preveri, ali so prišle nove zahteve za deljenje.
-  useEffect(() => {
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const data = await api('GET', '/shares');
-        if (!cancelled) setShareRequests(data.requests || []);
-      } catch {
-        /* ob napaki pusti trenutno stanje */
-      }
-    };
-    poll();
-    const timer = setInterval(poll, 15000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, []);
+  useEffect(
+    () =>
+      startVisiblePolling(
+        async ({ isActive }) => {
+          try {
+            const data = await api('GET', '/shares');
+            if (isActive()) setShareRequests(data.requests || []);
+          } catch (err) {
+            if (err.status === 401) onSignOutRef.current?.();
+            else console.error('Unable to refresh share requests.', err);
+          }
+        },
+        { intervalMs: 5000 }
+      ),
+    []
+  );
 
   useEffect(() => {
     if (!scrollAfterShareRef.current) return;
@@ -178,6 +244,7 @@ export function useAppState({ user, onSignOut } = {}) {
 
   // Požene operacijo; ob napaki pokaže obvestilo in osveži podatke.
   const run = async (op) => {
+    pendingDeckWritesRef.current += 1;
     try {
       await op();
       return true;
@@ -189,6 +256,8 @@ export function useAppState({ user, onSignOut } = {}) {
       showToast(err.message || 'Prišlo je do napake.');
       await reloadDecks();
       return false;
+    } finally {
+      pendingDeckWritesRef.current -= 1;
     }
   };
 

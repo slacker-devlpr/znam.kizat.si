@@ -110,7 +110,7 @@ export async function restoreChat(userId, id) {
 export async function listMessages(userId, chatId) {
   const { rows } = await getPool().query(
     `SELECT m.id, m.role, m.text, m.image, m.reasoning,
-            m.deck_action, m.deck_action_decision, m.deck_action_applied
+            m.deck_action, m.deck_action_decision, m.deck_action_applied, m.suggestions
        FROM messages m JOIN chats c ON c.id = m.chat_id
       WHERE m.chat_id = $1 AND c.user_id = $2
         AND c.deleted_at IS NULL
@@ -126,6 +126,7 @@ export async function listMessages(userId, chatId) {
     deckAction: r.deck_action,
     deckActionDecision: r.deck_action_decision,
     deckActionApplied: r.deck_action_applied,
+    suggestions: r.suggestions || [],
   }));
 }
 
@@ -150,8 +151,8 @@ export async function addMessage(userId, chatId, message) {
     await client.query(
       `INSERT INTO messages (
          id, chat_id, role, text, image, reasoning, deck_action,
-         deck_action_decision, deck_action_applied, position, created_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NULL, NULL, $8, $9)`,
+         deck_action_decision, deck_action_applied, suggestions, position, created_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NULL, NULL, $8::jsonb, $9, $10)`,
       [
         id,
         chatId,
@@ -160,6 +161,9 @@ export async function addMessage(userId, chatId, message) {
         message.image || null,
         message.reasoning || null,
         message.deckAction ? JSON.stringify(message.deckAction) : null,
+        Array.isArray(message.suggestions) && message.suggestions.length > 0
+          ? JSON.stringify(message.suggestions)
+          : null,
         posRows[0].next,
         Date.now(),
       ]
@@ -175,6 +179,7 @@ export async function addMessage(userId, chatId, message) {
       deckAction: message.deckAction || null,
       deckActionDecision: null,
       deckActionApplied: null,
+      suggestions: message.suggestions || [],
     };
   } catch (err) {
     await client.query('ROLLBACK');

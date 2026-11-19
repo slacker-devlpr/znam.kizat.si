@@ -30,10 +30,12 @@ import {
 import {
   friendlyError,
   groupByDay,
+  mergeChatPage,
   previewText,
   readSkeletonGroups,
   writeSkeletonGroups,
 } from '../lib/history.js';
+import { startVisiblePolling } from '../../shared/lib/visiblePolling.js';
 
 export function TutorPage({
   onChatOpenChange,
@@ -45,6 +47,7 @@ export function TutorPage({
   onApplyDeckAction,
   chatHistory,
   setChatHistory,
+  onSignOut,
 }) {
   const { chats, hasMore, loaded: historyLoaded } = chatHistory;
   const [activeChat, setActiveChat] = useState(null);
@@ -71,29 +74,39 @@ export function TutorPage({
   const [query, setQuery] = useState('');
   const loadingMoreRef = useRef(false);
   const chatsRef = useRef([]);
+  const historyRefreshRevisionRef = useRef(0);
+  const onSignOutRef = useRef(onSignOut);
+  onSignOutRef.current = onSignOut;
   const setChats = (nextChats) => {
+    historyRefreshRevisionRef.current += 1;
     setChatHistory((previous) => ({
       ...previous,
       chats: typeof nextChats === 'function' ? nextChats(previous.chats) : nextChats,
     }));
   };
   const setHasMore = (nextHasMore) => {
+    historyRefreshRevisionRef.current += 1;
     setChatHistory((previous) => ({
       ...previous,
       hasMore: typeof nextHasMore === 'function' ? nextHasMore(previous.hasMore) : nextHasMore,
     }));
   };
   const refreshHistory = async () => {
+    const revision = historyRefreshRevisionRef.current;
     const page = await listChats();
-    chatsRef.current = page.chats;
+    if (revision !== historyRefreshRevisionRef.current) return;
+    const merged = mergeChatPage(chatsRef.current, page.chats);
+    chatsRef.current = merged;
+    historyRefreshRevisionRef.current += 1;
     setChatHistory((previous) => ({
       ...previous,
-      chats: page.chats,
-      hasMore: page.hasMore,
+      chats: mergeChatPage(previous.chats, page.chats),
+      hasMore: page.hasMore || previous.hasMore,
       loaded: true,
     }));
-    writeSkeletonCount('znam_chat_count', page.chats.length);
-    writeSkeletonGroups(page.chats);
+    writeSkeletonCount('znam_chat_count', Math.min(merged.length, CHATS_PAGE_SIZE));
+    writeSkeletonGroups(merged.slice(0, CHATS_PAGE_SIZE));
+    return true;
   };
   const handleMissingChat = async (id, error) => {
     if (error?.status !== 404) return false;
@@ -106,10 +119,12 @@ export function TutorPage({
     }
 
     try {
-      await refreshHistory();
-      onToast?.('Pogovor ne obstaja več. Zgodovina je osvežena.');
+      if (await refreshHistory()) {
+        onToast?.('Pogovor ne obstaja več. Zgodovina je osvežena.');
+      }
     } catch (refreshError) {
-      onToast?.(friendlyError(refreshError));
+      if (refreshError.status === 401) onSignOutRef.current?.();
+      else onToast?.(friendlyError(refreshError));
     }
     return true;
   };
@@ -181,8 +196,11 @@ export function TutorPage({
         }));
         writeSkeletonCount('znam_chat_count', page.chats.length);
         writeSkeletonGroups(page.chats);
-      } catch {
-        /* prazno — napaka se pokaže ob interakciji */
+      } catch (err) {
+        if (!cancelled) {
+          if (err.status === 401) onSignOutRef.current?.();
+          else console.error('Unable to load tutor history.', err);
+        }
       } finally {
         if (!cancelled) setHistoryLoading(false);
       }
@@ -192,11 +210,44 @@ export function TutorPage({
     };
   }, [historyLoaded, setChatHistory]);
 
+  useEffect(() => {
+    if (!historyLoaded || activeChat || openingChatId || historyLoading || loadingMore) {
+      return undefined;
+    }
+
+    return startVisiblePolling(
+      async ({ isActive }) => {
+        const revision = historyRefreshRevisionRef.current;
+        try {
+          const page = await listChats();
+          if (!isActive() || revision !== historyRefreshRevisionRef.current) return;
+
+          const merged = mergeChatPage(chatsRef.current, page.chats);
+          chatsRef.current = merged;
+          historyRefreshRevisionRef.current += 1;
+          setChatHistory((previous) => ({
+            ...previous,
+            chats: mergeChatPage(previous.chats, page.chats),
+            hasMore: page.hasMore || previous.hasMore,
+            loaded: true,
+          }));
+          writeSkeletonCount('znam_chat_count', Math.min(merged.length, CHATS_PAGE_SIZE));
+          writeSkeletonGroups(merged.slice(0, CHATS_PAGE_SIZE));
+        } catch (err) {
+          if (err.status === 401) onSignOutRef.current?.();
+          else console.error('Unable to refresh tutor history.', err);
+        }
+      },
+      { intervalMs: 30000, runImmediately: false }
+    );
+  }, [historyLoaded, activeChat, openingChatId, historyLoading, loadingMore, setChatHistory]);
+
   // Naloži naslednjo stran zgodovine (20 pogovorov na stran). Naslednja stran se
   // začne tam, kjer se konča že naloženi del, zato je odmik enak dolžini seznama.
   const loadMore = async () => {
     if (loadingMoreRef.current || historyLoading || !hasMore) return;
     loadingMoreRef.current = true;
+    historyRefreshRevisionRef.current += 1;
     setLoadingMore(true);
     try {
       const page = await listChats({ offset: chatsRef.current.length });

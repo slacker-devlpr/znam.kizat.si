@@ -260,6 +260,7 @@ export function AppShell({ user, onSignOut }) {
           onApplyDeckAction={applyTutorDeckAction}
           chatHistory={chatHistory}
           setChatHistory={setChatHistory}
+          onSignOut={onSignOut}
         />
       );
     }

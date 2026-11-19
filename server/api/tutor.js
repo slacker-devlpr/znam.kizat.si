@@ -153,18 +153,20 @@ export async function handleChatMessage(req, res, user, chatId) {
     }
 
     if (deckAction) write({ type: 'deck_action', action: deckAction });
+    const savedSuggestions = !deckAction && remaining > 0 ? suggestions : [];
     const assistantMsg = await addMessage(user.id, chatId, {
       role: 'assistant',
       text: assistantText,
       reasoning,
       deckAction,
+      suggestions: savedSuggestions,
     });
 
     // Predlogi so že del tega odgovora; ob predlogu kartic jih izpustimo, ker
     // uporabnik najprej potrdi ali zavrne predlog. Brez kreditov bi bila gumba
     // neuporabna, zato jih takrat ne prikažemo.
-    if (!deckAction && remaining > 0 && suggestions.length > 0) {
-      write({ type: 'suggestions', suggestions });
+    if (savedSuggestions.length > 0) {
+      write({ type: 'suggestions', suggestions: savedSuggestions });
     }
 
     write({

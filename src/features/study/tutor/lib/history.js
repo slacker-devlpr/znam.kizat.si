@@ -40,6 +40,11 @@ export function groupByDay(list) {
   return groups;
 }
 
+export function mergeChatPage(loadedChats, refreshedChats) {
+  const refreshedIds = new Set(refreshedChats.map((chat) => chat.id));
+  return [...refreshedChats, ...loadedChats.filter((chat) => !refreshedIds.has(chat.id))];
+}
+
 export function readSkeletonGroups(count) {
   try {
     const raw = localStorage.getItem('znam_chat_groups');
