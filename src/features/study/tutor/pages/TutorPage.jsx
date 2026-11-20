@@ -549,6 +549,10 @@ export function TutorPage({
             : c
         );
       }
+      // The answer stream is complete. Do not keep the suggestions hidden while
+      // the separate, optional title-generation request is still in progress.
+      setSending(false);
+      setDeckActionThinking(false);
       if (isFirstQuestion && responseText.trim()) {
         try {
           const answerExcerpt = responseText.trim().slice(0, 300);
