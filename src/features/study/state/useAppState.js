@@ -237,7 +237,7 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
             else console.error('Unable to refresh share requests.', err);
           }
         },
-        { intervalMs: 5000 }
+        { intervalMs: 5000, runImmediately: false }
       ),
     []
   );

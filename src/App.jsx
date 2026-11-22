@@ -71,12 +71,6 @@ export default function App() {
   // Ob zagonu preveri, ali seja (HttpOnly piškotek) še velja.
   useEffect(() => {
     if (bootingVariant === 'app') {
-      if (!initialDecksRequestRef.current) {
-        initialDecksRequestRef.current = api('GET', '/decks').then(
-          (data) => ({ data }),
-          (error) => ({ error })
-        );
-      }
       void loadAppShell().catch((error) => {
         console.error('Unable to preload the app shell.', error);
       });
@@ -88,9 +82,15 @@ export default function App() {
 
     (async () => {
       try {
-        const data = await api('GET', '/me');
+        const data = await api('GET', '/boot');
         const nextUser = data.user || null;
-        if (!nextUser) initialDecksRequestRef.current = null;
+        if (nextUser) {
+          initialDecksRequestRef.current = Promise.resolve({
+            data: { decks: data.decks || [] },
+          });
+        } else {
+          initialDecksRequestRef.current = null;
+        }
         setUser(nextUser);
         writeAuthHint(Boolean(nextUser));
       } catch {
@@ -110,6 +110,14 @@ export default function App() {
 
   const handleAuth = (result) => {
     const nextUser = result?.user || null;
+    if (nextUser) {
+      initialDecksRequestRef.current = api('GET', '/boot').then(
+        (data) => ({ data: { decks: data.decks || [] } }),
+        (error) => ({ error })
+      );
+    } else {
+      initialDecksRequestRef.current = null;
+    }
     setUser(nextUser);
     writeAuthHint(Boolean(nextUser));
   };
@@ -120,6 +128,7 @@ export default function App() {
     } catch {
       /* seja je lahko že potekla — nadaljuj z odjavo */
     }
+    initialDecksRequestRef.current = null;
     setUser(null);
     writeAuthHint(false);
   };

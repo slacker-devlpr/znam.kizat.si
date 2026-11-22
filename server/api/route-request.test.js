@@ -60,6 +60,21 @@ test('install prompt claim requires an authenticated user', async () => {
   assert.equal(res.body.error, 'Prijavi se.');
 });
 
+test('boot route requires an authenticated user', async () => {
+  const res = makeResponse();
+  const handled = await handleAccountRoutes({
+    req: {},
+    res,
+    seg: ['boot'],
+    method: 'GET',
+    user: null,
+  });
+
+  assert.equal(handled, true);
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.error, 'Prijavi se.');
+});
+
 test('deck action decisions require an authenticated user', async () => {
   const res = makeResponse();
   const handled = await handleChatRoutes({

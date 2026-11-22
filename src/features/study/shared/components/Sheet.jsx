@@ -33,6 +33,7 @@ export function Sheet({
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
   const sheetRef = useRef(null);
+  const overlayRef = useRef(null);
   useModalFocus(sheetRef);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -159,6 +160,25 @@ export function Sheet({
     // requestClose uporablja samo referenco — varno ujeti prvo vrednost.
   }, []);
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const overlay = overlayRef.current;
+    if (!viewport || !overlay) return undefined;
+
+    const updateViewport = () => {
+      overlay.style.setProperty('--sheet-viewport-top', `${viewport.offsetTop}px`);
+      overlay.style.setProperty('--sheet-viewport-height', `${viewport.height}px`);
+    };
+
+    updateViewport();
+    viewport.addEventListener('resize', updateViewport);
+    viewport.addEventListener('scroll', updateViewport);
+    return () => {
+      viewport.removeEventListener('resize', updateViewport);
+      viewport.removeEventListener('scroll', updateViewport);
+    };
+  }, []);
+
   const isClosing = closing || leaving;
   const sheetClassName = [
     'sheet',
@@ -173,6 +193,7 @@ export function Sheet({
 
   return (
     <div
+      ref={overlayRef}
       className={`sheet-overlay${isClosing ? ' sheet-overlay--closing' : ''}`}
       onClick={requestBackdropClose}
     >

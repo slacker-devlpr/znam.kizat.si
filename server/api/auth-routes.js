@@ -13,6 +13,7 @@ import {
   rateLimit,
   claimInstallPrompt,
 } from '../accounts/users.js';
+import { listDecks } from '../database/db.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../accounts/mail.js';
 import {
   readJson,
@@ -119,6 +120,28 @@ export async function handlePublicAuthRoutes({ req, res, seg, method }) {
 }
 
 export async function handleAccountRoutes({ req, res, seg, method, user }) {
+  if (seg[0] === 'boot' && method === 'GET') {
+    if (!user) {
+      sendError(res, 401, 'Prijavi se.');
+      return true;
+    }
+    const [profile, decks] = await Promise.all([
+      getUserWithTokens(user.id),
+      listDecks(user.id),
+    ]);
+    sendJson(res, 200, {
+      user: profile
+        ? {
+            email: profile.email,
+            tokens: profile.tokens,
+            nextTopUpHours: profile.nextTopUpHours,
+          }
+        : null,
+      decks,
+    });
+    return true;
+  }
+
   if (seg[0] === 'me' && seg[1] === 'install-prompt' && method === 'POST') {
     if (!user) {
       sendError(res, 401, 'Prijavi se.');
