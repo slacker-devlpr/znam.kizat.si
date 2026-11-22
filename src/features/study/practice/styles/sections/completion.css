@@ -28,6 +28,11 @@
   animation: done-rise 450ms ease-out backwards;
 }
 
+.practice-done--exiting {
+  animation: practice-done-exit 220ms ease-out forwards;
+  pointer-events: none;
+}
+
 .practice-done__burst--morphing::before,
 .practice-done__burst--morphing::after {
   content: '';
@@ -312,12 +317,27 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .practice-done--exiting {
+    animation: none;
+  }
+
   .practice-done--early .practice-done__title,
   .practice-done--early .practice-stat,
   .practice-done--early .practice-done__cta,
   .practice-done--early .practice-done__ring-arc,
   .practice-done--early .practice-done__ring-check {
     animation-delay: 0ms;
+  }
+}
+
+@keyframes practice-done-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
   }
 }
 

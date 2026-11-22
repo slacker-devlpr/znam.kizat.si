@@ -276,7 +276,7 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
       const DeckDetailPage = deckDetailPage || LazyDeckDetailPage;
       return (
         <div
-          className={`deck-view${deckAnim === 'enter-detail' ? ' deck-view--enter' : ''}`}
+          className={`deck-view${deckAnim === 'enter-detail' ? ' deck-view--enter' : deckAnim === 'enter-back' ? ' deck-view--enter-back' : ''}`}
           key={`detail-${activeDeck.id}`}
         >
           <DeckDetailPage

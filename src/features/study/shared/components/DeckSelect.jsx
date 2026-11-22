@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Layers } from 'lucide-react';
 import { cardCountLabel } from '../lib/utils.js';
+import { playUiSound } from '../lib/sounds.js';
 
 // Izbirnik kompleta v videzu vnosnega polja. Seznam se odpre v toku plošče,
 // zato ga rob drsnega območja ne more odrezati. Podpira tipkovnico (puščice,
@@ -55,6 +56,7 @@ export function DeckSelect({
   }, [disabled]);
 
   const select = (deck) => {
+    playUiSound('select');
     onChange(deck.id);
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });

@@ -43,18 +43,36 @@ export function createDeckActionStreamParser() {
   let actionBuffer = '';
   let actionPayload = '';
   let trailingText = '';
+  let parsedAction = null;
+  let parsedError = null;
+  let actionReported = false;
   let raw = '';
 
   const consumeAction = (chunk) => {
     actionBuffer += chunk;
     const end = actionBuffer.indexOf(ACTION_END);
-    if (end === -1) return { text: '', started: false };
+    if (end === -1) return { text: '', started: false, action: null, error: null };
 
     actionPayload = actionBuffer.slice(0, end);
     trailingText = actionBuffer.slice(end + ACTION_END.length);
     actionBuffer = '';
     mode = 'done';
-    return { text: trailingText, started: false };
+    if (!actionReported) {
+      try {
+        parsedAction = validateDeckAction(JSON.parse(actionPayload));
+        parsedError = null;
+      } catch (error) {
+        parsedAction = null;
+        parsedError = error.message || 'Predloga za kartice ni veljavna.';
+      }
+      actionReported = true;
+    }
+    return {
+      text: trailingText,
+      started: false,
+      action: parsedAction,
+      error: parsedError,
+    };
   };
 
   return {
@@ -62,7 +80,7 @@ export function createDeckActionStreamParser() {
       raw += delta;
       if (mode === 'done') {
         trailingText += delta;
-        return { text: delta, started: false };
+        return { text: delta, started: false, action: null, error: null };
       }
 
       if (mode === 'action') return consumeAction(delta);
@@ -75,7 +93,12 @@ export function createDeckActionStreamParser() {
         textBuffer = '';
         mode = 'action';
         const consumed = consumeAction(afterStart);
-        return { text: visible + consumed.text, started: true };
+        return {
+          text: visible + consumed.text,
+          started: true,
+          action: consumed.action,
+          error: consumed.error,
+        };
       }
 
       let held = 0;
@@ -88,7 +111,7 @@ export function createDeckActionStreamParser() {
       }
       const visible = textBuffer.slice(0, textBuffer.length - held);
       textBuffer = textBuffer.slice(textBuffer.length - held);
-      return { text: visible, started: false };
+      return { text: visible, started: false, action: null, error: null };
     },
 
     finish() {
@@ -140,7 +163,7 @@ export function buildDeckActionRetryInput(messages, rawOutput, error) {
   }
   retry.push({
     role: 'user',
-    text: `Tvoj prejšnji predlog flashcardov ni bil veljaven: ${detail}\nOdgovori znova: začni neposredno z natanko enim veljavnim blokom <deck_action>...</deck_action> z veljavnim JSON-om, takoj za blokom pa dodaj kratko pojasnilo (največ dve do tri kratke povedi). Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}. Pred blokom ne dodajaj besedila, pojasnila ne dodajaj naslovov, podnaslovov ali seznamov kartic, za pojasnilom pa ne dodajaj ničesar. Ne dodajaj drugih blokov.`,
+    text: `Tvoj prejšnji predlog flashcardov ni bil veljaven: ${detail}\nOdgovori znova: najprej dodaj največ dve kratki povedi, nato natanko en veljaven blok <deck_action>...</deck_action> z veljavnim JSON-om; za blokom lahko sledi samo kratek zaključek (največ dve kratki povedi). Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}. Ne dodajaj naslovov, podnaslovov ali seznamov kartic in ne dodajaj drugih blokov.`,
     image: null,
   });
   return retry;

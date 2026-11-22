@@ -43,6 +43,28 @@ test('streams normal text while extracting an action across chunk boundaries', (
   assert.equal(result.error, null);
 });
 
+test('exposes a valid deck action as soon as the closing tag arrives', () => {
+  const parser = createDeckActionStreamParser();
+  const chunks = [
+    'Pripravljam predlog kartic.',
+    '<deck_action>{"type":"add_cards","cards":[',
+  ];
+  let immediate = null;
+  for (const chunk of chunks) {
+    const result = parser.push(chunk);
+    if (result.action) immediate = result.action;
+  }
+  const closing = parser.push(
+    '{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}</deck_action>'
+  );
+
+  if (closing.action) immediate = closing.action;
+  assert.deepEqual(immediate, {
+    type: 'add_cards',
+    cards: [{ type: 'oneway', front: 'Vprašanje', back: 'Odgovor' }],
+  });
+});
+
 test('preserves ordinary tutor text when no action block is returned', () => {
   const parser = createDeckActionStreamParser();
   const first = parser.push('Razložim ti fotosintezo.');

@@ -56,6 +56,7 @@ export function TutorPage({
   const [sending, setSending] = useState(false);
   const [deckActionThinking, setDeckActionThinking] = useState(false);
   const [decisionPending, setDecisionPending] = useState(false);
+  const [deckActionReadyId, setDeckActionReadyId] = useState(null);
   // Predlog se najprej shrani kot sprejet (applied = false), šele nato se
   // kompleti oziroma kartice dejansko ustvarijo. Medtem je sporočilo videti
   // »sprejeto, a neuspešno«, zato ta oznaka omogoči nevtralno stanje
@@ -485,6 +486,21 @@ export function TutorPage({
         onDelta,
         (event) => {
           if (event.type === 'deck_action_start') setDeckActionThinking(true);
+          if (event.type === 'deck_action' && event.action) {
+            setActiveChat((c) =>
+              c?.id === chatId
+                ? {
+                    ...c,
+                    messages: c.messages.map((message) =>
+                      message.id === assistantMsg.id
+                        ? { ...message, deckAction: event.action }
+                        : message
+                    ),
+                  }
+                : c
+            );
+            setDeckActionThinking(false);
+          }
           if (event.type === 'tokens') onTokensChange?.(event.tokens);
           if (event.type === 'suggestions' && Array.isArray(event.suggestions)) {
             // Predloge pripnemo na pravkar nastali odgovor; prikažejo se takoj,
@@ -548,6 +564,7 @@ export function TutorPage({
               }
             : c
         );
+        setDeckActionReadyId(result.assistantMessageId);
       }
       // The answer stream is complete. Do not keep the suggestions hidden while
       // the separate, optional title-generation request is still in progress.
@@ -939,7 +956,7 @@ export function TutorPage({
           message={{ ...pendingDeckActionMessage, chatId: activeChat.id }}
           decks={decks}
           error={deckActionDialogError}
-          busy={decisionPending}
+          busy={decisionPending || pendingDeckActionMessage.id !== deckActionReadyId}
           onConfirm={acceptDeckAction}
           onCancel={rejectDeckAction}
         />

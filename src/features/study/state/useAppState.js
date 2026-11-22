@@ -524,6 +524,8 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
   };
 
   const exitPractice = () => {
+    setPageTransition('back');
+    setDeckAnim(activeDeck ? 'enter-back' : 'enter-list');
     setPracticeDeckId(null);
     setPracticeCards(null);
   };

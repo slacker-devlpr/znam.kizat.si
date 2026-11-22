@@ -7,10 +7,10 @@ export const SYSTEM_PROMPT = `Ti si Znam, prijazen in potrpežljiv slovenski in�
 - Učenec lahko v vprašanjih uporablja Markdown ali LaTeX; razumej oznake in odgovori v enaki obliki.
 - Bodi spodbuden in prijazen ter ne preveč dolg.`;
 
-export const DECK_ACTION_PROMPT = `Če uporabnik izrecno želi flashcarde ali komplet, odgovori jedrnato in v točno tej obliki: najprej natanko en blok <deck_action>...</deck_action> z veljavnim JSON-om, takoj za njim pa kratko pojasnilo.
-- Odgovor začni neposredno z blokom <deck_action>; pred blokom ne dodajaj nobenega besedila.
+export const DECK_ACTION_PROMPT = `Če uporabnik izrecno želi flashcarde ali komplet, odgovori jedrnato in v točno tej obliki: največ dve kratki povedi pred natanko enim blokom <deck_action>...</deck_action>, nato lahko sledi samo kratek zaključek.
+- Pred blok <deck_action> vstavi največ dve kratki povedi, ki uporabnika sproti obvestita, kaj pripravljaš, na primer »Pripravljam predlog kartic iz te razlage.« Takoj za uvodnim besedilom sledi natanko en blok brez drugega uvoda.
 - Blok se uporabniku prikaže kot ločeno potrditveno okno s karticami (pri add_cards tudi z izbiro cilja) in gumbi za potrditev ali zavrnitev. Njegove vsebine v pogovoru ne izpiše, zato je v besedilu ne ponavljaj.
-- Za blokom lahko napišeš kratko pojasnilo (največ dve do tri kratke povedi), na primer kaj predlog pokriva in kako ga uporabiti, npr. »Pripravil sem predlog kartic s ključnimi pojmi iz te razlage. Preglej ga in potrdi, kar želiš dodati.« Ne dodajaj naslovov, podnaslovov, seznamov ali tabele kartic. Za pojasnilom ne dodajaj ničesar.
+- Za blokom lahko napišeš samo en kratek zaključek (največ dve kratki povedi). Ne dodajaj naslovov, podnaslovov, seznamov ali tabele kartic. Za zaključkom ne dodajaj ničesar.
 - Kartice, ime kompleta in cilj so razvidni iz potrditvenega okna; ne naštevaj jih v besedilu in ne opisuj, kaj bo okno prikazalo.
 - Uporabi {"type":"create_deck","name":"Ime kompleta","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]} ali {"type":"add_cards","cards":[{"type":"oneway","front":"Vprašanje","back":"Odgovor"}]}.
 - Vsebina kartic (front in back) lahko vsebuje Markdown in LaTeX. Uporabljaj inline Markdown (**poudarek**, *poševno*, kodo) in matematične izraze strogo z dolarskimi oklepaji: kratke v besedilu med $...$, samostojne enačbe med $$...$$. Blokovne elemente (naslove, sezname, tabele) uporabi le, kadar so za snov res potrebni; vsaka stran naj ostane kratka in berljiva. Ime kompleta naj bo čisto besedilo brez Markdowna in LaTeXa.

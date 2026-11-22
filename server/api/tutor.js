@@ -92,6 +92,10 @@ export async function handleChatMessage(req, res, user, chatId) {
       if (parsed.started) {
         write({ type: 'deck_action_start' });
       }
+      if (parsed.action && !attempt.action) {
+        attempt.action = parsed.action;
+        write({ type: 'deck_action', action: parsed.action });
+      }
       if (parsed.text) {
         attempt.text += parsed.text;
         write({ type: 'text', delta: parsed.text });

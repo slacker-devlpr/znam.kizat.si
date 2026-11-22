@@ -157,6 +157,7 @@ function PracticeSession({
   const [endingStreak, setEndingStreak] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [endingEarly, setEndingEarly] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -176,11 +177,21 @@ function PracticeSession({
   const morphRefs = useRef({});
   const answerTimer = useRef(null);
   const completionTimer = useRef(null);
+  const exitTimer = useRef(null);
 
   useEffect(() => () => {
     window.clearTimeout(answerTimer.current);
     window.clearTimeout(completionTimer.current);
+    window.clearTimeout(exitTimer.current);
   }, []);
+
+  const exitToApp = () => {
+    if (exiting) return;
+    playUiSound('navigate');
+    setExiting(true);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    exitTimer.current = window.setTimeout(onExit, reducedMotion ? 0 : 220);
+  };
 
   useLayoutEffect(() => {
     if (!finished || !morphOrigins) return undefined;
@@ -421,7 +432,7 @@ function PracticeSession({
     const retryCards = buildRetryCards(deck.cards, reviewedCards.current, scores);
     return (
       <div className="practice" data-deck-color={deck.color || DEFAULT_DECK_COLOR}>
-        <div className={`practice-done${morphOrigins ? ' practice-done--morphing' : ''}${endingEarly ? ' practice-done--early' : ''}`}>
+        <div className={`practice-done${morphOrigins ? ' practice-done--morphing' : ''}${endingEarly ? ' practice-done--early' : ''}${exiting ? ' practice-done--exiting' : ''}`}>
           <div className={`practice-done__burst${morphOrigins ? ' practice-done__burst--morphing' : ''}`} aria-hidden="true">
             {!endingEarly && CONFETTI.map((c) => (
               <span
@@ -496,7 +507,8 @@ function PracticeSession({
             <button
               type="button"
               className="btn btn--primary btn--full"
-              onClick={onExit}
+              disabled={exiting}
+              onClick={exitToApp}
             >
               Nadaljuj
             </button>
