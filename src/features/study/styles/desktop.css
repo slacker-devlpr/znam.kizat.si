@@ -116,6 +116,11 @@
   .tutor-view--enter-back {
     animation-name: view-enter-down;
   }
+
+  .practice-done--exiting {
+    --practice-exit-x: 0px;
+    --practice-exit-y: 18px;
+  }
 }
 
 @keyframes view-enter-up {

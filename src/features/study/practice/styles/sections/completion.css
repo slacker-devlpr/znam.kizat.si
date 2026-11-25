@@ -333,11 +333,11 @@
 @keyframes practice-done-exit {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(0, 0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translateY(18px) scale(0.985);
+    transform: translate(var(--practice-exit-x, 18px), var(--practice-exit-y, 0px)) scale(0.985);
   }
 }
 
