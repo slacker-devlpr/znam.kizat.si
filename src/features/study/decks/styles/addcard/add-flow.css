@@ -173,15 +173,14 @@
   background: linear-gradient(to bottom, transparent, var(--deck-soft, var(--accent-soft)));
 }
 
-/* Zvezdice letijo okoli dokumenta — vsak krog gre po sprednji strani,
-   nato še po zadnji, pot pa je gladka Bézierjeva krivulja (motion path). */
+/* Zvezdice obkrožijo dokument po sprednji in zadnji strani. */
 .scanning__spark {
   position: absolute;
-  left: calc(50% + var(--spark-x, 0px));
-  top: calc(50% + var(--spark-y, 0px));
+  left: 50%;
+  top: calc(50% + var(--orbit-center-y, 0px));
   z-index: 2;
   display: flex;
-  translate: -50% -50%;
+  transform: translate(-50%, -50%);
   color: var(--deck-accent, var(--accent));
   filter: drop-shadow(
     0 0 5px color-mix(in srgb, var(--deck-accent, var(--accent)) 55%, transparent)
@@ -193,55 +192,46 @@
   display: block;
 }
 
-/* Miren položaj ob dokumentu (rezerva brez podpore za motion path). */
 .scanning__spark--1 {
   --spark-x: 56px;
   --spark-y: -34px;
+  --orbit-x: 58px;
+  --orbit-y: 40px;
+  --orbit-diagonal-x: 41px;
+  --orbit-diagonal-y: 28px;
+  animation: scanning-motion 6.2s linear infinite -0.4s, scanning-orbit-1 6.2s linear infinite -0.4s;
 }
 
 .scanning__spark--2 {
   --spark-x: -54px;
   --spark-y: 26px;
+  --orbit-x: 53px;
+  --orbit-y: 46px;
+  --orbit-diagonal-x: 37px;
+  --orbit-diagonal-y: 33px;
+  --orbit-center-y: -3px;
+  animation: scanning-motion 7.8s linear infinite -2.6s, scanning-orbit-2 7.8s linear infinite -2.6s;
 }
 
 .scanning__spark--3 {
   --spark-x: 44px;
   --spark-y: 42px;
+  --orbit-x: 57px;
+  --orbit-y: 34px;
+  --orbit-diagonal-x: 40px;
+  --orbit-diagonal-y: 24px;
+  --orbit-center-y: 4px;
+  animation: scanning-motion 5.4s linear infinite -1.4s, scanning-orbit-3 5.4s linear infinite -1.4s;
 }
 
 .scanning__spark--4 {
   --spark-x: -38px;
   --spark-y: -46px;
-}
-
-@supports (offset-path: path('M 0 0 L 10 10')) {
-  .scanning__spark {
-    left: 0;
-    top: 0;
-    translate: none;
-    offset-anchor: center;
-    offset-rotate: 0deg;
-  }
-
-  .scanning__spark--1 {
-    offset-path: path('M -6.05 62 C -4.97 70.85 3.15 80.56 12.83 87.55 C 22.51 94.55 37.86 103.41 52 103.99 C 66.14 104.57 88.01 98.02 97.68 91.03 C 107.36 84.03 111.14 72.01 110.05 62 C 108.97 51.99 100.85 37.32 91.17 30.99 C 81.49 24.65 66.14 23.41 52 23.99 C 37.86 24.57 15.99 28.12 6.32 34.46 C -3.36 40.79 -7.14 53.15 -6.05 62');
-    animation: scanning-orbit-1 6.2s linear infinite -0.4s;
-  }
-
-  .scanning__spark--2 {
-    offset-path: path('M -1.27 57 C -1.65 68.36 0.97 81.77 9.84 89.85 C 18.72 97.93 38.33 106.01 52 105.49 C 65.67 104.97 82.99 94.8 91.87 86.72 C 100.75 78.64 104.89 67.32 105.27 57 C 105.65 46.68 103.03 32.05 94.16 24.79 C 85.28 17.54 65.67 14.01 52 13.49 C 38.33 12.97 21.01 14.41 12.13 21.66 C 3.25 28.91 -0.89 45.64 -1.27 57');
-    animation: scanning-orbit-2 7.8s linear infinite -2.6s;
-  }
-
-  .scanning__spark--3 {
-    offset-path: path('M -4.79 66 C -5.97 74.43 -1.3 87.71 8.16 92.86 C 17.63 98 38.56 97.32 52 96.9 C 65.44 96.48 79.31 95.48 88.77 90.33 C 98.24 85.18 107.61 73.59 108.79 66 C 109.97 58.41 105.3 50.96 95.84 44.77 C 86.37 38.59 65.44 29.32 52 28.9 C 38.56 28.48 24.69 36.07 15.23 42.25 C 5.76 48.43 -3.61 57.57 -4.79 66');
-    animation: scanning-orbit-3 5.4s linear infinite -1.4s;
-  }
-
-  .scanning__spark--4 {
-    offset-path: path('M -21.75 62 C -21.35 72.74 -7.17 85.32 5.12 93.67 C 17.41 102.01 35.97 111.26 52 112.08 C 68.03 112.89 88.99 106.9 101.29 98.55 C 113.58 90.21 126.15 74.36 125.75 62 C 125.35 49.64 111.17 32.36 98.88 24.37 C 86.59 16.39 68.03 13.26 52 14.08 C 35.97 14.89 15.01 21.27 2.71 29.26 C -9.58 37.24 -22.15 51.26 -21.75 62');
-    animation: scanning-orbit-4 9.4s linear infinite -4.6s;
-  }
+  --orbit-x: 74px;
+  --orbit-y: 49px;
+  --orbit-diagonal-x: 52px;
+  --orbit-diagonal-y: 35px;
+  animation: scanning-motion 9.4s linear infinite -4.6s, scanning-orbit-4 9.4s linear infinite -4.6s;
 }
 
 /* Globina: spredaj večja in svetlejša, zadaj manjša (glej tudi opacity). */
@@ -265,8 +255,7 @@
   .scanning__spark {
     left: calc(50% + var(--spark-x, 0px));
     top: calc(50% + var(--spark-y, 0px));
-    translate: -50% -50%;
-    offset-path: none;
+    transform: translate(-50%, -50%);
     animation: none;
     opacity: 1;
   }
@@ -323,10 +312,36 @@
   }
 }
 
+@keyframes scanning-motion {
+  0%, 100% {
+    transform: translate(-50%, -50%) translate(calc(0px - var(--orbit-x)), 0);
+  }
+  12.5% {
+    transform: translate(-50%, -50%) translate(calc(0px - var(--orbit-diagonal-x)), var(--orbit-diagonal-y));
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(0, var(--orbit-y));
+  }
+  37.5% {
+    transform: translate(-50%, -50%) translate(var(--orbit-diagonal-x), var(--orbit-diagonal-y));
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(var(--orbit-x), 0);
+  }
+  62.5% {
+    transform: translate(-50%, -50%) translate(var(--orbit-diagonal-x), calc(0px - var(--orbit-diagonal-y)));
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(0, calc(0px - var(--orbit-y)));
+  }
+  87.5% {
+    transform: translate(-50%, -50%) translate(calc(0px - var(--orbit-diagonal-x)), calc(0px - var(--orbit-diagonal-y)));
+  }
+}
+
 /* 1 — 6.2s, obrat v desno; spredaj 24.8%, zadaj 72.8% */
 @keyframes scanning-orbit-1 {
   0% {
-    offset-distance: 0%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -347,7 +362,6 @@
     z-index: 0;
   }
   100% {
-    offset-distance: 100%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -376,7 +390,6 @@
 /* 2 — 7.8s, obrat v levo; spredaj 25.2%, zadaj 76.5% */
 @keyframes scanning-orbit-2 {
   0% {
-    offset-distance: 0%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -397,7 +410,6 @@
     z-index: 0;
   }
   100% {
-    offset-distance: 100%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -426,7 +438,6 @@
 /* 3 — 5.4s, obrat v desno; spredaj 21.4%, zadaj 75.7% */
 @keyframes scanning-orbit-3 {
   0% {
-    offset-distance: 0%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -447,7 +458,6 @@
     z-index: 0;
   }
   100% {
-    offset-distance: 100%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -476,7 +486,6 @@
 /* 4 — 9.4s, obrat v levo; spredaj 25.2%, zadaj 74% */
 @keyframes scanning-orbit-4 {
   0% {
-    offset-distance: 0%;
     opacity: 0.68;
     z-index: 2;
   }
@@ -497,7 +506,6 @@
     z-index: 0;
   }
   100% {
-    offset-distance: 100%;
     opacity: 0.68;
     z-index: 2;
   }
