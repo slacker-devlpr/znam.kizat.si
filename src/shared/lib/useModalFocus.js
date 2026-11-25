@@ -19,26 +19,6 @@ export function isTopmostModal(modal) {
   return modals[modals.length - 1] === modal;
 }
 
-export function trackModalFocusVisibility(doc = document) {
-  const onKeyDown = (event) => {
-    if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
-      doc.documentElement.setAttribute('data-keyboard-navigation', '');
-    }
-  };
-  const onPointerDown = () => {
-    doc.documentElement.removeAttribute('data-keyboard-navigation');
-  };
-
-  doc.addEventListener('keydown', onKeyDown, true);
-  doc.addEventListener('pointerdown', onPointerDown, true);
-
-  return () => {
-    doc.removeEventListener('keydown', onKeyDown, true);
-    doc.removeEventListener('pointerdown', onPointerDown, true);
-    doc.documentElement.removeAttribute('data-keyboard-navigation');
-  };
-}
-
 export function useModalFocus(modalRef, active = true) {
   const returnFocusRef = useRef(null);
 

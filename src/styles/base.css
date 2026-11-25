@@ -67,11 +67,6 @@ h3 {
   border-radius: var(--radius-input);
 }
 
-html:not([data-keyboard-navigation]) [data-modal-focus-root]:focus,
-html:not([data-keyboard-navigation]) [data-modal-focus-root] :focus {
-  outline: none !important;
-}
-
 /* Obvestilo o pomanjkanju AI kreditov. */
 .credit-note {
   display: flex;
