@@ -31,6 +31,37 @@ const SCAN_LABELS = [
   'Skoraj končano',
 ];
 
+const SCAN_ORBITS = [
+  { size: 18, duration: '6.2s', begin: -0.4, path: 'M -6.05 62 C -4.97 70.85 3.15 80.56 12.83 87.55 C 22.51 94.55 37.86 103.41 52 103.99 C 66.14 104.57 88.01 98.02 97.68 91.03 C 107.36 84.03 111.14 72.01 110.05 62 C 108.97 51.99 100.85 37.32 91.17 30.99 C 81.49 24.65 66.14 23.41 52 23.99 C 37.86 24.57 15.99 28.12 6.32 34.46 C -3.36 40.79 -7.14 53.15 -6.05 62' },
+  { size: 14, duration: '7.8s', begin: -2.6, path: 'M -1.27 57 C -1.65 68.36 0.97 81.77 9.84 89.85 C 18.72 97.93 38.33 106.01 52 105.49 C 65.67 104.97 82.99 94.8 91.87 86.72 C 100.75 78.64 104.89 67.32 105.27 57 C 105.65 46.68 103.03 32.05 94.16 24.79 C 85.28 17.54 65.67 14.01 52 13.49 C 38.33 12.97 21.01 14.41 12.13 21.66 C 3.25 28.91 -0.89 45.64 -1.27 57' },
+  { size: 16, duration: '5.4s', begin: -1.4, path: 'M -4.79 66 C -5.97 74.43 -1.3 87.71 8.16 92.86 C 17.63 98 38.56 97.32 52 96.9 C 65.44 96.48 79.31 95.48 88.77 90.33 C 98.24 85.18 107.61 73.59 108.79 66 C 109.97 58.41 105.3 50.96 95.84 44.77 C 86.37 38.59 65.44 29.32 52 28.9 C 38.56 28.48 24.69 36.07 15.23 42.25 C 5.76 48.43 -3.61 57.57 -4.79 66' },
+  { size: 12, duration: '9.4s', begin: -4.6, path: 'M -21.75 62 C -21.35 72.74 -7.17 85.32 5.12 93.67 C 17.41 102.01 35.97 111.26 52 112.08 C 68.03 112.89 88.99 106.9 101.29 98.55 C 113.58 90.21 126.15 74.36 125.75 62 C 125.35 49.64 111.17 32.36 98.88 24.37 C 86.59 16.39 68.03 13.26 52 14.08 C 35.97 14.89 15.01 21.27 2.71 29.26 C -9.58 37.24 -22.15 51.26 -21.75 62' },
+];
+
+function ScanningSpark({ size, duration, begin, path, index }) {
+  const motionRef = useRef(null);
+
+  useEffect(() => {
+    // SVG's default timeline starts at page load, not when this sheet opens.
+    motionRef.current.beginElementAt(begin);
+  }, [begin]);
+
+  return (
+    <span
+      className={`scanning__spark scanning__spark--${index + 1}`}
+      style={{ '--orbit-path': `path('${path}')` }}
+    >
+      <Sparkles className="scanning__spark-icon" size={size} strokeWidth={1.75} />
+      <svg className="scanning__orbit" width="104" height="124">
+        <g>
+          <animateMotion ref={motionRef} path={path} dur={duration} begin="indefinite" repeatCount="indefinite" />
+          <Sparkles className="scanning__spark-icon" size={size} x={-size / 2} y={-size / 2} strokeWidth={1.75} />
+        </g>
+      </svg>
+    </span>
+  );
+}
+
 export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensChange, tokens, nextTopUpHours }) {
   const [step, setStep] = useState('choose');
   const stepRef = useRef(step);
@@ -212,18 +243,9 @@ export function AddCardSheet({ color, onClose, onAddCard, onAddCards, onTokensCh
               <span className="scanning__line" />
               <span className="scanning__beam" />
             </div>
-            <span className="scanning__spark scanning__spark--1">
-              <Sparkles size={18} strokeWidth={1.75} />
-            </span>
-            <span className="scanning__spark scanning__spark--2">
-              <Sparkles size={14} strokeWidth={1.75} />
-            </span>
-            <span className="scanning__spark scanning__spark--3">
-              <Sparkles size={16} strokeWidth={1.75} />
-            </span>
-            <span className="scanning__spark scanning__spark--4">
-              <Sparkles size={12} strokeWidth={1.75} />
-            </span>
+            {SCAN_ORBITS.map((orbit, index) => (
+              <ScanningSpark {...orbit} index={index} key={orbit.duration} />
+            ))}
           </div>
           <p>
             {SCAN_LABELS[scanIndex]}
