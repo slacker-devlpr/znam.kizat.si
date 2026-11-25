@@ -14,6 +14,26 @@ function isVisible(element) {
   return element.getClientRects().length > 0 && !element.hasAttribute('hidden');
 }
 
+export function trackFocusInput(doc = document) {
+  const onPointer = () => doc.documentElement.removeAttribute('data-keyboard-focus');
+  const onKeyDown = (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.key === 'Shift') return;
+    doc.documentElement.setAttribute('data-keyboard-focus', '');
+  };
+
+  doc.addEventListener('pointerdown', onPointer, true);
+  doc.addEventListener('mousedown', onPointer, true);
+  doc.addEventListener('touchstart', onPointer, true);
+  doc.addEventListener('keydown', onKeyDown, true);
+
+  return () => {
+    doc.removeEventListener('pointerdown', onPointer, true);
+    doc.removeEventListener('mousedown', onPointer, true);
+    doc.removeEventListener('touchstart', onPointer, true);
+    doc.removeEventListener('keydown', onKeyDown, true);
+  };
+}
+
 export function isTopmostModal(modal) {
   const modals = document.querySelectorAll('[data-modal-focus-root]');
   return modals[modals.length - 1] === modal;

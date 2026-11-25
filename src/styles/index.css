@@ -15,3 +15,8 @@
 @import '../features/study/practice/styles/practice.css';
 @import '../features/study/tutor/styles/tutor.css';
 @import '../features/study/styles/desktop.css';
+
+html:not([data-keyboard-focus]) [data-modal-focus-root]:focus-visible,
+html:not([data-keyboard-focus]) [data-modal-focus-root] :focus-visible {
+  outline: none;
+}
