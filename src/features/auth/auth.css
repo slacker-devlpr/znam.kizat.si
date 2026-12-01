@@ -12,6 +12,12 @@
   animation: auth-fade-in 200ms ease-out;
 }
 
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .auth-overlay {
+    backdrop-filter: blur(4px);
+  }
+}
+
 .auth-card {
   position: relative;
   width: 100%;
@@ -19,9 +25,9 @@
   max-height: 90dvh;
   overflow-y: auto;
   background-color: var(--surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   padding: var(--space-6);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lift-shadow);
   animation: auth-pop 200ms ease-out;
 }
 

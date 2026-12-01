@@ -55,7 +55,16 @@
 }
 
 .tutor__intro-icon {
-  color: var(--text-secondary);
+  color: var(--accent);
+}
+
+/* Ikona v mehkem krogu — enako za pravo in skeletno stanje, da se ne premakne. */
+.tutor__intro > svg {
+  box-sizing: content-box;
+  padding: var(--space-4);
+  border-radius: var(--radius-full);
+  background-color: var(--accent-soft);
+  box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.05);
 }
 
 .tutor__intro-text {

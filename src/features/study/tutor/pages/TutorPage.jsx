@@ -57,7 +57,8 @@ export function TutorPage({
   const [searching, setSearching] = useState(false);
   const [deckActionThinking, setDeckActionThinking] = useState(false);
   const [decisionPending, setDecisionPending] = useState(false);
-  const [deckActionReadyId, setDeckActionReadyId] = useState(null);
+  // Predlog se lahko potrdi šele, ko ga strežnik shrani. Do takrat ima sporočilo
+  // začasen ID iz makeId('t'); sporočila iz zgodovine imajo vedno strežniški ID.
   // Predlog se najprej shrani kot sprejet (applied = false), šele nato se
   // kompleti oziroma kartice dejansko ustvarijo. Medtem je sporočilo videti
   // »sprejeto, a neuspešno«, zato ta oznaka omogoči nevtralno stanje
@@ -584,7 +585,6 @@ export function TutorPage({
               }
             : c
         );
-        setDeckActionReadyId(result.assistantMessageId);
       }
       // The answer stream is complete. Do not keep the suggestions hidden while
       // the separate, optional title-generation request is still in progress.
@@ -979,7 +979,7 @@ export function TutorPage({
           message={{ ...pendingDeckActionMessage, chatId: activeChat.id }}
           decks={decks}
           error={deckActionDialogError}
-          busy={decisionPending || pendingDeckActionMessage.id !== deckActionReadyId}
+          busy={decisionPending || String(pendingDeckActionMessage.id).startsWith('t-')}
           onConfirm={acceptDeckAction}
           onCancel={rejectDeckAction}
         />

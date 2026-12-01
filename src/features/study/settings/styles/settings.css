@@ -5,9 +5,15 @@
 }
 
 .settings-section__title {
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
   margin-bottom: var(--space-3);
+  padding: 0 var(--space-1);
 }
 
 .settings-section__title--ai {
@@ -24,7 +30,8 @@
 .settings-card {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--soft-shadow);
   overflow: hidden;
 }
 

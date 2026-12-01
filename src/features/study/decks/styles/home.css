@@ -7,6 +7,7 @@
 .home-hero__title {
   font-size: var(--fs-h1);
   line-height: var(--lh-h1);
+  letter-spacing: -0.02em;
   margin-bottom: var(--space-2);
 }
 
@@ -28,12 +29,15 @@
   padding: var(--space-4);
   cursor: pointer;
   margin-bottom: var(--space-8);
-  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  box-shadow: var(--soft-shadow);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    box-shadow 200ms ease-out;
 }
 
 @media (hover: hover) {
   .study-card:hover {
     border-color: var(--accent);
+    box-shadow: var(--lift-shadow);
   }
 }
 
@@ -99,8 +103,9 @@
 }
 
 .page-title {
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  letter-spacing: -0.02em;
   margin-bottom: var(--space-4);
 }
 

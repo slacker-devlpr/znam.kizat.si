@@ -52,7 +52,7 @@
   background-color: color-mix(in srgb, var(--deck-soft, var(--accent-soft)) 55%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--deck-accent, var(--accent)) 22%, var(--border));
   border-radius: var(--radius-panel);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--soft-shadow);
 }
 
 .chooser-deck__card::before {

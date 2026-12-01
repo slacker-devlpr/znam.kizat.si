@@ -46,12 +46,21 @@
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  box-shadow: var(--soft-shadow);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    box-shadow 200ms ease-out, transform 200ms ease-out;
 }
 
 @media (hover: hover) {
   .deckcard:hover {
     border-color: var(--deck-accent);
+    box-shadow: var(--lift-shadow);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .deckcard:hover {
+    transform: translateY(-2px);
   }
 }
 
@@ -313,7 +322,16 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--space-2) var(--space-3);
-  transition: transform 120ms ease-out;
+  box-shadow: var(--shadow-xs);
+  transition: transform 120ms ease-out, border-color 120ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .flashcard:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: var(--soft-shadow);
+  }
 }
 
 .flashcard:has(.flashcard__preview-trigger:active) {
@@ -472,7 +490,7 @@
   background-color: color-mix(in srgb, var(--deck-soft) 55%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--deck-accent) 22%, var(--border));
   border-radius: var(--radius-panel);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--soft-shadow);
 }
 
 .deck-hero::before {
@@ -976,11 +994,14 @@
 .app-loading .deckcard .app-loading__play {
   background-color: var(--border);
   color: transparent;
+  box-shadow: none;
 }
 
 .app-loading .deckcard .app-loading__play:hover,
 .app-loading .deckcard .app-loading__play:active {
   background-color: var(--border);
+  box-shadow: none;
+  transform: none;
 }
 
 .app-loading .deckcard .app-loading__bar .progress__bar {
@@ -1003,7 +1024,16 @@
 }
 
 .empty__icon {
-  color: var(--text-secondary);
+  color: var(--accent);
+}
+
+/* Ikona v mehkem krogu — enako za pravo in skeletno stanje, da se ne premakne. */
+.empty > svg {
+  box-sizing: content-box;
+  padding: var(--space-4);
+  border-radius: var(--radius-full);
+  background-color: var(--accent-soft);
+  box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.05);
 }
 
 .empty__text {

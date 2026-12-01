@@ -14,6 +14,13 @@
   animation: fade-in 200ms ease-out;
 }
 
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .sheet-overlay,
+  .dialog-overlay {
+    backdrop-filter: blur(4px);
+  }
+}
+
 .sheet {
   width: 100%;
   max-width: var(--max-width);
@@ -74,6 +81,10 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  /* Drsno območje odreže vse, kar sega čez rob, zato fokusni obroč polj
+     dobi prostor z odmikom, ki ga negativni rob izniči. */
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
 }
 
 .sheet__footer {
@@ -163,9 +174,9 @@
   width: 100%;
   max-width: 360px;
   background-color: var(--surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   padding: var(--space-6);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lift-shadow);
   animation: dialog-in 200ms ease-out;
 }
 

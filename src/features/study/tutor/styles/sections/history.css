@@ -104,13 +104,16 @@
   height: calc(var(--space-3) * 2 + var(--lh-small) * 2 + 4px);
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-input);
-  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out,
+    box-shadow 200ms ease-out;
 }
 
 @media (hover: hover) {
   .chatitem:hover {
     border-color: var(--accent);
+    box-shadow: var(--soft-shadow);
   }
 }
 

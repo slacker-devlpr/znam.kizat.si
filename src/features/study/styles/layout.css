@@ -2,6 +2,10 @@
 
 .app {
   min-height: 100dvh;
+  /* Mehek svetlobni odsev na vrhu, kot na ciljni strani. */
+  background-image: radial-gradient(60% 100% at 88% 0%, var(--accent-soft), transparent 70%);
+  background-size: 100% 440px;
+  background-repeat: no-repeat;
 }
 
 .app__main {
@@ -90,6 +94,13 @@
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
   padding-top: env(safe-area-inset-top);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .apptopbar {
+    background-color: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
 }
 
 .apptopbar__inner {
