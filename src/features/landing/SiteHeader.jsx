@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
 import { SiteLink } from './SiteLink.jsx';
 import { normalizePath } from './routes.js';
 import { content } from './content.js';
@@ -90,11 +89,11 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
           aria-label={menuOpen ? 'Zapri meni' : 'Odpri meni'}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          {menuOpen ? (
-            <X size={24} strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <Menu size={24} strokeWidth={1.75} aria-hidden="true" />
-          )}
+          <span className={`site-menu-icon${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
         </button>
       </div>
 
