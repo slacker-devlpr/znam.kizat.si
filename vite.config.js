@@ -1,20 +1,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { defineConfig } from 'vite';
+import { createServer, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const escapeAttr = (value) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-// Za vsako javno pot ustvari statični HTML z njenim naslovom, opisom in
-// kanonično povezavo, da jih ob neposrednem nalaganju in deljenju povezav
-// vidijo tudi iskalniki in družbena omrežja (aplikacija se sicer izrisuje v brskalniku).
-function routeMetadata() {
+// Javne strani izrišemo ob gradnji, da so vsebina in metapodatki dostopni
+// tudi odjemalcem, ki ne izvajajo JavaScripta.
+function prerenderRoutes() {
   let outDir = 'dist';
   let root = process.cwd();
   return {
-    name: 'znam-route-metadata',
+    name: 'znam-prerender-routes',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
@@ -29,32 +28,47 @@ function routeMetadata() {
         pathToFileURL(join(root, 'src/features/landing/jsonld.js')).href
       );
 
-      for (const route of ROUTES) {
-        if (route.path === '/') continue;
-        const title = escapeAttr(route.title);
-        const description = escapeAttr(route.description);
-        const url = routeUrl(route);
-        let html = source
-          .replace(/<title>[\s\S]*?<\/title>/, `<title>${route.title}</title>`)
-          .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${description}$2`)
-          .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
-          .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`)
-          .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${description}$2`)
-          .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`)
-          .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`)
-          .replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${description}$2`);
+      const server = await createServer({
+        configFile: false,
+        root,
+        plugins: [react()],
+        server: { middlewareMode: true },
+        appType: 'custom',
+      });
+      try {
+        const { renderLanding } = await server.ssrLoadModule('/src/features/landing/prerender.jsx');
+        for (const route of ROUTES) {
+          const title = escapeAttr(route.title);
+          const description = escapeAttr(route.description);
+          const url = routeUrl(route);
+          if (!source.includes('<div id="root"></div>')) {
+            throw new Error('Cannot prerender landing pages: root element not found.');
+          }
+          let html = source
+            .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
+            .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, (_, a, b) => `${a}${description}${b}`)
+            .replace(/(<link rel="canonical" href=")[^"]*(")/, (_, a, b) => `${a}${url}${b}`)
+            .replace(/(<meta property="og:title" content=")[^"]*(")/, (_, a, b) => `${a}${title}${b}`)
+            .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, (_, a, b) => `${a}${description}${b}`)
+            .replace(/(<meta property="og:url" content=")[^"]*(")/, (_, a, b) => `${a}${url}${b}`)
+            .replace(/(<meta name="twitter:title" content=")[^"]*(")/, (_, a, b) => `${a}${title}${b}`)
+            .replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, (_, a, b) => `${a}${description}${b}`)
+            .replace('<div id="root"></div>', () => `<div id="root">${renderLanding(route)}</div>`);
 
-        if (route.id === 'help') {
-          const json = JSON.stringify(faqJsonLd()).replace(/</g, '\\u003c');
-          html = html.replace(
-            '</head>',
-            `    <script type="application/ld+json">${json}</script>\n  </head>`
-          );
+          if (route.id === 'help') {
+            const json = JSON.stringify(faqJsonLd()).replace(/</g, '\\u003c');
+            html = html.replace(
+              '</head>',
+              `    <script id="faq-jsonld" type="application/ld+json">${json}</script>\n  </head>`
+            );
+          }
+
+          const dir = route.path === '/' ? outDir : join(outDir, route.path.slice(1));
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, 'index.html'), html);
         }
-
-        const dir = join(outDir, route.path.slice(1));
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, 'index.html'), html);
+      } finally {
+        await server.close();
       }
     },
   };
@@ -62,7 +76,7 @@ function routeMetadata() {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), routeMetadata()],
+  plugins: [react(), prerenderRoutes()],
   server: {
     proxy: {
       '/api': 'http://localhost:8787',

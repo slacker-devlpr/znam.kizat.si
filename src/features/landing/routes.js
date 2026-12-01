@@ -1,5 +1,5 @@
 // Tabela javnih strani: pot, naslov in opis. Datoteko bere tudi gradnja (vite.config.js),
-// ki iz nje za vsako pot ustvari HTML s pravimi metapodatki, zato mora ostati čist JS.
+// ki iz nje za vsako pot ustvari HTML z vsebino in metapodatki, zato mora ostati čist JS.
 
 export const SITE_URL = 'https://znam.kizat.si';
 

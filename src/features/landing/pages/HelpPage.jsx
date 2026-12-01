@@ -20,7 +20,7 @@ const searchable = faqGroups.flatMap((group) =>
   group.items.map((item) => ({ id: item.id, text: fold(`${item.q} ${plainText(item.a)}`) }))
 );
 
-export function HelpPage() {
+export function HelpPage({ prerender = false }) {
   const { hash } = useLocation();
   const { open, toggle, show } = useOpenSet();
   const [query, setQuery] = useState('');
@@ -105,7 +105,7 @@ export function HelpPage() {
             <h2 className="helpgroup__title" id={`${group.id}-title`}>
               {group.title}
             </h2>
-            <Accordion items={group.items} open={open} onToggle={toggle} forceOpen={Boolean(visibleIds)} />
+            <Accordion items={group.items} open={open} onToggle={toggle} forceOpen={prerender || Boolean(visibleIds)} />
             {group.id === 'krediti' && !visibleIds && (
               <div className="helpgroup__extra">
                 <CreditPlanner />

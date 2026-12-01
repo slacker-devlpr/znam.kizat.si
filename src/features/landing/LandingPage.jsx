@@ -70,9 +70,9 @@ function useReveal(root, pageKey) {
   }, [root, pageKey]);
 }
 
-export function LandingPage({ onAuth, user = null }) {
+export function LandingPage({ onAuth, user = null, prerenderRoute = null }) {
   const location = useLocation();
-  const route = matchRoute(location.pathname) || NOT_FOUND_ROUTE;
+  const route = prerenderRoute || matchRoute(location.pathname) || NOT_FOUND_ROUTE;
   const Page = PAGES[route.id];
   const mainRef = useRef(null);
   const previousPath = useRef(location.pathname);
@@ -147,20 +147,20 @@ export function LandingPage({ onAuth, user = null }) {
 
   return (
     <SiteProvider value={site}>
-      <div className="landing">
+      <div className={`landing${prerenderRoute ? ' landing--prerender' : ''}`}>
         <a className="skip-link" href="#glavna-vsebina">
           Preskoči na vsebino
         </a>
 
         <SiteHeader
-          pathname={location.pathname}
+          pathname={prerenderRoute ? route.path : location.pathname}
           user={user}
           onLogin={site.openLogin}
           onSignup={site.openSignup}
         />
 
         <main id="glavna-vsebina" className="site-main" tabIndex={-1} ref={mainRef}>
-          <Page />
+          <Page prerender={Boolean(prerenderRoute)} />
         </main>
 
         <SiteFooter />

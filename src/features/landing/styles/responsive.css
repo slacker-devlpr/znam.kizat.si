@@ -10,6 +10,11 @@
   transform: none;
 }
 
+.landing--prerender [data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
 .bento > :nth-child(2),
 .journey > :nth-child(2),
 .principles > :nth-child(2),

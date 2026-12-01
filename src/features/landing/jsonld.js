@@ -1,4 +1,4 @@
-// Strukturirani podatki (JSON-LD), ki jih gradnja vstavi v HTML strani Pomoč.
+// Strukturirani podatki strani Pomoč za gradnjo in odjemalsko navigacijo.
 import { faqGroups, plainText } from './faq.js';
 
 export function faqJsonLd() {
