@@ -262,6 +262,51 @@
   padding-top: var(--space-1);
 }
 
+/* Gumb »Viri« pod odgovorom; seznam virov se razširi ob kliku. */
+.msg__sources {
+  margin-top: var(--space-3);
+}
+
+.msg__sources-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.msg__sources-chevron {
+  transition: transform 160ms ease-out;
+}
+
+.msg__sources-chevron--open {
+  transform: rotate(180deg);
+}
+
+.msg__sources-list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.msg__sources-list a {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg__sources-chevron {
+    transition: none;
+  }
+}
+
 /* ==========================================================================
    Predlagani odgovori pod zadnjim tutorjevim sporočilom
    Dva kratka predloga, ki ju pripravi umetna inteligenca. Gumbi uporabijo

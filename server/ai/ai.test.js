@@ -40,7 +40,8 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
     choice({}, { server_tool_event: { type: 'call_started', step: 0, call: { index: 0 } } }),
     choice({}, { server_tool_event: { type: 'call_completed', step: 0, call: { index: 0, status: 'completed' } } }),
     choice({ content: 'Odgovor' }),
-    choice({ annotations, server_tool_calls: toolCalls }, { finish_reason: 'stop' }),
+    choice({ annotations, server_tool_calls: toolCalls }),
+    choice({}, { finish_reason: 'stop' }),
   ];
   assert.deepEqual(await collect(), [
     { type: 'reasoning', delta: 'Razmislek' },
@@ -57,7 +58,7 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
   chunks = [choice({ content: 'Običajen odgovor' }), choice({}, { finish_reason: 'stop' })];
   assert.deepEqual(await collect(), [
     { type: 'text', delta: 'Običajen odgovor' },
-    { type: 'search_result', annotations: undefined, serverToolCalls: undefined },
+    { type: 'search_result', annotations: [], serverToolCalls: null },
   ]);
   assert.deepEqual(requests[1].tools, [{ type: 'deepseek_web_search' }]);
   const cardOutput = [];

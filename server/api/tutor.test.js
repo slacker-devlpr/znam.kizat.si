@@ -111,19 +111,24 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.deepEqual(searched.filter((event) => event.type === 'search_status').map((event) => event.active), [true, false]);
   const streamedText = searched.slice(searched.findIndex((event) => event.type === 'retry') + 1)
     .filter((event) => event.type === 'text').map((event) => event.delta).join('');
-  assert.match(streamedText, /Viri:\n\n- \[Vir\]\(https:\/\/example\.org\/\)/);
-  assert.ok(streamedText.includes('- [Vir \\[A\\]](https://example.org/a%28b%29)'));
-  assert.equal(searched.some((event) => event.type === 'citations'), false);
+  assert.doesNotMatch(streamedText, /Viri:/);
+  assert.deepEqual(searched.find((event) => event.type === 'citations').citations, [
+    { url: 'https://example.org/', title: 'Vir' },
+    { url: 'https://example.org/a(b)', title: 'Vir [A]' },
+  ]);
   assert.equal(searched.find((event) => event.type === 'done').deckAction.type, 'add_cards');
   assert.equal(searched.find((event) => event.type === 'done').tokens, 9);
   assert.equal(saved[0][3], streamedText);
-  assert.equal(saved[0][10], null);
+  assert.deepEqual(JSON.parse(saved[0][10]), [
+    { url: 'https://example.org/', title: 'Vir' },
+    { url: 'https://example.org/a(b)', title: 'Vir [A]' },
+  ]);
   assert.deepEqual(JSON.parse(saved[0][11]), toolCalls);
 
   const ordinary = await send({ webSearch: false });
   assert.deepEqual(requests[2].tools, [{ type: 'deepseek_web_search' }]);
   const priorAnswer = requests[2].messages.find((message) => message.role === 'assistant');
-  assert.match(priorAnswer.content, /Viri:/);
+  assert.match(priorAnswer.content, /Viri tega odgovora/);
   assert.match(priorAnswer.content, /https:\/\/example\.org\//);
   assert.ok(priorAnswer.content.startsWith(saved[0][3]));
   assert.match(priorAnswer.content, /spletno iskanje je bilo izvedeno/);

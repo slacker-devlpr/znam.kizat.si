@@ -100,11 +100,26 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Na namizju tabela sledi širini pogovora in se vrstice prelomijo, na
+   dotik ostane vodoravno drsenje. */
+@media (hover: hover) and (pointer: fine) {
+  .markdown table {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+
+  .markdown__table-wrap {
+    overflow-x: hidden;
+  }
+}
+
 .markdown th,
 .markdown td {
   border: 1px solid var(--border);
   padding: var(--space-2) var(--space-3);
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .markdown th {

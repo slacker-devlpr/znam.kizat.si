@@ -53,18 +53,6 @@ export function extractCitations(annotations) {
   return citations;
 }
 
-function formatCitations(citations) {
-  if (!citations.length) return '';
-  const links = citations.map(({ title, url }) => {
-    const label = title.replace(/[\r\n]+/g, ' ').replace(/[\\[\]]/g, '\\$&');
-    const destination = url.replace(/[()\\]/g, (char) =>
-      `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-    );
-    return `- [${label}](${destination})`;
-  });
-  return `\n\nViri:\n\n${links.join('\n')}`;
-}
-
 export async function handleChatMessage(req, res, user, chatId) {
   await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
   await rateLimit(`ai:tutor:ip:${clientIp(req)}`, RATE.tutorIp);
@@ -208,8 +196,8 @@ export async function handleChatMessage(req, res, user, chatId) {
       reasoning = retry.reasoning;
       deckAction = retry.action;
       suggestions = retry.suggestions;
-      citations = retry.citations;
-      serverToolCalls = retry.serverToolCalls;
+      if (retry.citations.length) citations = retry.citations;
+      if (retry.serverToolCalls) serverToolCalls = retry.serverToolCalls;
       searchFailed = retry.searchFailed;
       if (!retry.action) {
         const failure = `\n\n${DECK_ACTION_FAILED_MESSAGE}`;
@@ -223,12 +211,8 @@ export async function handleChatMessage(req, res, user, chatId) {
       assistantText += warning;
       write({ type: 'text', delta: warning });
     }
-    const sources = formatCitations(citations);
-    if (sources) {
-      assistantText += sources;
-      write({ type: 'text', delta: sources });
-    }
     if (deckAction) write({ type: 'deck_action', action: deckAction });
+    if (citations.length) write({ type: 'citations', citations });
     const savedSuggestions = !deckAction && remaining > 0 ? suggestions : [];
     const assistantMsg = await addMessage(user.id, chatId, {
       role: 'assistant',
@@ -236,6 +220,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       reasoning,
       deckAction,
       suggestions: savedSuggestions,
+      citations,
       serverToolCalls,
     });
 

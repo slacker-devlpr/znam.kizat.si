@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, Reply, X } from 'lucide-react';
+import { BookOpen, Bot, ChevronDown, ChevronLeft, Reply, X } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
@@ -8,6 +8,40 @@ import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
+
+function MessageSources({ citations }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="msg__sources">
+      <button
+        type="button"
+        className="msg__sources-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <BookOpen size={16} strokeWidth={2} aria-hidden="true" />
+        <span>Viri</span>
+        <ChevronDown
+          size={16}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={`msg__sources-chevron${open ? ' msg__sources-chevron--open' : ''}`}
+        />
+      </button>
+      {open && (
+        <ul className="msg__sources-list">
+          {citations.map((citation) => (
+            <li key={citation.url}>
+              <a href={citation.url} target="_blank" rel="noopener noreferrer">
+                {citation.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function TutorConversation({
   chat,
@@ -122,18 +156,7 @@ export function TutorConversation({
                 )}
                 {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
                 {Array.isArray(message.citations) && message.citations.length > 0 && (
-                  <div className="msg__sources">
-                    <span>Viri:</span>
-                    <ul>
-                      {message.citations.map((citation) => (
-                        <li key={citation.url}>
-                          <a href={citation.url} target="_blank" rel="noopener noreferrer">
-                            {citation.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <MessageSources citations={message.citations} />
                 )}
                 {showSuggestions && (
                   <div
