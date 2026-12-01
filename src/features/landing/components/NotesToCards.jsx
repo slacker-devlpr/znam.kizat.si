@@ -77,7 +77,7 @@ export function NotesToCards() {
       return;
     }
     setDone(false);
-    later(() => setDone(true), 450);
+    later(() => setDone(true), 500);
   };
 
   return (
