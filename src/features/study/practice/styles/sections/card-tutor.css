@@ -157,6 +157,12 @@
   box-shadow: none;
 }
 
+/* Obroba in obroba ob fokusu uporabita barvo kompleta, kot gumb za pošiljanje. */
+.cardtutor-sheet .tutor-composer:focus-within {
+  border-color: var(--deck-accent, var(--accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--deck-accent, var(--accent)) 22%, transparent);
+}
+
 @media (hover: hover) {
   .cardtutor-sheet .tutor-send:not(:disabled):hover {
     background-color: color-mix(in srgb, var(--deck-accent, var(--accent)), #000 14%);
