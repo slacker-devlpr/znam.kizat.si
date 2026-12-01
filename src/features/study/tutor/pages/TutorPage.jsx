@@ -54,6 +54,7 @@ export function TutorPage({
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
   const [sending, setSending] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [deckActionThinking, setDeckActionThinking] = useState(false);
   const [decisionPending, setDecisionPending] = useState(false);
   const [deckActionReadyId, setDeckActionReadyId] = useState(null);
@@ -372,6 +373,8 @@ export function TutorPage({
     lastMessage?.text,
     lastMessage?.reasoning,
     lastMessage?.suggestions,
+    lastMessage?.citations,
+    searching,
     sending,
   ]);
 
@@ -436,6 +439,7 @@ export function TutorPage({
     setText('');
     setImage(null);
     setSending(true);
+    setSearching(false);
     setDeckActionThinking(false);
     // Pošiljanje je uporabnikovo namerno dejanje — pogled skoči na novo sporočilo.
     stickToBottomRef.current = true;
@@ -485,6 +489,21 @@ export function TutorPage({
         { text: outgoing, image: image || null },
         onDelta,
         (event) => {
+          if (event.type === 'search_status') setSearching(event.active === true);
+          if (event.type === 'citations' && Array.isArray(event.citations)) {
+            setActiveChat((c) =>
+              c?.id === chatId
+                ? {
+                    ...c,
+                    messages: c.messages.map((message) =>
+                      message.id === assistantMsg.id
+                        ? { ...message, citations: event.citations }
+                        : message
+                    ),
+                  }
+                : c
+            );
+          }
           if (event.type === 'deck_action_start') setDeckActionThinking(true);
           if (event.type === 'deck_action' && event.action) {
             setActiveChat((c) =>
@@ -526,6 +545,7 @@ export function TutorPage({
             buffer.text = '';
             buffer.reasoning = '';
             responseText = '';
+            setSearching(false);
             setActiveChat((c) =>
               c?.id === chatId
                 ? {
@@ -570,6 +590,7 @@ export function TutorPage({
       // the separate, optional title-generation request is still in progress.
       setSending(false);
       setDeckActionThinking(false);
+      setSearching(false);
       if (isFirstQuestion && responseText.trim()) {
         try {
           const answerExcerpt = responseText.trim().slice(0, 300);
@@ -593,6 +614,7 @@ export function TutorPage({
       if (timer != null) clearTimeout(timer);
       flush();
       setDeckActionThinking(false);
+      setSearching(false);
       const assistantPreview = previewText(responseText, null);
       if (assistantPreview) {
         setChats((prev) =>
@@ -829,6 +851,7 @@ export function TutorPage({
             chat={activeChat}
             sending={sending}
             deckActionThinking={deckActionThinking}
+            searching={searching}
             applyingMessageId={applyingMessageId}
             scrollRef={scrollRef}
             onBack={backToList}
@@ -913,7 +936,7 @@ export function TutorPage({
       </div>
 
       <p className="tutor__disclaimer">
-        Tutor se lahko zmoti. Preverite pomembne informacije.
+        Tutor lahko išče po spletu in se zmoti. Preverite pomembne informacije.
       </p>
 
       {chatOptions && (

@@ -110,7 +110,8 @@ export async function restoreChat(userId, id) {
 export async function listMessages(userId, chatId) {
   const { rows } = await getPool().query(
     `SELECT m.id, m.role, m.text, m.image, m.reasoning,
-            m.deck_action, m.deck_action_decision, m.deck_action_applied, m.suggestions
+            m.deck_action, m.deck_action_decision, m.deck_action_applied, m.suggestions,
+            m.citations, m.server_tool_calls
        FROM messages m JOIN chats c ON c.id = m.chat_id
       WHERE m.chat_id = $1 AND c.user_id = $2
         AND c.deleted_at IS NULL
@@ -127,6 +128,8 @@ export async function listMessages(userId, chatId) {
     deckActionDecision: r.deck_action_decision,
     deckActionApplied: r.deck_action_applied,
     suggestions: r.suggestions || [],
+    citations: r.citations || [],
+    serverToolCalls: r.server_tool_calls || null,
   }));
 }
 
@@ -151,8 +154,9 @@ export async function addMessage(userId, chatId, message) {
     await client.query(
       `INSERT INTO messages (
          id, chat_id, role, text, image, reasoning, deck_action,
-         deck_action_decision, deck_action_applied, suggestions, position, created_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NULL, NULL, $8::jsonb, $9, $10)`,
+         deck_action_decision, deck_action_applied, suggestions, position, created_at,
+         citations, server_tool_calls
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NULL, NULL, $8::jsonb, $9, $10, $11::jsonb, $12::jsonb)`,
       [
         id,
         chatId,
@@ -166,6 +170,12 @@ export async function addMessage(userId, chatId, message) {
           : null,
         posRows[0].next,
         Date.now(),
+        Array.isArray(message.citations) && message.citations.length
+          ? JSON.stringify(message.citations)
+          : null,
+        Array.isArray(message.serverToolCalls) && message.serverToolCalls.length
+          ? JSON.stringify(message.serverToolCalls)
+          : null,
       ]
     );
     await client.query('UPDATE chats SET updated_at = $2 WHERE id = $1', [chatId, Date.now()]);
@@ -180,6 +190,8 @@ export async function addMessage(userId, chatId, message) {
       deckActionDecision: null,
       deckActionApplied: null,
       suggestions: message.suggestions || [],
+      citations: message.citations || [],
+      serverToolCalls: message.serverToolCalls || null,
     };
   } catch (err) {
     await client.query('ROLLBACK');

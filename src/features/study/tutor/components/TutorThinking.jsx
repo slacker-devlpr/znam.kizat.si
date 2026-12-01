@@ -10,12 +10,13 @@ const HINTS = {
   image: 'Pregledujem priloženo sliko',
   thinking: 'Iščem najboljšo razlago',
   deckAction: 'Pripravljam predlog kartic',
+  search: 'Iščem in preverjam spletne vire',
 };
 
 // Vrstica stanja pod avatarjem — brez kartice, da se ujema z ostalimi
 // sporočili v pogovoru. Animacije nosita avatar (glej .msg__avatar--thinking)
 // in kratka vrstica z namigom.
-export function TutorThinking({ active, hasReasoning, hasImage, hasDeckAction }) {
+export function TutorThinking({ active, hasReasoning, hasImage, hasDeckAction, hasSearch }) {
   const [visible, setVisible] = useState(active);
   const [leaving, setLeaving] = useState(false);
 
@@ -38,7 +39,9 @@ export function TutorThinking({ active, hasReasoning, hasImage, hasDeckAction })
 
   if (!visible) return null;
 
-  const hintKey = hasDeckAction
+  const hintKey = hasSearch
+    ? 'search'
+    : hasDeckAction
     ? 'deckAction'
     : hasReasoning
       ? 'thinking'

@@ -13,6 +13,7 @@ export function TutorConversation({
   chat,
   sending,
   deckActionThinking,
+  searching,
   applyingMessageId,
   scrollRef,
   onBack,
@@ -112,13 +113,28 @@ export function TutorConversation({
               <div className="msg__body">
                 {isLast && (
                   <TutorThinking
-                    active={isThinking || deckActionThinking}
+                    active={isThinking || deckActionThinking || searching}
                     hasReasoning={Boolean(message.reasoning)}
                     hasImage={Boolean(chat.messages[index - 1]?.image)}
                     hasDeckAction={deckActionThinking}
+                    hasSearch={searching}
                   />
                 )}
                 {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
+                {Array.isArray(message.citations) && message.citations.length > 0 && (
+                  <div className="msg__sources">
+                    <span>Viri:</span>
+                    <ul>
+                      {message.citations.map((citation) => (
+                        <li key={citation.url}>
+                          <a href={citation.url} target="_blank" rel="noopener noreferrer">
+                            {citation.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {showSuggestions && (
                   <div
                     className="msg__suggestions"

@@ -1,9 +1,8 @@
 // Branje pretočnega odgovora NDJSON (en dogodek JSON na vrstico), ki ga
 // uporabljata Tutor in pomoč tutorja pri kartici. onDelta(field, delta) se
 // kliče za 'reasoning' in 'text'; prek onEvent dobimo dogodke 'tokens',
-// 'deck_action_start', 'retry' in 'suggestions' (predlagana nadaljevalna
-// vprašanja). Funkcija vrne { tokens, deckAction, assistantMessageId } iz
-// dogodka 'done'.
+// 'deck_action_start', 'retry', 'suggestions', 'search_status' in 'citations'.
+// Funkcija vrne { tokens, deckAction, assistantMessageId } iz dogodka 'done'.
 export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
   if (!res.body) {
     throw new Error('Strežnik ni vrnil odgovora.');
@@ -39,6 +38,7 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
       } else if (evt.type === 'deck_action_start') onEvent(evt);
       else if (evt.type === 'retry') onEvent(evt);
       else if (evt.type === 'suggestions') onEvent(evt);
+      else if (evt.type === 'search_status' || evt.type === 'citations') onEvent(evt);
       else if (evt.type === 'deck_action') deckAction = evt.action;
       else if (evt.type === 'done') {
         tokens = typeof evt.tokens === 'number' ? evt.tokens : null;

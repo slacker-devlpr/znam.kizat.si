@@ -59,6 +59,16 @@ export function cleanCardInput(card) {
   };
 }
 
+function hasCompletedWebSearch(steps) {
+  return Array.isArray(steps) && steps.some((step) =>
+    Array.isArray(step?.calls) && step.calls.some((call) =>
+      call?.type === 'deepseek_web_search' &&
+      call.status === 'completed' &&
+      call.action?.type === 'search'
+    )
+  );
+}
+
 // Sestavi vhod za model iz zgodovine pogovora, pri čemer omeji skupno dolžino
 // (novejša sporočila imajo prednost), da ne presežemo konteksta modela.
 export function buildAiInput(messages) {
@@ -68,6 +78,13 @@ export function buildAiInput(messages) {
       role: message.role,
       text: message.text || '',
       image: message.image || null,
+      citations: message.role === 'assistant' && Array.isArray(message.citations)
+        ? message.citations
+        : [],
+      searched: message.role === 'assistant' && hasCompletedWebSearch(message.serverToolCalls),
+      ...(Array.isArray(message.serverToolCalls) && message.serverToolCalls.length
+        ? { serverToolCalls: message.serverToolCalls }
+        : {}),
     });
     if (message.role === 'assistant' && message.deckActionDecision) {
       const count = Array.isArray(message.deckAction?.cards)
@@ -90,11 +107,24 @@ export function buildAiInput(messages) {
   let total = 0;
   const kept = [];
   for (let i = mapped.length - 1; i >= 0; i--) {
-    const m = mapped[i];
+    const { citations = [], searched = false, ...m } = mapped[i];
     const len = m.text.length + (m.image ? m.image.length : 0);
     if (kept.length > 0 && total + len > MAX_AI_INPUT_CHARS) break;
+    if (citations.length) {
+      const sources = `\n\nViri tega odgovora (naslovi in povezave, ne vsebina strani): ${JSON.stringify(citations)}`;
+      const omitted = '\n\nViri tega odgovora so izpuščeni zaradi omejitve konteksta.';
+      const available = MAX_AI_INPUT_CHARS - total - len;
+      if (sources.length <= available) m.text += sources;
+      else if (omitted.length <= available) m.text += omitted;
+    }
+    if (searched) {
+      const provenance = '\n\n[Podatek o tem odgovoru: spletno iskanje je bilo izvedeno. To samo po sebi ne pomeni, da je bila vsaka navedena stran odprta.]';
+      if (total + m.text.length + (m.image ? m.image.length : 0) + provenance.length <= MAX_AI_INPUT_CHARS) {
+        m.text += provenance;
+      }
+    }
     kept.unshift(m);
-    total += len;
+    total += m.text.length + (m.image ? m.image.length : 0);
   }
   return kept;
 }

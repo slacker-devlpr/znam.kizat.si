@@ -101,6 +101,10 @@ function PrivacyModal({ onClose }) {
               Podatki se prenesejo iz Evropskega gospodarskega prostora na Kitajsko; podrobnosti
               o pravni podlagi in varovalkah za ta prenos mora potrditi upravljavec.
             </p>
+            <p>
+              Tutor lahko vsebino pogovora uporabi za iskanje po spletu. Ne pošiljaj
+              podatkov, ki jih ne želiš uporabiti pri iskanju.
+            </p>
           </div>
 
           <div>

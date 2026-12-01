@@ -24,6 +24,46 @@ import { RATE } from './rate-limits.js';
 
 const DECK_ACTION_FAILED_MESSAGE =
   'Pri pripravi flashcardov je prišlo do napake. Poskusi znova.';
+const SEARCH_FAILED_MESSAGE =
+  'Nekaterih spletnih virov ni bilo mogoče pridobiti. Preveri pomembne informacije.';
+
+export function extractCitations(annotations) {
+  const citations = [];
+  const seen = new Set();
+  for (const annotation of Array.isArray(annotations) ? annotations : []) {
+    if (annotation?.type !== 'url_citation') continue;
+    const source = annotation.url_citation;
+    if (typeof source?.url !== 'string' || source.url.length > 8192) continue;
+    let url;
+    try {
+      url = new URL(source.url);
+    } catch {
+      continue;
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+    if (seen.has(url.href)) continue;
+    seen.add(url.href);
+    citations.push({
+      url: url.href,
+      title: typeof source.title === 'string' && source.title.trim()
+        ? source.title.trim().slice(0, 300)
+        : url.hostname,
+    });
+  }
+  return citations;
+}
+
+function formatCitations(citations) {
+  if (!citations.length) return '';
+  const links = citations.map(({ title, url }) => {
+    const label = title.replace(/[\r\n]+/g, ' ').replace(/[\\[\]]/g, '\\$&');
+    const destination = url.replace(/[()\\]/g, (char) =>
+      `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+    );
+    return `- [${label}](${destination})`;
+  });
+  return `\n\nViri:\n\n${links.join('\n')}`;
+}
 
 export async function handleChatMessage(req, res, user, chatId) {
   await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
@@ -83,6 +123,9 @@ export async function handleChatMessage(req, res, user, chatId) {
       error: null,
       raw: '',
       suggestions: [],
+      citations: [],
+      serverToolCalls: null,
+      searchFailed: false,
     };
     activeAttempt = attempt;
     const actionParser = createDeckActionStreamParser();
@@ -106,6 +149,19 @@ export async function handleChatMessage(req, res, user, chatId) {
       if (chunk.type === 'reasoning') {
         attempt.reasoning += chunk.delta;
         write({ type: 'reasoning', delta: chunk.delta });
+        continue;
+      }
+      if (chunk.type === 'search_status') {
+        write({ type: 'search_status', active: chunk.active });
+        continue;
+      }
+      if (chunk.type === 'search_error') {
+        attempt.searchFailed = true;
+        continue;
+      }
+      if (chunk.type === 'search_result') {
+        attempt.citations = extractCitations(chunk.annotations);
+        attempt.serverToolCalls = Array.isArray(chunk.serverToolCalls) ? chunk.serverToolCalls : null;
         continue;
       }
       if (chunk.type !== 'text') continue;
@@ -137,6 +193,9 @@ export async function handleChatMessage(req, res, user, chatId) {
     reasoning = first.reasoning;
     deckAction = first.action;
     let suggestions = first.suggestions;
+    let citations = first.citations;
+    let serverToolCalls = first.serverToolCalls;
+    let searchFailed = first.searchFailed;
 
     if (first.error) {
       // Predlog kartic je bil neveljaven: počistimo prikazani odgovor in model
@@ -149,6 +208,9 @@ export async function handleChatMessage(req, res, user, chatId) {
       reasoning = retry.reasoning;
       deckAction = retry.action;
       suggestions = retry.suggestions;
+      citations = retry.citations;
+      serverToolCalls = retry.serverToolCalls;
+      searchFailed = retry.searchFailed;
       if (!retry.action) {
         const failure = `\n\n${DECK_ACTION_FAILED_MESSAGE}`;
         assistantText += failure;
@@ -156,6 +218,16 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
     }
 
+    if (searchFailed) {
+      const warning = `\n\n*${SEARCH_FAILED_MESSAGE}*`;
+      assistantText += warning;
+      write({ type: 'text', delta: warning });
+    }
+    const sources = formatCitations(citations);
+    if (sources) {
+      assistantText += sources;
+      write({ type: 'text', delta: sources });
+    }
     if (deckAction) write({ type: 'deck_action', action: deckAction });
     const savedSuggestions = !deckAction && remaining > 0 ? suggestions : [];
     const assistantMsg = await addMessage(user.id, chatId, {
@@ -164,6 +236,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       reasoning,
       deckAction,
       suggestions: savedSuggestions,
+      serverToolCalls,
     });
 
     // Predlogi so že del tega odgovora; ob predlogu kartic jih izpustimo, ker

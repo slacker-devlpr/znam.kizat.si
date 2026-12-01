@@ -116,6 +116,8 @@ export function initDb() {
           deck_action_decision TEXT,
           deck_action_applied BOOLEAN,
           suggestions JSONB,
+          citations JSONB,
+          server_tool_calls JSONB,
           position INTEGER NOT NULL DEFAULT 0,
           created_at BIGINT NOT NULL
         );
@@ -123,6 +125,8 @@ export function initDb() {
         ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_decision TEXT;
         ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_applied BOOLEAN;
         ALTER TABLE messages ADD COLUMN IF NOT EXISTS suggestions JSONB;
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS citations JSONB;
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS server_tool_calls JSONB;
       `);
       await p.query(`
         CREATE TABLE IF NOT EXISTS verification_codes (

@@ -1,6 +1,171 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseCardsJson, buildCardsRetryInput } from './ai.js';
+import { parseCardsJson, buildCardsRetryInput, buildTutorSystemPrompt, streamTutor, streamCardTutor, toApiMessages } from './ai.js';
+import { buildAiInput, MAX_AI_INPUT_CHARS } from '../api/validation.js';
+import { extractCitations } from '../api/tutor.js';
+import { readNdjsonStream } from '../../src/features/study/shared/lib/ndjson.js';
+
+test('tutor search is automatic and preserves streaming, citations and card tutoring', async (t) => {
+  const previousKey = process.env.DEEPSEEK_API_KEY;
+  const previousUrl = process.env.DEEPSEEK_BASE_URL;
+  process.env.DEEPSEEK_API_KEY = 'test-key';
+  process.env.DEEPSEEK_BASE_URL = 'https://example.test';
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = previousKey;
+    if (previousUrl === undefined) delete process.env.DEEPSEEK_BASE_URL;
+    else process.env.DEEPSEEK_BASE_URL = previousUrl;
+  });
+
+  const toolCalls = [{ index: 0, calls: [{ id: 'tool-1', type: 'deepseek_web_search' }] }];
+  const annotations = [{ type: 'url_citation', url_citation: { url: 'https://example.org/a', title: 'Vir' } }];
+  const requests = [];
+  let chunks = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    requests.push(JSON.parse(init.body));
+    const body = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('') + 'data: [DONE]\n\n';
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+  });
+  const choice = (delta, extra = {}) => ({ choices: [{ index: 0, delta, ...extra }] });
+  const collect = async () => {
+    const output = [];
+    for await (const chunk of streamTutor([{ role: 'user', text: 'Vprašanje' }])) {
+      output.push(chunk);
+    }
+    return output;
+  };
+
+  chunks = [
+    choice({ reasoning_content: 'Razmislek' }),
+    choice({}, { server_tool_event: { type: 'call_started', step: 0, call: { index: 0 } } }),
+    choice({}, { server_tool_event: { type: 'call_completed', step: 0, call: { index: 0, status: 'completed' } } }),
+    choice({ content: 'Odgovor' }),
+    choice({ annotations, server_tool_calls: toolCalls }, { finish_reason: 'stop' }),
+  ];
+  assert.deepEqual(await collect(), [
+    { type: 'reasoning', delta: 'Razmislek' },
+    { type: 'search_status', active: true },
+    { type: 'search_status', active: false },
+    { type: 'text', delta: 'Odgovor' },
+    { type: 'search_result', annotations, serverToolCalls: toolCalls },
+  ]);
+  assert.deepEqual(requests[0].tools, [{ type: 'deepseek_web_search' }]);
+  assert.deepEqual(requests[0].thinking, { type: 'enabled' });
+  const history = buildAiInput([{ role: 'assistant', text: 'Odgovor', serverToolCalls: toolCalls }]);
+  assert.deepEqual(toApiMessages(history)[0].server_tool_calls, toolCalls);
+
+  chunks = [choice({ content: 'Običajen odgovor' }), choice({}, { finish_reason: 'stop' })];
+  assert.deepEqual(await collect(), [
+    { type: 'text', delta: 'Običajen odgovor' },
+    { type: 'search_result', annotations: undefined, serverToolCalls: undefined },
+  ]);
+  assert.deepEqual(requests[1].tools, [{ type: 'deepseek_web_search' }]);
+  const cardOutput = [];
+  for await (const chunk of streamCardTutor(
+    { front: 'A', back: 'B', visibleSide: 'front', revealed: false },
+    [{ role: 'user', text: 'Namig?' }]
+  )) cardOutput.push(chunk);
+  assert.deepEqual(cardOutput, [{ type: 'text', delta: 'Običajen odgovor' }]);
+  assert.equal('tools' in requests[2], false);
+
+  chunks = [
+    choice({}, { server_tool_event: { type: 'call_completed', step: 0, call: { index: 0, status: 'failed' } } }),
+    choice({}, { finish_reason: 'stop' }),
+  ];
+  assert.ok((await collect()).some((chunk) => chunk.type === 'search_error'));
+  chunks = [choice({ content: 'Delni odgovor' })];
+  await assert.rejects(collect(), /prekinjen/);
+  chunks = [choice({}, { finish_reason: 'length' })];
+  await assert.rejects(collect(), /ni bil dokončan/);
+});
+
+test('citations only contain unique, safe web links', () => {
+  assert.deepEqual(extractCitations([
+    { type: 'url_citation', url_citation: { url: 'https://example.org/a', title: 'Vir' } },
+    { type: 'url_citation', url_citation: { url: 'https://example.org/a', title: 'Podvojen' } },
+    { type: 'url_citation', url_citation: { url: 'javascript:alert(1)' } },
+    { type: 'url_citation', url_citation: { url: 'https://user:pass@example.org/' } },
+    { type: 'url_citation', url_citation: { url: 'https://example.net/', title: '' } },
+  ]), [
+    { url: 'https://example.org/a', title: 'Vir' },
+    { url: 'https://example.net/', title: 'example.net' },
+  ]);
+});
+
+test('adds saved sources to their assistant answer in model history', () => {
+  const citations = [
+    { title: 'Prvi "vir"', url: 'https://example.org/a' },
+    { title: 'Drugi vir', url: 'https://example.net/' },
+  ];
+  const original = [
+    { role: 'assistant', text: 'Razlaga.', citations },
+    { role: 'user', text: 'Od kod to veš?' },
+  ];
+  const history = buildAiInput(original);
+  const apiMessages = toApiMessages(history);
+
+  assert.equal(
+    apiMessages[0].content,
+    `Razlaga.\n\nViri tega odgovora (naslovi in povezave, ne vsebina strani): ${JSON.stringify(citations)}`
+  );
+  assert.equal(original[0].text, 'Razlaga.');
+  assert.equal(apiMessages[1].content[0].text, 'Od kod to veš?');
+  assert.equal(buildAiInput([{ role: 'assistant', text: 'Brez virov.' }])[0].text, 'Brez virov.');
+
+  const longHistory = buildAiInput([
+    { role: 'assistant', text: 'a'.repeat(MAX_AI_INPUT_CHARS - 85), citations },
+    { role: 'user', text: 'Nadaljuj.' },
+  ]);
+  assert.deepEqual(longHistory.map((message) => message.role), ['assistant', 'user']);
+  assert.match(longHistory[0].text, /Viri tega odgovora so izpuščeni/);
+  assert.ok(longHistory.reduce((total, message) => total + message.text.length, 0) <= MAX_AI_INPUT_CHARS);
+});
+
+test('preserves verified search provenance without assuming failed searches or page visits', () => {
+  const successful = {
+    type: 'deepseek_web_search',
+    action: { type: 'search', queries: ['Ljubljana'] },
+    status: 'completed',
+  };
+  const history = buildAiInput([
+    { role: 'assistant', text: 'Razlaga z viri.', serverToolCalls: [{ calls: [successful] }] },
+    { role: 'user', text: 'Katere vire si uporabil?' },
+  ]);
+  assert.match(history[0].text, /spletno iskanje je bilo izvedeno/);
+  assert.match(history[0].text, /ne pomeni, da je bila vsaka navedena stran odprta/);
+
+  for (const call of [
+    { ...successful, status: 'failed' },
+    { ...successful, action: { type: 'open_page' } },
+    { ...successful, status: undefined },
+  ]) {
+    const [message] = buildAiInput([
+      { role: 'assistant', text: 'Odgovor.', serverToolCalls: [{ calls: [call] }] },
+    ]);
+    assert.equal(message.text, 'Odgovor.');
+  }
+});
+
+test('tutor prompt uses the current date in Slovenia', () => {
+  const prompt = buildTutorSystemPrompt(new Date('2026-12-01T23:30:00Z'));
+  assert.match(prompt, /Današnji datum v Sloveniji: 2\. 12\. 2026/);
+  assert.match(prompt, /prejšnjem odgovoru/);
+});
+
+test('forwards search status and citations alongside ordinary stream events', async () => {
+  const events = [
+    { type: 'search_status', active: true },
+    { type: 'search_status', active: false },
+    { type: 'citations', citations: [{ url: 'https://example.org/', title: 'Vir' }] },
+    { type: 'suggestions', suggestions: ['Primer?'] },
+    { type: 'done', tokens: 4 },
+  ];
+  const body = events.map((event) => JSON.stringify(event)).join('\n') + '\n';
+  const received = [];
+  const result = await readNdjsonStream(new Response(body), () => {}, (event) => received.push(event));
+  assert.deepEqual(received, events.slice(0, -1));
+  assert.equal(result.tokens, 4);
+});
 
 const formula = String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`;
 

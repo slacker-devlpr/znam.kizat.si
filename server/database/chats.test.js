@@ -39,6 +39,8 @@ test('stores and reloads assistant recommended replies', async (t) => {
           deck_action_decision: null,
           deck_action_applied: null,
           suggestions: ['Explain more?', 'Give an example?'],
+          citations: [{ url: 'https://example.org/', title: 'Source' }],
+          server_tool_calls: [{ index: 0, calls: [] }],
         },
       ],
     };
@@ -48,6 +50,8 @@ test('stores and reloads assistant recommended replies', async (t) => {
     role: 'assistant',
     text: 'Answer',
     suggestions: ['Explain more?', 'Give an example?'],
+    citations: [{ url: 'https://example.org/', title: 'Source' }],
+    serverToolCalls: [{ index: 0, calls: [] }],
   };
   const saved = await addMessage('user', 'chat', message);
   const [reloaded] = await listMessages('user', 'chat');
@@ -56,4 +60,9 @@ test('stores and reloads assistant recommended replies', async (t) => {
   assert.equal(inserted.params[7], JSON.stringify(message.suggestions));
   assert.deepEqual(saved.suggestions, message.suggestions);
   assert.deepEqual(reloaded.suggestions, message.suggestions);
+  assert.equal(inserted.params[10], JSON.stringify(message.citations));
+  assert.equal(inserted.params[11], JSON.stringify(message.serverToolCalls));
+  assert.deepEqual(saved.citations, message.citations);
+  assert.deepEqual(reloaded.citations, message.citations);
+  assert.deepEqual(reloaded.serverToolCalls, message.serverToolCalls);
 });

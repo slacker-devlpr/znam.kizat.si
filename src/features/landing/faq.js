@@ -152,7 +152,7 @@ export const faqGroups = [
       {
         id: 'kaj-lahko-vprasam',
         q: 'Kaj lahko vprašam tutorja?',
-        a: 'Karkoli o snovi: za razlago po korakih, za primer ali povzetek. Odgovarja v slovenščini. K vprašanju lahko dodaš sliko, odgovor pa lahko vsebuje oblikovano besedilo, formule in grafe. Če izrecno prosiš za kartice, jih predlaga, dodane pa so šele, ko jih potrdiš.',
+        a: 'Karkoli o snovi: za razlago po korakih, za primer ali povzetek. Odgovarja v slovenščini. K vprašanju lahko dodaš sliko, odgovor pa lahko vsebuje oblikovano besedilo, formule in grafe. Tutor se sam odloči, ali bo iskal po spletu, pri uporabljenih virih pa prikaže povezave. Če izrecno prosiš za kartice, jih predlaga, dodane pa so šele, ko jih potrdiš.',
       },
       {
         id: 'ali-tutor-vedno-prav',
@@ -194,7 +194,7 @@ export const faqGroups = [
       {
         id: 'podatki-ai',
         q: 'Kam gredo besedila in slike, ki jih pošljem AI-ju?',
-        a: 'Besedilo in slike, ki jih pošlješ tutorju ali naložiš za pretvorbo v kartice, obdeluje zunanji ponudnik umetne inteligence (DeepSeek). Zato ne pošiljaj podatkov, ki jih ne želiš deliti s tem ponudnikom. Celoten opis obdelave osebnih podatkov je v aplikaciji: Nastavitve, razdelek Zasebnost.',
+        a: 'Besedilo in slike, ki jih pošlješ tutorju ali naložiš za pretvorbo v kartice, obdeluje zunanji ponudnik umetne inteligence (DeepSeek). Tutor lahko vsebino pogovora uporabi za iskanje po spletu. Zato ne pošiljaj podatkov, ki jih ne želiš deliti s tem ponudnikom ali uporabiti pri iskanju. Celoten opis obdelave osebnih podatkov je v aplikaciji: Nastavitve, razdelek Zasebnost.',
       },
     ],
   },
