@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { isDeckColor, pickUnusedDeckColor } from '../../shared/deckColors.js';
 import { MAX_DECKS_PER_USER } from '../../shared/deckLimits.js';
 import { ApiError } from '../accounts/core.js';
-import { getPool, fetchCards, mapDeck, ownedDeck, ownedCard } from './core.js';
+import { getPool, fetchCards, mapCard, mapDeck, ownedDeck, ownedCard } from './core.js';
 
 export async function lockDeckSlot(client, userId) {
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [userId]);
@@ -17,12 +17,23 @@ export async function lockDeckSlot(client, userId) {
 
 export async function listDecks(userId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised, color, created_at, updated_at FROM decks WHERE user_id = $1 ORDER BY updated_at DESC, created_at DESC, id',
+    `SELECT d.id, d.name, d.practised, d.color, d.created_at, d.updated_at,
+            c.id AS card_id, c.front, c.back, c.type, c.score
+       FROM decks d LEFT JOIN cards c ON c.deck_id = d.id
+      WHERE d.user_id = $1
+      ORDER BY d.updated_at DESC, d.created_at DESC, d.id, c.position, c.id`,
     [userId]
   );
   const decks = [];
   for (const row of rows) {
-    decks.push(mapDeck(row, await fetchCards(row.id)));
+    let deck = decks[decks.length - 1];
+    if (!deck || deck.id !== row.id) {
+      deck = mapDeck(row, []);
+      decks.push(deck);
+    }
+    if (row.card_id !== null) {
+      deck.cards.push(mapCard({ ...row, id: row.card_id }));
+    }
   }
   return decks;
 }

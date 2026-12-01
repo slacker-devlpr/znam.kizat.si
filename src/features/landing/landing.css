@@ -1,5 +1,8 @@
 @import './styles/layout.css';
-@import './styles/features.css';
+@import './styles/site.css';
+@import './styles/home.css';
+@import './styles/pages.css';
+@import './styles/mockups.css';
 @import './styles/offer.css';
 @import './styles/responsive.css';
 @import './styles/skeleton.css';

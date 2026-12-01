@@ -1,12 +1,22 @@
-// Besedilo ciljne strani na enem mestu, da ga je enostavno urejati.
+// Besedilo javnih strani, ki se uporablja na več mestih (navigacija, noga, hero).
+// Daljše besedilo posameznih strani je ob pripadajočih komponentah.
+import { TOKEN_START, creditsLabel } from './credits.js';
 
 export const content = {
   auth: {
     signup: 'Registracija',
     login: 'Prijava',
+    openApp: 'Odpri aplikacijo',
   },
 
   logo: 'znam.kizat.si',
+
+  nav: [
+    { to: '/', label: 'Domov' },
+    { to: '/kako-deluje', label: 'Kako deluje' },
+    { to: '/o-znamu', label: 'O Znamu' },
+    { to: '/pomoc', label: 'Pomoč' },
+  ],
 
   hero: {
     badge: 'Brezplačno za dijake in študente',
@@ -15,6 +25,11 @@ export const content = {
     subtitle:
       'Znam spremeni tvoje zapiske v flashcarde, ti pomaga vaditi in ti razloži snov, ko se zatakne. Vse v eni aplikaciji.',
     ctaPrimary: 'Začni se učiti brezplačno',
+    ctaSecondary: 'Poglej, kako deluje',
+    facts: ['Brez oglasov', 'Brez naročnine', `${creditsLabel(TOKEN_START)} ob registraciji`],
+    eligibility:
+      'Registracija je trenutno mogoča le z e-pošto podprte šole ali fakultete.',
+    eligibilityLink: 'Več o tem',
   },
 
   demo: {
@@ -26,43 +41,6 @@ export const content = {
     hintBack: 'Tapni za vprašanje',
   },
 
-  features: {
-    eyebrow: 'Vse v eni aplikaciji',
-    title: 'Kaj dobiš',
-    items: [
-      {
-        icon: 'scan',
-        featured: true,
-        title: 'Flashcarde iz zapiskov',
-        text: 'Poslikaj zapiske ali stran iz učbenika. Znam iz njih naredi flashcarde, ki jih lahko takoj vadiš in urejaš.',
-      },
-      {
-        icon: 'repeat',
-        title: 'Pametno ponavljanje',
-        text: 'Vsako kartico označiš, koliko jo znaš. Znam si zapomni in ti pokaže, kaj je treba še ponoviti.',
-      },
-      {
-        icon: 'message',
-        title: 'Tutor, ki ti razloži',
-        text: 'Ko se zatakne, vprašaj. Tutor ti snov razloži po korakih, v tvojem jeziku.',
-      },
-      {
-        icon: 'share',
-        title: 'Učenje s sošolci',
-        text: 'Komplete deli s prijatelji in se učite skupaj. Manj dela, več znanja.',
-      },
-    ],
-  },
-
-  free: {
-    price: '0 €',
-    priceNote: 'za vedno',
-    title: 'Brezplačno za dijake in študente',
-    text: 'Ob prijavi dobiš 40 kreditov, vsak dan pa še 6. To je dovolj za vsakodnevno učenje. Brez skritih stroškov.',
-    bullets: ['Brez plačila', 'Brez oglasov', 'Brez naročnine'],
-    cta: 'Ustvari brezplačen račun',
-  },
-
   footer: {
     title: 'Začni se učiti pametneje.',
     text: 'Pridruži se in spremeni zapiske v znanje.',
@@ -71,7 +49,20 @@ export const content = {
     email: 'info@kizat.si',
     credit: 'Zgradil',
     institute: 'Kokaljev inštitut za aplikativno tehnologijo',
-    instituteUrl: 'https://kizat.si',
+    instituteUrl: 'https://www.kizat.si',
     copyright: 'Vse pravice pridržane.',
+    blurb:
+      'Brezplačna spletna aplikacija za učenje, ki jo razvija Kokaljev inštitut za aplikativno tehnologijo.',
+    status:
+      'KIZAT je prostovoljna in nepridobitna organizacija in ni registrirana pravna oseba.',
+  },
+
+  // Uradne strani inštituta (preverjeno na kizat.si).
+  kizat: {
+    home: 'https://www.kizat.si',
+    about: 'https://www.kizat.si/o-nas',
+    projects: 'https://www.kizat.si/projekti',
+    znam: 'https://www.kizat.si/projekti/znam-kizat-si-mv9obyys37q',
+    contact: 'https://www.kizat.si/kontakt',
   },
 };

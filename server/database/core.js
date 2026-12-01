@@ -44,9 +44,9 @@ export function initDb() {
           tokens_updated_at BIGINT NOT NULL,
           created_at BIGINT NOT NULL,
           install_prompt_shown_at BIGINT
-        )
+        );
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS install_prompt_shown_at BIGINT;
       `);
-      await p.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS install_prompt_shown_at BIGINT');
       await p.query(`
         CREATE TABLE IF NOT EXISTS sessions (
           token TEXT PRIMARY KEY,
@@ -72,15 +72,15 @@ export function initDb() {
           color TEXT DEFAULT 'blue',
           created_at BIGINT NOT NULL,
           updated_at BIGINT NOT NULL DEFAULT 0
-        )
+        );
+        ALTER TABLE decks ADD COLUMN IF NOT EXISTS updated_at BIGINT NOT NULL DEFAULT 0;
+        ALTER TABLE decks ADD COLUMN IF NOT EXISTS color TEXT;
+        ALTER TABLE decks ALTER COLUMN color SET DEFAULT 'blue';
       `);
-      await p.query('ALTER TABLE decks ADD COLUMN IF NOT EXISTS updated_at BIGINT NOT NULL DEFAULT 0');
-      await p.query('ALTER TABLE decks ADD COLUMN IF NOT EXISTS color TEXT');
-      await p.query(
-        "UPDATE decks SET color = (ARRAY['blue','teal','green','cyan','purple','rose','coral','amber'])[floor(random() * 8 + 1)::int] WHERE color IS NULL"
-      );
-      await p.query("ALTER TABLE decks ALTER COLUMN color SET DEFAULT 'blue'");
-      await p.query('UPDATE decks SET updated_at = created_at WHERE updated_at = 0');
+      await p.query(`
+        UPDATE decks SET color = (ARRAY['blue','teal','green','cyan','purple','rose','coral','amber'])[floor(random() * 8 + 1)::int] WHERE color IS NULL;
+        UPDATE decks SET updated_at = created_at WHERE updated_at = 0;
+      `);
       await p.query(`
         CREATE TABLE IF NOT EXISTS cards (
           id TEXT PRIMARY KEY,
@@ -90,11 +90,9 @@ export function initDb() {
           type TEXT NOT NULL DEFAULT 'oneway',
           score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0 AND score <= 2),
           position INTEGER NOT NULL DEFAULT 0
-        )
+        );
+        ALTER TABLE cards ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'oneway';
       `);
-      await p.query(
-        "ALTER TABLE cards ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'oneway'"
-      );
       await p.query(`
         CREATE TABLE IF NOT EXISTS chats (
           id TEXT PRIMARY KEY,
@@ -103,9 +101,9 @@ export function initDb() {
           created_at BIGINT NOT NULL,
           updated_at BIGINT NOT NULL,
           deleted_at BIGINT
-        )
+        );
+        ALTER TABLE chats ADD COLUMN IF NOT EXISTS deleted_at BIGINT;
       `);
-      await p.query('ALTER TABLE chats ADD COLUMN IF NOT EXISTS deleted_at BIGINT');
       await p.query(`
         CREATE TABLE IF NOT EXISTS messages (
           id TEXT PRIMARY KEY,
@@ -120,12 +118,12 @@ export function initDb() {
           suggestions JSONB,
           position INTEGER NOT NULL DEFAULT 0,
           created_at BIGINT NOT NULL
-        )
+        );
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action JSONB;
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_decision TEXT;
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_applied BOOLEAN;
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS suggestions JSONB;
       `);
-      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action JSONB');
-      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_decision TEXT');
-      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS deck_action_applied BOOLEAN');
-      await p.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS suggestions JSONB');
       await p.query(`
         CREATE TABLE IF NOT EXISTS verification_codes (
           email TEXT PRIMARY KEY,
@@ -135,7 +133,10 @@ export function initDb() {
           verified BOOLEAN NOT NULL DEFAULT FALSE,
           created_at BIGINT NOT NULL,
           send_count INTEGER NOT NULL DEFAULT 1
-        )
+        );
+        ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS send_count INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS registration_token_hash TEXT;
+        ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS registration_token_expires_at BIGINT;
       `);
       await p.query(`
         CREATE TABLE IF NOT EXISTS blacklisted_emails (
@@ -167,17 +168,6 @@ export function initDb() {
       await p.query('CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id)');
       await p.query('CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)');
       await p.query('CREATE INDEX IF NOT EXISTS idx_share_requests_to ON share_requests(to_user_id)');
-
-      // Za obstoječe baze: doda stolpec send_count, če še ne obstaja.
-      await p.query(
-        'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS send_count INTEGER NOT NULL DEFAULT 1'
-      );
-      await p.query(
-        'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS registration_token_hash TEXT'
-      );
-      await p.query(
-        'ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS registration_token_expires_at BIGINT'
-      );
     })().catch((err) => {
       readyPromise = null;
       throw err;
@@ -191,13 +181,17 @@ export async function fetchCards(deckId) {
     'SELECT id, front, back, type, score FROM cards WHERE deck_id = $1 ORDER BY position, id',
     [deckId]
   );
-  return rows.map((r) => ({
+  return rows.map(mapCard);
+}
+
+export function mapCard(r) {
+  return {
     id: r.id,
     front: r.front,
     back: r.back,
     type: r.type || 'oneway',
     score: r.score,
-  }));
+  };
 }
 
 export function mapDeck(row, cards) {

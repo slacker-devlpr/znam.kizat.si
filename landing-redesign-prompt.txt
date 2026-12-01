@@ -1,0 +1,161 @@
+REDESIGN BRIEF: MAKE ZNAM A MORE COMPLETE, PROFESSIONAL PUBLIC WEBSITE
+
+You are working in the existing znam.kizat.si repository. Design and implement
+a substantial expansion of the public-facing website, not just another small
+section on the existing landing page.
+
+The current landing page has a strong, attractive visual identity that I like.
+Keep its spirit, but make the overall website feel richer, more informative,
+polished, credible and complete. Right now it feels a little empty and does
+not explain the app, how it works, its features, or the institute behind it
+well enough. I want a real product website with multiple useful pages, not
+just a longer sales pitch or a wall of generic content.
+
+IMPORTANT: DO NOT CHANGE THE LOOK OF THE REGISTRATION OR LOGIN MODALS.
+Preserve their existing design, styling, layout, animations and behavior
+exactly, including all registration, verification, login, reset-password
+and school-eligibility flows. Avoid global CSS changes that affect them.
+Calls to action on the new pages should open the same existing modals.
+Do not redesign the logged-in application or change its business logic.
+
+BEFORE IMPLEMENTING
+
+- Inspect the current landing page, auth flows, app, styling and navigation.
+  Understand what already works and preserve it. Check the existing worktree
+  and do not overwrite unrelated changes.
+- Explore https://www.kizat.si/ and https://www.kizat.si/o-nas for current,
+  accurate information about the organization. The Znam project page is:
+  https://www.kizat.si/projekti/znam-kizat-si-mv9obyys37q
+  Use the site as a factual source and inspiration, not something to copy
+  verbatim. Check its current contents instead of assuming they are static.
+- Inspect the actual implementation to confirm features, eligibility,
+  supported files, credit limits and behavior before describing them.
+- Public-facing copy should be natural, clear Slovenian. Address students in
+  a friendly, direct voice. Write meaningful finished copy, not lorem ipsum
+  or empty marketing slogans.
+
+PRODUCT AND INSTITUTE CONTEXT
+
+Znam is a free learning app developed by Kokaljev inštitut za aplikativno
+tehnologijo (KIZAT). The KIZAT website describes work in AI research, web
+development and practical digital projects, and describes Znam as a tool
+that helps students spend less time preparing materials and more time
+understanding and revising.
+
+The current app includes AI-assisted flashcard creation from uploaded
+materials, editable decks and cards, practice and progress, an AI tutor, and
+sharing decks. Check the implementation for the details before presenting
+them. Current code specifies an initial balance of 40 credits, a cap of 40,
+six credits per elapsed day, and credit costs for AI actions; confirm the
+current behavior and explain it accurately rather than suggesting unlimited
+AI use. Registration is currently restricted to supported school email
+domains; do not imply that every student can register immediately.
+
+KIZAT's website currently states that it is a voluntary, nonprofit
+organization and not a registered legal entity. Describe its status
+accurately if included; don't invent a legal status, people, history,
+partnerships, testimonials, results or statistics.
+
+INFORMATION ARCHITECTURE
+
+Create a cohesive public website with proper navigation and distinct,
+substantial pages, including at least:
+
+1. DOMOV
+   A compelling product homepage that introduces Znam, shows what the app
+   actually does and directs people to the deeper pages. Retain the charm
+   and interactivity of the existing flashcard demo where appropriate.
+   Consider a more developed hero, a concise visual "from notes to knowledge"
+   journey, a meaningful feature overview, a product preview, a section
+   about the institute, transparent access/pricing information, selected
+   FAQs, and a final useful call to action. Each section should earn its
+   place; avoid repetitive feature cards and filler.
+
+2. KAKO DELUJE / FUNKCIJE
+   Explain the real learning journey step by step: prepare or upload
+   supported material, review and edit generated cards, organize a deck,
+   practise and revisit weaker cards, ask the tutor, and share where
+   relevant. Explain practical differences between features and any relevant
+   constraints. Show the product visually with tasteful, accurate UI
+   representations, interactive examples or carefully created product
+   previews. Do not depict unimplemented features or fake real screenshots.
+
+3. O ZNAMU IN KIZAT
+   Explain why Znam exists, whom it is for and how it relates to KIZAT.
+   Introduce the institute, its purpose and relevant fields of work using
+   verified information from its own website. Explain that AI supports
+   learning rather than replacing independent understanding. Link clearly to
+   the institute's official site and relevant project information. Make this
+   a genuinely useful page, not merely a footer credit.
+
+4. POMOČ / POGOSTA VPRAŠANJA
+   Give clear, concrete answers about getting started, eligibility and school
+   email restrictions, pricing and credits, supported material, reviewing
+   generated cards, practice, tutor and sharing. Include a contact route
+   using verified information such as info@kizat.si. Explain limitations
+   honestly, including that AI-generated material should be checked.
+   Link related sections and use accessible disclosure interactions if they
+   improve usability.
+
+Add an informative, well-organized footer and sensible shared navigation.
+You may split or combine related pages if it creates a better experience,
+but the homepage must not be the only real page. Don't create dead links,
+placeholder pages or pages containing only a couple of sentences. Link to
+an existing official privacy policy only if it really applies; don't invent
+legal or privacy commitments.
+
+VISUAL AND INTERACTION DIRECTION
+
+- Evolve the current Znam look rather than replacing it with an unrelated
+  generic SaaS template. Use the existing typography, colors, rounded forms,
+  accents and playful 3D flashcard language as a foundation.
+- Make it feel more premium and editorial: purposeful typography, clear
+  hierarchy, varied section layouts, thoughtful whitespace, interesting
+  compositions, subtle depth and polished visual rhythm.
+- Add distinctive, delightful product-led visuals. Ideas include a small
+  interactive learning walkthrough, annotated app-like previews, animated
+  transitions from notes to cards, layered card compositions and carefully
+  designed progress or tutor examples. Pick the strongest ideas; avoid
+  clutter, decorative effects for their own sake, and misleading visuals.
+- Keep interactions smooth, fast and purposeful. Respect reduced-motion
+  preferences, avoid heavy animations and preserve usability when JavaScript
+  effects or animations are unavailable.
+- Design deliberately for mobile and desktop. The navigation, sticky auth
+  bar, content, screenshots and calls to action must work without overlaps,
+  horizontal scrolling or obscured content, including safe-area insets.
+- Support the existing light/dark theme behavior and adequate contrast.
+  Ensure keyboard navigation, visible focus, semantic headings, descriptive
+  links, accessible menus and screen-reader-friendly interactive elements.
+
+IMPLEMENTATION AND QUALITY BAR
+
+- Implement the pages and interactions fully in the existing React/Vite
+  project, using existing conventions and components where appropriate.
+  Favor reusable shared public-site layout and focused components without
+  unnecessary dependencies.
+- Provide real, shareable URLs with correct navigation, direct loading,
+  refresh and browser back/forward behavior on both local Vite and Vercel.
+  Do not break /api routing, password-reset links or the authenticated app.
+  Ensure public information pages are accessible to visitors, and preserve
+  the existing authenticated startup experience.
+- Ensure every registration/login entry point opens the unchanged existing
+  modal and successfully completes the existing flow. Preserve reset-token
+  handling and the school notice.
+- Give each page an appropriate Slovenian page title and description, a
+  sensible heading hierarchy and relevant social/SEO metadata where feasible
+  with this application's architecture.
+- Base all claims on verified current behavior and KIZAT's own information.
+  Do not claim universal school access, unlimited credits, guaranteed
+  learning outcomes, formal endorsements, or features that do not exist.
+- Keep loading performance in mind: reuse assets, keep any new media
+  optimized, avoid unnecessary large dependencies and avoid blocking initial
+  rendering.
+- Validate the result with existing tests and a production build, then
+  inspect the actual pages in a browser at mobile and desktop sizes. Check
+  direct URLs, refresh/back navigation, links, keyboard use, responsive
+  layouts and all authentication entry points. Fix issues found rather than
+  just reporting a concept.
+
+The result should feel like a well-crafted, established educational product
+website: more substantial and professional while still recognizably Znam.
+Deliver the implemented experience, not just a plan.

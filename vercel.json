@@ -2,7 +2,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api?__path=:path*" }
+    { "source": "/api/:path*", "destination": "/api?__path=:path*" },
+    { "source": "/kako-deluje", "destination": "/kako-deluje/index.html" },
+    { "source": "/o-znamu", "destination": "/o-znamu/index.html" },
+    { "source": "/pomoc", "destination": "/pomoc/index.html" },
+    { "source": "/((?!api(?:/|$)|assets/)[^.]*)", "destination": "/index.html" }
   ],
   "headers": [
     {

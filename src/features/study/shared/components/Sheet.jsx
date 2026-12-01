@@ -1,12 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { isTopmostModal, useModalFocus } from '../../../../shared/lib/useModalFocus.js';
+import { attachSheetDrag } from '../lib/sheetDrag.js';
 
 export const SHEET_CLOSE_MS = 200;
-const SHEET_DRAG_CLOSE_DISTANCE = 88;
-const SHEET_DRAG_FLICK_DISTANCE = 14;
-const SHEET_DRAG_FLICK_VELOCITY = 0.65;
-
 const SheetCloseContext = createContext(null);
 
 export function useSheetClose() {
@@ -37,27 +34,27 @@ export function Sheet({
   useModalFocus(sheetRef);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const dragRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [settling, setSettling] = useState(false);
   const dismissableRef = useRef(dismissable);
   dismissableRef.current = dismissable;
-  // Vlečenje za ročaj je lahko dovoljeno tudi pri plošči, ki je sicer ni
+  // Vlečenje je lahko dovoljeno tudi pri plošči, ki je sicer ni
   // mogoče zapreti s klikom na ozadje ali tipko Escape.
   const canDragToClose = dragToClose ?? dismissable;
   const dragToCloseRef = useRef(canDragToClose);
   dragToCloseRef.current = canDragToClose;
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
   const closeOnBackdropRef = useRef(closeOnBackdrop);
   closeOnBackdropRef.current = closeOnBackdrop;
 
   // Zaprtje, ki ga sproži gumb znotraj plošče (npr. »Prekliči«, »Shrani«).
   // Takšno zaprtje je vedno dovoljeno; `dismissable` omejuje zapiranje s
-  // klikom na ozadje ali s tipko Escape, `dragToClose` pa vlečenje za ročaj.
+  // klikom na ozadje ali s tipko Escape, `dragToClose` pa vlečenje.
   const closeSheet = (closeOffset = 0) => {
     if (closingRef.current) return;
     closingRef.current = true;
-    dragRef.current = null;
     setDragging(false);
     setSettling(false);
     setDragOffset(closeOffset);
@@ -70,81 +67,34 @@ export function Sheet({
     closeSheet(closeOffset);
   };
 
-  const onHandlePointerDown = (event) => {
-    if (
-      !dragToCloseRef.current ||
-      closingRef.current ||
-      !event.isPrimary ||
-      (event.pointerType === 'mouse' && event.button !== 0)
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    setEntered(true);
-    const now = performance.now();
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      lastY: event.clientY,
-      lastTime: now,
-      velocity: 0,
-      velocityTime: now,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setSettling(false);
-    setDragging(true);
-  };
-
-  const onHandlePointerMove = (event) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-
-    const now = performance.now();
-    const elapsed = now - drag.lastTime;
-    const movement = event.clientY - drag.lastY;
-    if (elapsed > 0 && movement !== 0) {
-      drag.velocity = movement / elapsed;
-      drag.velocityTime = now;
-    }
-    drag.lastY = event.clientY;
-    drag.lastTime = now;
-    setDragOffset(Math.max(0, event.clientY - drag.startY));
-  };
-
-  const finishHandleDrag = (event, cancelled = false) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-
-    const now = performance.now();
-    const offset = Math.max(0, event.clientY - drag.startY);
-    const elapsed = now - drag.lastTime;
-    const finalMovement = event.clientY - drag.lastY;
-    const velocity =
-      elapsed > 0 && finalMovement !== 0
-        ? finalMovement / elapsed
-        : now - drag.velocityTime <= 100
-          ? drag.velocity
-          : 0;
-    const shouldClose =
-      !cancelled &&
-      (offset >= SHEET_DRAG_CLOSE_DISTANCE ||
-        (offset >= SHEET_DRAG_FLICK_DISTANCE && velocity >= SHEET_DRAG_FLICK_VELOCITY));
-
-    dragRef.current = null;
-    setDragging(false);
-    if (shouldClose) {
-      requestClose(offset, true);
-    } else {
-      setDragOffset(0);
-      setSettling(offset > 0);
-    }
-  };
-
   const requestBackdropClose = () => {
     if (!closeOnBackdropRef.current) return;
     requestClose();
   };
+
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    return attachSheetDrag(sheet, {
+      canStart: () =>
+        window.matchMedia('(max-width: 767px)').matches &&
+        dragToCloseRef.current && !closingRef.current && !leavingRef.current &&
+        isTopmostModal(sheet),
+      onStart: () => {
+        setEntered(true);
+        setSettling(false);
+        setDragging(true);
+      },
+      onMove: setDragOffset,
+      onFinish: (offset, shouldClose) => {
+        setDragging(false);
+        if (shouldClose) requestClose(offset, true);
+        else {
+          setDragOffset(0);
+          setSettling(offset > 0);
+        }
+      },
+    });
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -220,14 +170,7 @@ export function Sheet({
           }
         }}
       >
-        <div
-          className="sheet__handle"
-          aria-hidden="true"
-          onPointerDown={onHandlePointerDown}
-          onPointerMove={onHandlePointerMove}
-          onPointerUp={finishHandleDrag}
-          onPointerCancel={(event) => finishHandleDrag(event, true)}
-        />
+        <div className="sheet__handle" aria-hidden="true" />
         {(titleContent || title) && (
           <h2 className="sheet__title">{titleContent || title}</h2>
         )}

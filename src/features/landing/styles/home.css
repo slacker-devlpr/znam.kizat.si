@@ -1,0 +1,751 @@
+/* ==========================================================================
+   Domača stran — hero, pot od zapiskov do znanja, funkcije, predogled, dostop
+   ========================================================================== */
+
+.hero {
+  background-image: radial-gradient(60% 60% at 88% 18%, var(--accent-soft), transparent 70%);
+  scroll-margin-top: 88px;
+}
+
+.hero__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-2);
+  list-style: none;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.hero__facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero__facts svg {
+  color: var(--success);
+}
+
+.hero__eligibility {
+  max-width: 34em;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+}
+
+/* Od zapiskov do kartic */
+.n2c {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.n2c__notes,
+.n2c__cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--soft-shadow);
+}
+
+.n2c__label {
+  font-size: var(--fs-note);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.n2c__text {
+  font-size: 1.0625rem;
+  line-height: 32px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--border) 31px,
+    var(--border) 32px
+  );
+}
+
+.n2c__mark {
+  padding: 1px 2px;
+  border-radius: 4px;
+  background-color: transparent;
+  color: inherit;
+  transition: background-color 400ms ease-out, box-shadow 400ms ease-out;
+}
+
+.n2c.is-done .n2c__mark--1 {
+  background-color: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  transition-delay: 100ms;
+}
+
+.n2c.is-done .n2c__mark--2 {
+  background-color: var(--success-soft);
+  box-shadow: inset 0 -2px 0 var(--success);
+  transition-delay: 500ms;
+}
+
+.n2c.is-done .n2c__mark--3 {
+  background-color: color-mix(in srgb, var(--chart-5) 24%, transparent);
+  box-shadow: inset 0 -2px 0 var(--chart-5);
+  transition-delay: 900ms;
+}
+
+.n2c__btn {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
+.n2c__arrow {
+  display: flex;
+  justify-content: center;
+  color: var(--accent);
+  transform: rotate(90deg);
+}
+
+.n2c__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-4);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-card);
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity 400ms ease-out, transform 400ms ease-out;
+}
+
+.n2c.is-done .n2c__card {
+  opacity: 1;
+  transform: none;
+}
+
+.n2c__card--1 {
+  border-left-color: var(--accent);
+  transition-delay: 300ms;
+}
+
+.n2c__card--2 {
+  border-left-color: var(--success);
+  transition-delay: 700ms;
+}
+
+.n2c__card--3 {
+  border-left-color: var(--chart-5);
+  transition-delay: 1100ms;
+}
+
+.n2c__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-soft);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.n2c__type svg {
+  color: var(--accent);
+}
+
+.n2c__front {
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.n2c__back {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.n2c__gap {
+  display: inline-block;
+  min-width: 3.5em;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.n2c__caption {
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  color: var(--text-secondary);
+}
+
+@media (min-width: 860px) {
+  .n2c {
+    grid-template-columns: 1fr 48px 1.05fr;
+    align-items: center;
+  }
+
+  .n2c__arrow {
+    transform: none;
+  }
+}
+
+/* Pot po korakih */
+.journey {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  margin-top: var(--space-12);
+  list-style: none;
+}
+
+.journey__step {
+  position: relative;
+}
+
+.journey__num {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-3);
+  border-radius: 50%;
+  background-color: var(--accent-fill, var(--accent));
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.12);
+  color: var(--on-accent);
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.journey__title {
+  margin-bottom: 4px;
+  font-size: 1.125rem;
+}
+
+.journey__text {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+@media (min-width: 640px) {
+  .journey {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .journey {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .journey__step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 19px;
+    left: 56px;
+    right: -8px;
+    height: 2px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--border) 0,
+      var(--border) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  }
+}
+
+/* Funkcije */
+.bento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.bento__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.bento__tile--accent {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+@media (hover: hover) {
+  .bento__tile:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: var(--soft-shadow);
+  }
+}
+
+.bento__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-input);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bento__tile--accent .bento__icon {
+  background-color: var(--surface);
+}
+
+.bento__title {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.bento__text {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.bento__foot {
+  margin-top: auto;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.bento__chips,
+.bento__types,
+.bento__levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.bento__chips li,
+.bento__types li,
+.bento__levels li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.bento__types svg {
+  color: var(--accent);
+}
+
+.bento__levels .is-poor svg {
+  color: var(--error);
+}
+
+.bento__levels .is-ok svg {
+  color: var(--accent);
+}
+
+.bento__levels .is-well svg {
+  color: var(--success);
+}
+
+.bento__bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bento__bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: var(--fs-small);
+}
+
+.bento__bubble--user {
+  align-self: flex-end;
+  background-color: var(--accent-soft);
+  border-bottom-right-radius: 6px;
+}
+
+.bento__bubble--tutor {
+  align-self: flex-start;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 6px;
+}
+
+.bento__bubble--tutor svg {
+  color: var(--accent);
+}
+
+@media (min-width: 640px) {
+  .bento {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bento__tile--wide,
+  .bento__tile--full {
+    grid-column: span 2;
+  }
+
+  .bento__tile--full {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-6);
+  }
+}
+
+@media (min-width: 960px) {
+  .bento {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .bento__tile {
+    grid-column: span 2;
+  }
+
+  .bento__tile--wide {
+    grid-column: span 4;
+  }
+
+  .bento__tile--full {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pogled v aplikacijo */
+.previews {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  justify-items: center;
+}
+
+.previews__item {
+  width: min(100%, 360px);
+}
+
+@media (min-width: 900px) {
+  .previews {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
+    padding-bottom: var(--space-6);
+  }
+
+  .previews__item--a .mk {
+    transform: rotate(-1.5deg);
+  }
+
+  .previews__item--b {
+    margin-top: var(--space-8);
+  }
+
+  .previews__item--c .mk {
+    transform: rotate(1.5deg);
+  }
+}
+
+/* Inštitut */
+.institute {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+  padding: var(--space-6);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.institute__title {
+  margin: 6px 0 var(--space-4);
+  font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.institute__copy p:not(.eyebrow) {
+  margin-bottom: var(--space-3);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.institute__copy .institute__status {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--accent);
+  font-size: var(--fs-small);
+  color: var(--text);
+}
+
+.institute__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.institute__facts {
+  align-self: center;
+  padding: var(--space-2) var(--space-6);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.institute__facts > div {
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.institute__facts > div:last-child {
+  border-bottom: none;
+}
+
+.institute__facts dt {
+  font-size: var(--fs-note);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.institute__facts dd {
+  margin-top: 4px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+@media (min-width: 900px) {
+  .institute {
+    grid-template-columns: 1.4fr 1fr;
+    gap: var(--space-12);
+    padding: var(--space-12);
+  }
+}
+
+/* Dostop in krediti */
+.access {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+}
+
+.access__main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.access__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.access__amount {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.access__amount-note {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.access__bullets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  list-style: none;
+}
+
+.access__bullets li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.access__bullets svg {
+  color: var(--success);
+}
+
+.access__text {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.access__costs {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.access__costs th,
+.access__costs td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+
+.access__costs tr:last-child th,
+.access__costs tr:last-child td {
+  border-bottom: none;
+}
+
+.access__costs th {
+  font-weight: 500;
+  text-align: left;
+}
+
+.access__costs td {
+  font-weight: 700;
+  text-align: right;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.access__side {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+
+.access__eligibility {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-card);
+}
+
+.access__eligibility h3 {
+  font-size: 1.125rem;
+}
+
+.access__eligibility p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+@media (min-width: 960px) {
+  .access {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* Račun s krediti */
+.plan {
+  padding: var(--space-6);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--soft-shadow);
+}
+
+.plan__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--accent);
+}
+
+.plan__title {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.plan__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.plan__value {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.plan__range {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--accent);
+}
+
+.plan__bar {
+  display: flex;
+  height: 12px;
+  margin: var(--space-3) 0;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--border);
+}
+
+.plan__seg {
+  transition: width 160ms ease-out;
+}
+
+.plan__seg--used {
+  background-color: var(--accent);
+}
+
+.plan__seg--left {
+  background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.plan__result {
+  line-height: 1.6;
+}
+
+.plan__note {
+  margin-top: var(--space-3);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-secondary);
+}

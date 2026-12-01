@@ -10,49 +10,28 @@
   transform: none;
 }
 
-.features__grid .feature:nth-child(2) { transition-delay: 70ms; }
-.features__grid .feature:nth-child(3) { transition-delay: 140ms; }
-.features__grid .feature:nth-child(4) { transition-delay: 210ms; }
-
-/* Večji zasloni */
-@media (min-width: 640px) {
-  .features__grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6);
-  }
-
-  .free__panel {
-    grid-template-columns: 220px 1fr;
-    align-items: center;
-    gap: var(--space-8);
-    text-align: left;
-  }
-
-  .free__price-wrap {
-    align-items: flex-start;
-  }
-
-  .free__body {
-    align-items: flex-start;
-    text-align: left;
-  }
-
-  .free__body .btn {
-    width: auto;
-  }
-
-  .landing-footer__inner {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    text-align: left;
-  }
-
-  .landing-footer__brand {
-    align-items: flex-start;
-  }
+.bento > :nth-child(2),
+.journey > :nth-child(2),
+.principles > :nth-child(2),
+.fields > :nth-child(2),
+.limits > :nth-child(2) {
+  transition-delay: 70ms;
 }
 
+.bento > :nth-child(3),
+.journey > :nth-child(3),
+.principles > :nth-child(3),
+.fields > :nth-child(3),
+.limits > :nth-child(3) {
+  transition-delay: 140ms;
+}
+
+.journey > :nth-child(4),
+.bento > :nth-child(4) {
+  transition-delay: 210ms;
+}
+
+/* Večji zasloni */
 @media (min-width: 800px) {
   .hero__inner {
     flex-direction: row;
@@ -68,6 +47,7 @@
 
   .hero__actions {
     flex-direction: row;
+    flex-wrap: wrap;
     width: auto;
   }
 
@@ -81,19 +61,3 @@
     width: 360px;
   }
 }
-
-@media (min-width: 960px) {
-  .features__grid {
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-areas:
-      'f1 f2 f3'
-      'f1 f4 f4';
-  }
-
-  .features__grid .feature:nth-child(1) { grid-area: f1; }
-  .features__grid .feature:nth-child(2) { grid-area: f2; }
-  .features__grid .feature:nth-child(3) { grid-area: f3; }
-  .features__grid .feature:nth-child(4) { grid-area: f4; }
-}
-
-/* Skeletni prikaz ciljne strani med nalaganjem. */

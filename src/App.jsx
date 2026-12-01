@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LoadingScreen } from './features/study/shared/components/LoadingScreen.jsx';
 import { api } from './features/study/shared/lib/api.js';
 import { playUiSound } from './features/study/shared/lib/sounds.js';
+import { navigate, useLocation } from './features/landing/router.js';
+import { matchRoute } from './features/landing/routes.js';
 
 const loadLandingPage = () =>
   import('./features/landing/LandingPage.jsx').then(({ LandingPage }) => ({
@@ -14,7 +16,6 @@ const loadAppShell = () =>
 const LandingPage = lazy(loadLandingPage);
 const AppShell = lazy(loadAppShell);
 
-const TITLE_LANDING = 'Znam – Brezplačen AI tutor in pametno učenje';
 const TITLE_APP = 'znam.kizat.si';
 
 // HttpOnly piškotka JavaScript ne vidi, zato si zadnje znano stanje prijave
@@ -41,11 +42,23 @@ function writeAuthHint(hasSession) {
   }
 }
 
+// Javne informativne strani (/kako-deluje, /o-znamu, /pomoc) so dostopne vsem.
+// Domača pot (/) in neznane poti za prijavljenega uporabnika odprejo aplikacijo.
+function isAppPath(pathname) {
+  const route = matchRoute(pathname);
+  return !route || route.id === 'home';
+}
+
 export default function App() {
+  const { pathname } = useLocation();
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
-  const [bootingVariant] = useState(() => (readAuthHint() ? 'app' : 'landing'));
+  const [bootingVariant] = useState(() => {
+    if (!isAppPath(window.location.pathname)) return 'page';
+    return readAuthHint() ? 'app' : 'landing';
+  });
   const initialDecksRequestRef = useRef(null);
+  const showApp = Boolean(user) && isAppPath(pathname);
 
   useEffect(() => {
     const handleButtonClick = (event) => {
@@ -103,10 +116,10 @@ export default function App() {
     })();
   }, [bootingVariant]);
 
-  // Naslov zavihka: marketinški naslov na ciljni strani, ime aplikacije v notranjosti.
+  // Naslov zavihka v aplikaciji; javne strani nastavijo svoj naslov same.
   useEffect(() => {
-    document.title = user ? TITLE_APP : TITLE_LANDING;
-  }, [user]);
+    if (showApp) document.title = TITLE_APP;
+  }, [showApp]);
 
   const handleAuth = (result) => {
     const nextUser = result?.user || null;
@@ -115,6 +128,8 @@ export default function App() {
         (data) => ({ data: { decks: data.decks || [] } }),
         (error) => ({ error })
       );
+      // Po prijavi z informativne strani vedno odpremo aplikacijo.
+      if (!isAppPath(window.location.pathname)) navigate('/', { replace: true });
     } else {
       initialDecksRequestRef.current = null;
     }
@@ -137,7 +152,7 @@ export default function App() {
     return <LoadingScreen variant={bootingVariant} />;
   }
 
-  if (user) {
+  if (showApp) {
     return (
       <Suspense fallback={<LoadingScreen variant="app" />}>
         <AppShell
@@ -150,8 +165,8 @@ export default function App() {
   }
 
   return (
-    <Suspense fallback={<LoadingScreen variant="landing" />}>
-      <LandingPage onAuth={handleAuth} />
+    <Suspense fallback={<LoadingScreen variant={isAppPath(pathname) ? 'landing' : 'page'} />}>
+      <LandingPage onAuth={handleAuth} user={user} />
     </Suspense>
   );
 }

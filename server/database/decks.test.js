@@ -1,7 +1,41 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getPool } from './core.js';
-import { applyScores } from './decks.js';
+import { applyScores, listDecks } from './decks.js';
+
+test('lists decks and ordered cards in one user-scoped query, including empty decks', async (t) => {
+  const previousUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = 'postgresql://localhost/znam_test';
+  const pool = getPool();
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousUrl;
+  });
+
+  const firstDeck = { id: 'first', name: 'First', practised: 1, color: 'blue', created_at: '1', updated_at: '2' };
+  const secondDeck = { id: 'empty', name: 'Empty', practised: 0, color: null, created_at: '1', updated_at: '1' };
+  const query = t.mock.method(pool, 'query', async (sql, params) => {
+    assert.match(sql, /WHERE d\.user_id = \$1/);
+    assert.match(sql, /ORDER BY d\.updated_at DESC, d\.created_at DESC, d\.id, c\.position, c\.id/);
+    assert.deepEqual(params, ['user']);
+    return { rows: [
+      { ...firstDeck, card_id: 'a', front: 'A', back: 'B', type: 'oneway', score: 1 },
+      { ...firstDeck, card_id: 'b', front: 'C', back: 'D', type: null, score: 2 },
+      { ...secondDeck, card_id: null },
+    ] };
+  });
+
+  const decks = await listDecks('user');
+
+  assert.equal(query.mock.callCount(), 1);
+  assert.deepEqual(decks, [
+    { id: 'first', name: 'First', practised: 1, color: 'blue', updatedAt: 2, cards: [
+      { id: 'a', front: 'A', back: 'B', type: 'oneway', score: 1 },
+      { id: 'b', front: 'C', back: 'D', type: 'oneway', score: 2 },
+    ] },
+    { id: 'empty', name: 'Empty', practised: 0, color: 'blue', updatedAt: 1, cards: [] },
+  ]);
+});
 
 test('correcting a completed practice updates scores without counting another practice', async (t) => {
   const previousUrl = process.env.DATABASE_URL;

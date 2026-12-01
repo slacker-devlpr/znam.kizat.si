@@ -4,7 +4,7 @@
 import { readSkeletonCount } from '../lib/utils.js';
 import { nav } from '../content.js';
 import { content as landingContent } from '../../../landing/content.js';
-import { GraduationCap, Layers, Plus, Settings, Sparkles, Bot } from 'lucide-react';
+import { GraduationCap, Layers, Menu, Plus, Settings, Sparkles, Bot } from 'lucide-react';
 import { DeckCard } from '../../decks/components/DeckCard.jsx';
 
 const navIcons = {
@@ -83,27 +83,54 @@ function AppSkeleton() {
   );
 }
 
+function SkeletonHeader() {
+  return (
+    <header className="landing-topbar">
+      <div className="landing-topbar__inner">
+        <span className="landing-logo">
+          <span className="landing-logo__mark" aria-hidden="true">
+            <img className="landing-logo__img" src="/favicon.png" alt="" />
+          </span>
+          <span className="skeleton--text" aria-hidden="true">{landingContent.logo}</span>
+        </span>
+        <div className="site-nav" aria-hidden="true">
+          {landingContent.nav.map((item) => (
+            <span key={item.to} className="site-nav__link">
+              <span className="skeleton--text">{item.label}</span>
+            </span>
+          ))}
+        </div>
+        <div className="landing-topbar__actions">
+          <span className="btn btn--secondary landing-skeleton__btn" aria-hidden="true">
+            {landingContent.auth.login}
+          </span>
+          <span className="btn btn--primary landing-skeleton__btn" aria-hidden="true">
+            {landingContent.auth.signup}
+          </span>
+        </div>
+        <span className="site-menu-btn" aria-hidden="true">
+          <Menu className="skeleton-icon" size={24} strokeWidth={1.75} />
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function SkeletonAuthBar() {
+  return (
+    <div className="authbar" aria-hidden="true">
+      <div className="authbar__inner">
+        <span className="btn btn--primary">{landingContent.auth.signup}</span>
+        <span className="btn btn--secondary">{landingContent.auth.login}</span>
+      </div>
+    </div>
+  );
+}
+
 function LandingSkeleton() {
   return (
     <div className="landing landing-skeleton" role="status" aria-label="Nalagam">
-      <header className="landing-topbar">
-        <div className="landing-topbar__inner">
-          <span className="landing-logo">
-            <span className="landing-logo__mark" aria-hidden="true">
-              <img className="landing-logo__img" src="/favicon.png" alt="" />
-            </span>
-            <span className="skeleton--text" aria-hidden="true">{landingContent.logo}</span>
-          </span>
-          <div className="landing-topbar__actions">
-            <span className="btn btn--secondary landing-skeleton__btn" aria-hidden="true">
-              {landingContent.auth.login}
-            </span>
-            <span className="btn btn--primary landing-skeleton__btn" aria-hidden="true">
-              {landingContent.auth.signup}
-            </span>
-          </div>
-        </div>
-      </header>
+      <SkeletonHeader />
       <main>
         <section className="hero">
           <div className="hero__inner">
@@ -132,6 +159,9 @@ function LandingSkeleton() {
                 <span className="btn btn--primary" aria-hidden="true">
                   {landingContent.hero.ctaPrimary}
                 </span>
+                <span className="btn btn--secondary" aria-hidden="true">
+                  {landingContent.hero.ctaSecondary}
+                </span>
               </div>
             </div>
             <div className="demo" aria-hidden="true">
@@ -141,16 +171,41 @@ function LandingSkeleton() {
         </section>
       </main>
 
-      <div className="authbar" aria-hidden="true">
-        <div className="authbar__inner">
-          <span className="btn btn--primary">{landingContent.auth.signup}</span>
-          <span className="btn btn--secondary">{landingContent.auth.login}</span>
-        </div>
-      </div>
+      <SkeletonAuthBar />
+    </div>
+  );
+}
+
+// Skeleton za notranje javne strani (Kako deluje, O Znamu, Pomoč).
+function PageSkeleton() {
+  return (
+    <div className="landing landing-skeleton" role="status" aria-label="Nalagam">
+      <SkeletonHeader />
+      <main>
+        <section className="pagehero">
+          <div className="pagehero__inner">
+            <p className="eyebrow">
+              <span className="skeleton--text" aria-hidden="true">Kako deluje</span>
+            </p>
+            <h1 className="pagehero__title">
+              <span className="skeleton--text" aria-hidden="true">Od zapiskov do znanja</span>
+            </h1>
+            <p className="pagehero__lead">
+              <span className="skeleton--text" aria-hidden="true">
+                Znam te vodi skozi celotno pot: od gradiva do kartic, vadbe in razlage tutorja.
+              </span>
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <SkeletonAuthBar />
     </div>
   );
 }
 
 export function LoadingScreen({ variant = 'app' }) {
-  return variant === 'landing' ? <LandingSkeleton /> : <AppSkeleton />;
+  if (variant === 'landing') return <LandingSkeleton />;
+  if (variant === 'page') return <PageSkeleton />;
+  return <AppSkeleton />;
 }

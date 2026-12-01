@@ -3,18 +3,21 @@
    ========================================================================== */
 
 .landing {
-  --landing-max: 1080px;
+  --landing-max: 1120px;
   --landing-gutter: 20px;
+  --soft-shadow: 0 1px 2px rgba(20, 30, 80, 0.05), 0 14px 32px -14px rgba(30, 45, 120, 0.22);
   padding-top: calc(56px + env(safe-area-inset-top));
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
   background-color: var(--bg);
   color: var(--text);
+}
+
+:root[data-theme='dark'] .landing {
+  --soft-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -14px rgba(0, 0, 0, 0.6);
 }
 
 @media (min-width: 640px) {
   .landing {
     --landing-gutter: 32px;
-    padding-bottom: 0;
     padding-top: calc(80px + env(safe-area-inset-top));
   }
 }
@@ -38,7 +41,7 @@
   padding: 0 var(--landing-gutter);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-4);
 }
 
 .landing-topbar__actions {
@@ -66,6 +69,7 @@
   font-size: var(--fs-h3);
   color: var(--text);
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .landing-logo__mark {
@@ -84,7 +88,6 @@
   object-fit: contain;
 }
 
-/* Hero */
 .hero {
   position: relative;
   overflow: hidden;
@@ -347,46 +350,5 @@
   max-width: var(--landing-max);
   margin: 0 auto;
   padding: 56px var(--landing-gutter);
-}
-
-.landing-section__title {
-  position: relative;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 3.2vw, 2rem);
-  line-height: 1.15;
-  text-align: center;
-  margin-bottom: var(--space-8);
-  padding-bottom: var(--space-4);
-}
-
-.landing-section__title::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 48px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background-color: var(--accent);
-}
-
-.hero,
-.features,
-.free,
-.closing {
-  scroll-margin-top: 88px;
-}
-
-/* Značilnosti */
-.landing-section__eyebrow {
-  font-size: var(--fs-small);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-  text-align: center;
-  margin-bottom: var(--space-2);
 }
 
