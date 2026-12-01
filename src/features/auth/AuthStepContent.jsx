@@ -1,7 +1,7 @@
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
-function AuthPasswordInput({ id, label, value, onChange, autoFocus }) {
+function AuthPasswordInput({ id, label, value, onChange, autoComplete, autoFocus }) {
   const [show, setShow] = useState(false);
   return (
     <div className="field">
@@ -15,7 +15,7 @@ function AuthPasswordInput({ id, label, value, onChange, autoFocus }) {
           className="field__input"
           value={value}
           onChange={onChange}
-          autoComplete="off"
+          autoComplete={autoComplete}
           autoFocus={autoFocus}
         />
         <button
@@ -137,6 +137,7 @@ export function AuthStepContent({
               label="Geslo"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
               autoFocus
             />
             <AuthPasswordInput
@@ -144,6 +145,7 @@ export function AuthStepContent({
               label="Ponovi geslo"
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
+              autoComplete="new-password"
             />
             {error && <p className="auth-card__error">{error}</p>}
             <div className="form-actions">
@@ -177,6 +179,7 @@ export function AuthStepContent({
               label="Geslo"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
             />
             {error && <p className="auth-card__error">{error}</p>}
             <div className="form-actions">
@@ -271,6 +274,7 @@ export function AuthStepContent({
               label="Novo geslo"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
               autoFocus
             />
             <AuthPasswordInput
@@ -278,6 +282,7 @@ export function AuthStepContent({
               label="Ponovi geslo"
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
+              autoComplete="new-password"
             />
             {error && <p className="auth-card__error">{error}</p>}
             <div className="form-actions">

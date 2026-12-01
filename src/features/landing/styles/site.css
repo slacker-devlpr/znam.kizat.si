@@ -14,34 +14,6 @@
   border: 0;
 }
 
-/* Kontrast na javnih straneh: modri poudarek je na svetli podlagi nekoliko
-   temnejši, v temnem načinu pa imajo polnila z belim besedilom temnejši odtenek.
-   Pravila veljajo le za glavo, vsebino, nogo in pripeto vrstico, ne za okna
-   za prijavo in registracijo, ki ostanejo nespremenjena. */
-:root:not([data-theme='dark']) :is(.landing-topbar, .site-main, .landing-footer, .authbar) {
-  --accent: #3350ec;
-  --accent-hover: #2b46d2;
-  --accent-pressed: #263dba;
-}
-
-:root[data-theme='dark'] :is(.landing-topbar, .site-main, .authbar) {
-  --accent-fill: #4f68ec;
-}
-
-:root[data-theme='dark'] :is(.landing-topbar, .site-main, .authbar) .btn--primary {
-  background-color: var(--accent-fill);
-}
-
-@media (hover: hover) {
-  :root[data-theme='dark'] :is(.landing-topbar, .site-main, .authbar) .btn--primary:hover {
-    background-color: #4358d6;
-  }
-}
-
-:root[data-theme='dark'] :is(.landing-topbar, .site-main, .authbar) .btn--primary:active {
-  background-color: #3b4fc4;
-}
-
 .skip-link {
   position: fixed;
   left: var(--space-3);
@@ -49,8 +21,8 @@
   z-index: 200;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-input);
-  background-color: #3350ec;
-  color: #ffffff;
+  background-color: var(--accent-fill);
+  color: var(--on-accent);
   font-weight: 600;
   text-decoration: none;
 }

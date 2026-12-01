@@ -21,11 +21,12 @@
 }
 
 .landing-skeleton__demo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  background-color: var(--border);
   border-radius: var(--radius-panel);
+}
+
+.landing-skeleton .hero__facts svg {
+  color: var(--border);
 }
 
 .landing-skeleton .authbar .btn {

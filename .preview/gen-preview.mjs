@@ -12,7 +12,7 @@ const html = (delays) => `<!doctype html>
 <style>
   body { margin: 0; background: #fff; font-family: Inter, system-ui, sans-serif; }
   .preview { zoom: 2.4; width: 104px; margin: 10px; padding: 8px; border: 1px solid #ddd; }
-  .scanning { --deck-accent: #3b5bff; padding: 0; gap: 0; }
+  .scanning { --deck-accent: #3350ec; padding: 0; gap: 0; }
   .scanning__spark { animation-play-state: paused !important; }
   .scanning__spark--1 { animation-delay: ${delays[0]} !important; }
   .scanning__spark--2 { animation-delay: ${delays[1]} !important; }

@@ -53,9 +53,11 @@ export default function App() {
   const { pathname } = useLocation();
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
+  const [authHint] = useState(readAuthHint);
   const [bootingVariant] = useState(() => {
     if (!isAppPath(window.location.pathname)) return 'page';
-    return readAuthHint() ? 'app' : 'landing';
+    if (authHint) return 'app';
+    return matchRoute(window.location.pathname) ? 'landing' : 'page';
   });
   const initialDecksRequestRef = useRef(null);
   const showApp = Boolean(user) && isAppPath(pathname);
@@ -149,7 +151,7 @@ export default function App() {
   };
 
   if (booting) {
-    return <LoadingScreen variant={bootingVariant} />;
+    return <LoadingScreen variant={bootingVariant} pathname={pathname} hasSession={authHint} />;
   }
 
   if (showApp) {
@@ -165,7 +167,15 @@ export default function App() {
   }
 
   return (
-    <Suspense fallback={<LoadingScreen variant={isAppPath(pathname) ? 'landing' : 'page'} />}>
+    <Suspense
+      fallback={
+        <LoadingScreen
+          variant={matchRoute(pathname)?.id === 'home' ? 'landing' : 'page'}
+          pathname={pathname}
+          hasSession={Boolean(user)}
+        />
+      }
+    >
       <LandingPage onAuth={handleAuth} user={user} />
     </Suspense>
   );

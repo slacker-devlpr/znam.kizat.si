@@ -5,6 +5,7 @@ import { PageHero, SectionHead } from '../components/PageHero.jsx';
 import { Walkthrough } from '../components/Walkthrough.jsx';
 import { CardTypes } from '../components/CardTypes.jsx';
 import { ClosingCta } from '../components/ClosingCta.jsx';
+import { content } from '../content.js';
 import { EXTRACT_COST, TOKEN_CAP, TOKEN_DAILY, TUTOR_COST, creditsLabel } from '../credits.js';
 import { MAX_FLASHCARD_SOURCE_SIZE_MB } from '../../../../shared/flashcardSources.js';
 import { MAX_DECKS_PER_USER } from '../../../../shared/deckLimits.js';
@@ -81,14 +82,10 @@ const LIMITS = [
 export function HowPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Kako deluje"
-        title="Od strani v zvezku do kompleta, ki ga znaš"
-        lead="Znam te vodi skozi celotno pot: od gradiva, prek pregleda kartic in vadbe, do razlage tutorja. Spodaj je vsak korak razložen skupaj z omejitvami, ki jih je dobro poznati."
-      >
-        <PrimaryCta>Začni se učiti brezplačno</PrimaryCta>
+      <PageHero {...content.pageHeroes.how}>
+        <PrimaryCta>{content.pageHeroes.how.actions[0]}</PrimaryCta>
         <SiteLink to="/pomoc" className="btn btn--secondary">
-          Pogosta vprašanja
+          {content.pageHeroes.how.actions[1]}
         </SiteLink>
       </PageHero>
 

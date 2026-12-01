@@ -3,6 +3,9 @@ import nodemailer from 'nodemailer';
 
 let transporter = null;
 
+// Poudarek mora ostati enak kot --accent v src/styles/tokens.css.
+const ACCENT = '#3350ec';
+
 function getTransporter() {
   if (transporter) return transporter;
   const host = process.env.SMTP_HOST || 'smtp.purelymail.com';
@@ -52,11 +55,11 @@ export async function sendVerificationEmail(to, code) {
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#ffffff;border:1px solid #e6e6e0;border-radius:16px;overflow:hidden;">
             <tr>
-              <td style="height:4px;background-color:#3b5bff;font-size:0;line-height:0;">&nbsp;</td>
+              <td style="height:4px;background-color:${ACCENT};font-size:0;line-height:0;">&nbsp;</td>
             </tr>
             <tr>
               <td style="padding:24px 28px 0;">
-                <p style="margin:0;font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:18px;font-weight:700;color:#3b5bff;">Znam</p>
+                <p style="margin:0;font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:18px;font-weight:700;color:${ACCENT};">Znam</p>
               </td>
             </tr>
             <tr>
@@ -72,7 +75,7 @@ export async function sendVerificationEmail(to, code) {
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#e8ecff;border-radius:12px;">
                   <tr>
                     <td align="center" style="padding:24px 16px;">
-                      <span style="font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:32px;font-weight:700;letter-spacing:8px;color:#3b5bff;">${code}</span>
+                      <span style="font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:32px;font-weight:700;letter-spacing:8px;color:${ACCENT};">${code}</span>
                     </td>
                   </tr>
                 </table>
@@ -90,9 +93,9 @@ export async function sendVerificationEmail(to, code) {
                 <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#1a1a1a;">Vprašanja?</p>
                 <p style="margin:0 0 12px;font-size:14px;line-height:20px;color:#6b6b66;">
                   Piši nam na
-                  <a href="mailto:info@kizat.si" style="color:#3b5bff;text-decoration:none;">info@kizat.si</a>
+                  <a href="mailto:info@kizat.si" style="color:${ACCENT};text-decoration:none;">info@kizat.si</a>
                   ali pokliči
-                  <a href="tel:+38640888841" style="color:#3b5bff;text-decoration:none;">040 888 841</a>.
+                  <a href="tel:+38640888841" style="color:${ACCENT};text-decoration:none;">040 888 841</a>.
                 </p>
                 <p style="margin:0;font-size:14px;line-height:20px;color:#6b6b66;">Lep pozdrav,<br />ekipa Znam</p>
               </td>
@@ -139,11 +142,11 @@ export async function sendPasswordResetEmail(to, resetUrl) {
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#ffffff;border:1px solid #e6e6e0;border-radius:16px;overflow:hidden;">
             <tr>
-              <td style="height:4px;background-color:#3b5bff;font-size:0;line-height:0;">&nbsp;</td>
+              <td style="height:4px;background-color:${ACCENT};font-size:0;line-height:0;">&nbsp;</td>
             </tr>
             <tr>
               <td style="padding:24px 28px 0;">
-                <p style="margin:0;font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:18px;font-weight:700;color:#3b5bff;">Znam</p>
+                <p style="margin:0;font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:18px;font-weight:700;color:${ACCENT};">Znam</p>
               </td>
             </tr>
             <tr>
@@ -158,7 +161,7 @@ export async function sendPasswordResetEmail(to, resetUrl) {
               <td style="padding:24px 28px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                   <tr>
-                    <td align="center" style="background-color:#3b5bff;border-radius:16px;">
+                    <td align="center" style="background-color:${ACCENT};border-radius:16px;">
                       <a href="${resetUrl}" style="display:inline-block;padding:14px 28px;font-family:'Plus Jakarta Sans','Inter',Arial,sans-serif;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;">Ponastavi geslo</a>
                     </td>
                   </tr>
@@ -173,9 +176,9 @@ export async function sendPasswordResetEmail(to, resetUrl) {
                 <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#1a1a1a;">Vprašanja?</p>
                 <p style="margin:0 0 12px;font-size:14px;line-height:20px;color:#6b6b66;">
                   Piši nam na
-                  <a href="mailto:info@kizat.si" style="color:#3b5bff;text-decoration:none;">info@kizat.si</a>
+                  <a href="mailto:info@kizat.si" style="color:${ACCENT};text-decoration:none;">info@kizat.si</a>
                   ali pokliči
-                  <a href="tel:+38640888841" style="color:#3b5bff;text-decoration:none;">040 888 841</a>.
+                  <a href="tel:+38640888841" style="color:${ACCENT};text-decoration:none;">040 888 841</a>.
                 </p>
                 <p style="margin:0;font-size:14px;line-height:20px;color:#6b6b66;">Lep pozdrav,<br />ekipa Znam</p>
               </td>

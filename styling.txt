@@ -11,13 +11,14 @@ Uporabljaj CSS spremenljivke iz src/styles/tokens.css.
 Svetli način:
 - Ozadje: #FAFAF7; površina: #FFFFFF.
 - Besedilo: #1A1A1A; sekundarno besedilo: #6B6B66; obroba: #E6E6E0.
-- Poudarek: #3B5BFF; mehka podlaga poudarka: #E8ECFF.
+- Poudarek: #3350EC; mehka podlaga poudarka: #E8ECFF.
 - Uspeh: #2E9E6B; napaka: #D64545.
 
 Temni način:
 - Ozadje: #121212; površina: #1C1C1E.
 - Besedilo: #F2F2F0; sekundarno besedilo: #A0A09A; obroba: #2C2C30.
-- Poudarek: #6B83FF; mehka podlaga poudarka: #1E2440.
+- Poudarek: #6B83FF; mehka podlaga poudarka: #1E2440. Polnila z belim
+  besedilom (primarni gumbi) uporabljajo temnejši odtenek #4F68EC.
 - Uspeh: #4CC38A; napaka: #FF6B6B.
 
 TIPOGRAFIJA

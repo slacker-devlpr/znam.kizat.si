@@ -86,14 +86,10 @@ function External({ href, children }) {
 export function AboutPage() {
   return (
     <>
-      <PageHero
-        eyebrow="O Znamu in KIZAT"
-        title="Manj priprave, več razumevanja"
-        lead="Znam je nastal iz preprostega vprašanja: kako zmanjšati čas, ki ga učenci porabijo za pripravo gradiva, da ga več ostane za razumevanje in ponavljanje. Razvija ga Kokaljev inštitut za aplikativno tehnologijo."
-      >
-        <PrimaryCta>Začni se učiti brezplačno</PrimaryCta>
+      <PageHero {...content.pageHeroes.about}>
+        <PrimaryCta>{content.pageHeroes.about.actions[0]}</PrimaryCta>
         <SiteLink to="/kako-deluje" className="btn btn--secondary">
-          Kako deluje
+          {content.pageHeroes.about.actions[1]}
         </SiteLink>
       </PageHero>
 

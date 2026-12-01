@@ -4,7 +4,8 @@
 import { readSkeletonCount } from '../lib/utils.js';
 import { nav } from '../content.js';
 import { content as landingContent } from '../../../landing/content.js';
-import { GraduationCap, Layers, Menu, Plus, Settings, Sparkles, Bot } from 'lucide-react';
+import { matchRoute } from '../../../landing/routes.js';
+import { Bot, Check, GraduationCap, Layers, Menu, Plus, Settings, Sparkles } from 'lucide-react';
 import { DeckCard } from '../../decks/components/DeckCard.jsx';
 
 const navIcons = {
@@ -83,7 +84,7 @@ function AppSkeleton() {
   );
 }
 
-function SkeletonHeader() {
+function SkeletonHeader({ hasSession = false }) {
   return (
     <header className="landing-topbar">
       <div className="landing-topbar__inner">
@@ -101,12 +102,20 @@ function SkeletonHeader() {
           ))}
         </div>
         <div className="landing-topbar__actions">
-          <span className="btn btn--secondary landing-skeleton__btn" aria-hidden="true">
-            {landingContent.auth.login}
-          </span>
-          <span className="btn btn--primary landing-skeleton__btn" aria-hidden="true">
-            {landingContent.auth.signup}
-          </span>
+          {hasSession ? (
+            <span className="btn btn--primary landing-skeleton__btn" aria-hidden="true">
+              {landingContent.auth.openApp}
+            </span>
+          ) : (
+            <>
+              <span className="btn btn--secondary landing-skeleton__btn" aria-hidden="true">
+                {landingContent.auth.login}
+              </span>
+              <span className="btn btn--primary landing-skeleton__btn" aria-hidden="true">
+                {landingContent.auth.signup}
+              </span>
+            </>
+          )}
         </div>
         <span className="site-menu-btn" aria-hidden="true">
           <Menu className="skeleton-icon" size={24} strokeWidth={1.75} />
@@ -116,12 +125,18 @@ function SkeletonHeader() {
   );
 }
 
-function SkeletonAuthBar() {
+function SkeletonAuthBar({ hasSession = false }) {
   return (
     <div className="authbar" aria-hidden="true">
       <div className="authbar__inner">
-        <span className="btn btn--primary">{landingContent.auth.signup}</span>
-        <span className="btn btn--secondary">{landingContent.auth.login}</span>
+        {hasSession ? (
+          <span className="btn btn--primary">{landingContent.auth.openApp}</span>
+        ) : (
+          <>
+            <span className="btn btn--primary">{landingContent.auth.signup}</span>
+            <span className="btn btn--secondary">{landingContent.auth.login}</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -163,9 +178,21 @@ function LandingSkeleton() {
                   {landingContent.hero.ctaSecondary}
                 </span>
               </div>
+              <ul className="hero__facts" aria-hidden="true">
+                {landingContent.hero.facts.map((fact) => (
+                  <li key={fact}>
+                    <Check className="skeleton-icon" size={16} strokeWidth={2.25} />
+                    <span className="skeleton--text">{fact}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="hero__eligibility" aria-hidden="true">
+                <span className="skeleton--text">{landingContent.hero.eligibility}</span>{' '}
+                <span className="text-link skeleton--text">{landingContent.hero.eligibilityLink}</span>
+              </p>
             </div>
             <div className="demo" aria-hidden="true">
-              <span className="skeleton landing-skeleton__demo" />
+              <span className="demo-card skeleton landing-skeleton__demo" />
             </div>
           </div>
         </section>
@@ -177,35 +204,46 @@ function LandingSkeleton() {
 }
 
 // Skeleton za notranje javne strani (Kako deluje, O Znamu, Pomoč).
-function PageSkeleton() {
+function PageSkeleton({ pathname, hasSession }) {
+  const routeId = matchRoute(pathname)?.id || 'notfound';
+  const hero = landingContent.pageHeroes[routeId] || landingContent.pageHeroes.notfound;
   return (
     <div className="landing landing-skeleton" role="status" aria-label="Nalagam">
-      <SkeletonHeader />
+      <SkeletonHeader hasSession={hasSession} />
       <main>
         <section className="pagehero">
           <div className="pagehero__inner">
             <p className="eyebrow">
-              <span className="skeleton--text" aria-hidden="true">Kako deluje</span>
+              <span className="skeleton--text" aria-hidden="true">{hero.eyebrow}</span>
             </p>
             <h1 className="pagehero__title">
-              <span className="skeleton--text" aria-hidden="true">Od zapiskov do znanja</span>
+              <span className="skeleton--text" aria-hidden="true">{hero.title}</span>
             </h1>
             <p className="pagehero__lead">
-              <span className="skeleton--text" aria-hidden="true">
-                Znam te vodi skozi celotno pot: od gradiva do kartic, vadbe in razlage tutorja.
-              </span>
+              <span className="skeleton--text" aria-hidden="true">{hero.lead}</span>
             </p>
+            {hero.actions.length > 0 && (
+              <div className="pagehero__actions" aria-hidden="true">
+                {hero.actions.map((label, index) => (
+                  <span key={label} className={`btn btn--${index === 0 ? 'primary' : 'secondary'}`}>
+                    {hasSession && index === 0 && (routeId === 'how' || routeId === 'about')
+                      ? landingContent.auth.openApp
+                      : label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </main>
 
-      <SkeletonAuthBar />
+      <SkeletonAuthBar hasSession={hasSession} />
     </div>
   );
 }
 
-export function LoadingScreen({ variant = 'app' }) {
+export function LoadingScreen({ variant = 'app', pathname, hasSession = false }) {
   if (variant === 'landing') return <LandingSkeleton />;
-  if (variant === 'page') return <PageSkeleton />;
+  if (variant === 'page') return <PageSkeleton pathname={pathname} hasSession={hasSession} />;
   return <AppSkeleton />;
 }

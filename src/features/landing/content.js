@@ -32,6 +32,33 @@ export const content = {
     eligibilityLink: 'Več o tem',
   },
 
+  pageHeroes: {
+    how: {
+      eyebrow: 'Kako deluje',
+      title: 'Od strani v zvezku do kompleta, ki ga znaš',
+      lead: 'Znam te vodi skozi celotno pot: od gradiva, prek pregleda kartic in vadbe, do razlage tutorja. Spodaj je vsak korak razložen skupaj z omejitvami, ki jih je dobro poznati.',
+      actions: ['Začni se učiti brezplačno', 'Pogosta vprašanja'],
+    },
+    about: {
+      eyebrow: 'O Znamu in KIZAT',
+      title: 'Manj priprave, več razumevanja',
+      lead: 'Znam je nastal iz preprostega vprašanja: kako zmanjšati čas, ki ga učenci porabijo za pripravo gradiva, da ga več ostane za razumevanje in ponavljanje. Razvija ga Kokaljev inštitut za aplikativno tehnologijo.',
+      actions: ['Začni se učiti brezplačno', 'Kako deluje'],
+    },
+    help: {
+      eyebrow: 'Pomoč',
+      title: 'Odgovori na pogosta vprašanja',
+      lead: 'Registracija, krediti, podprte datoteke, vadba, tutor in deljenje. Če odgovora ne najdeš, nam piši.',
+      actions: [],
+    },
+    notfound: {
+      eyebrow: 'Napaka 404',
+      title: 'Te strani ni mogoče najti',
+      lead: 'Povezava morda ni več veljavna ali pa je v njej tipkarska napaka. Nadaljuj na eno od strani spodaj.',
+      actions: ['Na začetno stran', 'Kako deluje', 'Pomoč'],
+    },
+  },
+
   demo: {
     labelQuestion: 'Vprašanje',
     labelAnswer: 'Odgovor',

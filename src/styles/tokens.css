@@ -11,9 +11,12 @@
   --text: #1a1a1a;
   --text-secondary: #6b6b66;
   --border: #e6e6e0;
-  --accent: #3b5bff;
-  --accent-hover: #2f49d6;
-  --accent-pressed: #2640bf;
+  --accent: #3350ec;
+  --accent-hover: #2b46d2;
+  --accent-pressed: #263dba;
+  --accent-fill: var(--accent);
+  --accent-fill-hover: var(--accent-hover);
+  --accent-fill-pressed: var(--accent-pressed);
   --accent-soft: #e8ecff;
   --accent-soft-hover: #dce3fb;
   --on-accent: #ffffff;
@@ -88,6 +91,9 @@
   --accent: #6b83ff;
   --accent-hover: #8296ff;
   --accent-pressed: #5a6fe0;
+  --accent-fill: #4f68ec;
+  --accent-fill-hover: #4358d6;
+  --accent-fill-pressed: #3b4fc4;
   --accent-soft: #1e2440;
   --accent-soft-hover: #272e52;
   --success: #4cc38a;

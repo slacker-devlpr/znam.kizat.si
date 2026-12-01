@@ -150,6 +150,8 @@ test('tutor prompt uses the current date in Slovenia', () => {
   const prompt = buildTutorSystemPrompt(new Date('2026-12-01T23:30:00Z'));
   assert.match(prompt, /Današnji datum v Sloveniji: 2\. 12\. 2026/);
   assert.match(prompt, /prejšnjem odgovoru/);
+  assert.match(prompt, /če učenec izrecno ne zahteva virov, ne dodajaj naslova »Viri:«/);
+  assert.match(prompt, /Če učenec izrecno zahteva vire/);
 });
 
 test('forwards search status and citations alongside ordinary stream events', async () => {

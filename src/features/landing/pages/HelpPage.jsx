@@ -46,11 +46,7 @@ export function HelpPage({ prerender = false }) {
 
   return (
     <>
-      <PageHero
-        eyebrow="Pomoč"
-        title="Odgovori na pogosta vprašanja"
-        lead="Registracija, krediti, podprte datoteke, vadba, tutor in deljenje. Če odgovora ne najdeš, nam piši."
-      />
+      <PageHero {...content.pageHeroes.help} />
 
       <section className="sec sec--flush" aria-label="Iskanje po vprašanjih">
         <div className="sec__inner sec__inner--narrow">

@@ -8,7 +8,7 @@
   --deck-soft: var(--accent-soft);
 }
 
-[data-deck-color='blue'] { --deck-accent: #3b5bff; --deck-soft: #e8ecff; }
+[data-deck-color='blue'] { --deck-accent: #3350ec; --deck-soft: #e8ecff; }
 [data-deck-color='teal'] { --deck-accent: #3887a8; --deck-soft: #e4f1f6; }
 [data-deck-color='green'] { --deck-accent: #2e9e6b; --deck-soft: #e7f5ef; }
 [data-deck-color='cyan'] { --deck-accent: #2e9eb0; --deck-soft: #e2f4f7; }

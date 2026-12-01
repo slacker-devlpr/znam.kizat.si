@@ -4,8 +4,50 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
 import { faqGroups, plainText } from './faq.js';
-import { ROUTES, routeUrl } from './routes.js';
+import { NOT_FOUND_ROUTE, ROUTES, routeUrl } from './routes.js';
+
+test('public page skeletons match each page hero for visitors and signed-in users', async () => {
+  const server = await createServer({
+    configFile: false,
+    plugins: [react()],
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+  });
+  try {
+    const { LoadingScreen } = await server.ssrLoadModule(
+      '/src/features/study/shared/components/LoadingScreen.jsx'
+    );
+    const { LandingPage } = await server.ssrLoadModule('/src/features/landing/LandingPage.jsx');
+    const heroText = (html) =>
+      html.match(/<section class="pagehero">([\s\S]*?)<\/section>/)[1]
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    for (const route of [...ROUTES.filter((item) => item.id !== 'home'), NOT_FOUND_ROUTE]) {
+      for (const hasSession of [false, true]) {
+        const skeleton = renderToStaticMarkup(createElement(LoadingScreen, {
+          variant: 'page',
+          pathname: route.path || '/unknown',
+          hasSession,
+        }));
+        const page = renderToStaticMarkup(createElement(LandingPage, {
+          onAuth: () => {},
+          prerenderRoute: route,
+          user: hasSession ? { email: 'user@example.test' } : null,
+        }));
+        assert.equal(heroText(skeleton), heroText(page), `${route.id}, signed in: ${hasSession}`);
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
 
 test('production pages expose their content and metadata without JavaScript', () => {
   const outDir = mkdtempSync(join(tmpdir(), 'znam-prerender-'));
