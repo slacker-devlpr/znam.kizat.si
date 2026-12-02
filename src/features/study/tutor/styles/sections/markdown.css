@@ -410,17 +410,64 @@
 }
 
 .markdown .tutor-graph__readout {
-  min-height: 2.8em;
-  margin: var(--space-2) 0 0;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
   color: var(--text-secondary);
   font-size: var(--fs-small);
   line-height: 1.4;
-  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .markdown .tutor-graph__readout--active {
   color: var(--text);
   font-weight: 600;
+}
+
+.tutor-graph__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.tutor-graph__hint--hover {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tutor-graph__hint--touch {
+    display: none;
+  }
+
+  .tutor-graph__hint--hover {
+    display: inline;
+  }
+}
+
+.tutor-graph__scale {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.tutor-graph__scale[aria-pressed='true'] {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (hover: hover) {
+  .tutor-graph__scale:hover {
+    background-color: var(--accent-soft-hover);
+  }
 }
 
 .markdown .tutor-graph__legend {

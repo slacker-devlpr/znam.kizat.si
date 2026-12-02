@@ -9,6 +9,7 @@ import {
   listDataPoints,
   nearestPoint,
   normalizeGraph,
+  scalesFor,
   ticksFor,
 } from './graph.js';
 import { initialQuizState, isResolved, normalizeQuiz, quizScore, reduceQuiz } from './quiz.js';
@@ -194,6 +195,25 @@ test('graph layout adapts to width and keeps tick labels countable', () => {
   assert.ok(narrow.plotWidth > 0 && narrow.plotHeight > 0);
   assert.ok(layoutGraph(graph, 0).width > 0, 'unknown width falls back to a default');
   assert.ok(ticksFor(0, 100, 3).length <= 6);
+});
+
+test('equal-scale graphs preserve distances and explicit ranges at different widths', () => {
+  for (const [xRange, yRange] of [[[-4, 6], [-2, 2]], [[-2, 2], [-10, 10]]]) {
+    const graph = normalizeGraph({
+      xRange,
+      yRange,
+      series: [{ points: [[0, 0], [1, 0], [0, 1]] }],
+    });
+    for (const width of [280, 400, 800]) {
+      const layout = layoutGraph(graph, width, true);
+      const { x, y } = scalesFor(graph, layout);
+      assert.ok(Math.abs((x(1) - x(0)) - (y(0) - y(1))) < 1e-10);
+      assert.ok(layout.plotWidth > 0 && layout.plotHeight > 0);
+      assert.deepEqual([graph.minX, graph.maxX, graph.minY, graph.maxY], [...xRange, ...yRange]);
+      const normal = layoutGraph(graph, width, false);
+      assert.notEqual(normal.plotWidth / (xRange[1] - xRange[0]), normal.plotHeight / (yRange[1] - yRange[0]));
+    }
+  }
 });
 
 test('graph data points can be listed, described and found by position', () => {

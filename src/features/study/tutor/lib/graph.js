@@ -209,7 +209,7 @@ const CHAR_WIDTH = 6.6;
 
 // Izračuna merila grafa glede na dejansko širino, da besedilo ostane berljivo
 // tudi na telefonu (SVG se ne pomanjša, ampak se prilagodi širini).
-export function layoutGraph(graph, containerWidth = 640) {
+export function layoutGraph(graph, containerWidth = 640, equalScale = false) {
   const width = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, containerWidth || 640)));
   const height = Math.round(Math.min(420, Math.max(240, width * 0.6)));
   const yLabels = ticksFor(graph.minY, graph.maxY, Math.max(3, Math.round(height / 60)))
@@ -221,7 +221,7 @@ export function layoutGraph(graph, containerWidth = 640) {
     bottom: 58,
     left: Math.round(longestY * CHAR_WIDTH + 36),
   };
-  const plotWidth = width - margin.left - margin.right;
+  let plotWidth = width - margin.left - margin.right;
   let categoryLabels = null;
   if (graph.hasBars) {
     const slot = plotWidth / graph.categories.length;
@@ -235,7 +235,26 @@ export function layoutGraph(graph, containerWidth = 640) {
       margin.bottom += 36;
     }
   }
-  const plotHeight = height - margin.top - margin.bottom;
+  let plotHeight = height - margin.top - margin.bottom;
+  if (equalScale && !graph.hasBars) {
+    const xSpan = graph.maxX - graph.minX;
+    const ySpan = graph.maxY - graph.minY;
+    const ratio = xSpan / ySpan;
+    const scaledWidth = ratio < plotWidth / plotHeight
+      ? Math.max(1e-8, plotHeight * ratio)
+      : plotWidth;
+    const scaledHeight = ratio >= plotWidth / plotHeight
+      ? Math.max(1e-8, plotWidth / ratio)
+      : plotHeight;
+    const horizontalInset = (plotWidth - scaledWidth) / 2;
+    const verticalInset = (plotHeight - scaledHeight) / 2;
+    margin.left += horizontalInset;
+    margin.right += horizontalInset;
+    margin.top += verticalInset;
+    margin.bottom += verticalInset;
+    plotWidth = scaledWidth;
+    plotHeight = scaledHeight;
+  }
   const xTicks = graph.hasBars
     ? []
     : ticksFor(graph.minX, graph.maxX, Math.max(2, Math.floor(plotWidth / 80)));

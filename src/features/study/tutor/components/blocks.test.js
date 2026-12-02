@@ -73,9 +73,16 @@ test('structured blocks render with validation, streaming placeholders and fallb
     assert.match(graph, /Besedilni opis in podatki/);
     assert.match(graph, /<th scope="col">Evri<\/th>/);
     assert.match(graph, /role="status"/);
+    assert.match(graph, /aria-pressed="false"[^>]*>Enako merilo osi/);
+    assert.match(graph, /Dotaknite se grafa za podatke/);
+    assert.match(graph, /Premaknite miško po grafu za podatke/);
+
+    const geometry = render(fence('graph', { ...graphSource, equalScale: true }));
+    assert.match(geometry, /aria-pressed="false"[^>]*>Enako merilo osi/);
 
     const bars = render(fence('graph', { series: [{ name: 'S', type: 'bar', points: [['Pomlad', 12], ['Poletje', 20]] }] }));
     assert.match(bars, /tutor-graph__value/);
+    assert.doesNotMatch(bars, /Enako merilo osi/);
     assert.doesNotMatch(bars, /tutor-graph__legend/, 'single series needs no legend');
 
     const partial = '{"title":"Kviz","questions":[{"question":"Pol';

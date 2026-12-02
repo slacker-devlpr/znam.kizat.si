@@ -21,7 +21,6 @@ import { useElementWidth } from '../lib/useElementWidth.js';
 
 const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
 const MAX_LINE_MARKERS = 24;
-const HINT = 'Premaknite miško, se dotaknite grafa ali uporabite puščice za podrobnosti točke.';
 
 function Marker({ shape, cx, cy, radius }) {
   const polygon = markerPoints(shape, cx, cy, radius);
@@ -283,7 +282,8 @@ export function Graph({ graph }) {
   const svgRef = useRef(null);
   const [hidden, setHidden] = useState(() => new Set());
   const [activeKey, setActiveKey] = useState(null);
-  const layout = layoutGraph(graph, width);
+  const [equalScale, setEqualScale] = useState(false);
+  const layout = layoutGraph(graph, width, equalScale);
 
   const points = listDataPoints(graph).filter((point) => !hidden.has(point.seriesIndex));
   const keyOf = (point) => `${point.seriesIndex}:${point.pointIndex}`;
@@ -345,13 +345,30 @@ export function Graph({ graph }) {
           svgRef={svgRef}
         />
       </div>
-      <p
-        className={`tutor-graph__readout${active ? ' tutor-graph__readout--active' : ''}`}
-        role="status"
-        data-speech-skip="true"
-      >
-        {active ? describePoint(graph, active) : HINT}
-      </p>
+      <div className="tutor-graph__controls">
+        <p
+          className={`tutor-graph__readout${active ? ' tutor-graph__readout--active' : ''}`}
+          role="status"
+          data-speech-skip="true"
+        >
+          {active ? describePoint(graph, active) : (
+            <>
+              <span className="tutor-graph__hint--touch">Dotaknite se grafa za podatke.</span>
+              <span className="tutor-graph__hint--hover">Premaknite miško po grafu za podatke.</span>
+            </>
+          )}
+        </p>
+        {!graph.hasBars && (
+          <button
+            type="button"
+            className="tutor-graph__scale"
+            aria-pressed={equalScale}
+            onClick={() => setEqualScale((value) => !value)}
+          >
+            Enako merilo osi
+          </button>
+        )}
+      </div>
       {graph.series.length > 1 && <GraphLegend graph={graph} hidden={hidden} onToggle={toggleSeries} />}
       <GraphData graph={graph} />
     </figure>
