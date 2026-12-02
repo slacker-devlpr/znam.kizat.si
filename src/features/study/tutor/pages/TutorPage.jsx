@@ -15,6 +15,7 @@ import {
   restoreChat as apiRestoreChat,
   sendMessage,
   recordDeckActionDecision as apiRecordDeckActionDecision,
+  recordMessageFeedback as apiRecordMessageFeedback,
   compressImage,
   generateChatTitle as apiGenerateChatTitle,
   CHATS_PAGE_SIZE,
@@ -53,6 +54,7 @@ export function TutorPage({
   const [activeChat, setActiveChat] = useState(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
+  const [editingMessageId, setEditingMessageId] = useState(null);
   const [sending, setSending] = useState(false);
   const [searching, setSearching] = useState(false);
   const [deckActionThinking, setDeckActionThinking] = useState(false);
@@ -144,6 +146,7 @@ export function TutorPage({
   const historyRef = useRef(null);
   const pendingScrollRef = useRef(null);
   const swipeStartRef = useRef(null);
+  const editDraftRef = useRef(null);
   // Med pisanjem odgovora se pogled drži dna. Sledenje se ustavi samo ob
   // uporabnikovi gesti navzgor (kolesce ali prst), ne pa ob spremembah
   // postavitve, ki jih prinesejo tipkovnica, animacije ali rast vsebine.
@@ -299,6 +302,10 @@ export function TutorPage({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [text]);
 
+  useEffect(() => {
+    if (editingMessageId) textareaRef.current?.focus();
+  }, [editingMessageId]);
+
   // Drži pogled ob spodnjem robu med pisanjem odgovora.
   const lastMessage = activeChat?.messages[activeChat.messages.length - 1];
   useLayoutEffect(() => {
@@ -396,8 +403,10 @@ export function TutorPage({
   // uporabimo njega namesto vsebine vnosnega polja.
   const runSend = async (presetText) => {
     const outgoing = typeof presetText === 'string' ? presetText.trim() : trimmed;
+    const outgoingImage = image;
+    const editMessageId = editingMessageId;
     if (
-      (!outgoing && !image) ||
+      (!outgoing && !outgoingImage) ||
       sending ||
       decisionPending ||
       pendingDeckActionMessage ||
@@ -423,22 +432,40 @@ export function TutorPage({
     }
 
     const chatId = chat.id;
-    const userMsg = { id: makeId('t'), role: 'user', text: outgoing, image: image || null };
+    const previousMessages = chat.messages;
+    const editIndex = editMessageId
+      ? previousMessages.findIndex((message) => message.id === editMessageId)
+      : -1;
+    if (editMessageId && editIndex < 0) {
+      onToast?.('Sporočila ni več mogoče urediti.');
+      return;
+    }
+    const userMsg = editMessageId
+      ? { ...previousMessages[editIndex], text: outgoing, image: outgoingImage || null }
+      : { id: makeId('t'), role: 'user', text: outgoing, image: outgoingImage || null };
     const assistantMsg = { id: makeId('t'), role: 'assistant', text: '' };
+    const messagesBeforeAssistant = editMessageId
+      ? [...previousMessages.slice(0, editIndex), userMsg]
+      : [...previousMessages, userMsg];
 
     setActiveChat((c) =>
-      c ? { ...c, messages: [...c.messages, userMsg, assistantMsg] } : c
+      c?.id === chatId
+        ? { ...c, messages: [...messagesBeforeAssistant, assistantMsg] }
+        : c
     );
     setChats((prev) =>
       prev.map((c) =>
         c.id === chatId
-          ? { ...c, updatedAt: Date.now(), preview: previewText(outgoing, image) }
+          ? { ...c, updatedAt: Date.now(), preview: previewText(outgoing, outgoingImage) }
           : c
       )
     );
 
-    setText('');
-    setImage(null);
+    let requestAccepted = !editMessageId;
+    if (!editMessageId) {
+      setText('');
+      setImage(null);
+    }
     setSending(true);
     setSearching(false);
     setDeckActionThinking(false);
@@ -487,9 +514,27 @@ export function TutorPage({
     try {
       const result = await sendMessage(
         chatId,
-        { text: outgoing, image: image || null },
+        {
+          text: outgoing,
+          image: outgoingImage || null,
+          ...(editMessageId ? { editMessageId } : {}),
+        },
         onDelta,
         (event) => {
+          if (event.userMessage) {
+            setActiveChat((c) =>
+              c?.id === chatId
+                ? {
+                    ...c,
+                    messages: c.messages.map((message) =>
+                      message.id === userMsg.id
+                        ? { ...message, ...event.userMessage }
+                        : message
+                    ),
+                  }
+                : c
+            );
+          }
           if (event.type === 'search_status') setSearching(event.active === true);
           if (event.type === 'citations' && Array.isArray(event.citations)) {
             setActiveChat((c) =>
@@ -560,6 +605,15 @@ export function TutorPage({
                 : c
             );
           }
+        },
+        () => {
+          requestAccepted = true;
+          if (editMessageId) {
+            setEditingMessageId(null);
+            editDraftRef.current = null;
+            setText('');
+            setImage(null);
+          }
         }
       );
       if (timer != null) {
@@ -568,7 +622,7 @@ export function TutorPage({
       }
       flush();
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
-      if (result?.deckAction && result.assistantMessageId) {
+      if (result?.assistantMessageId) {
         setActiveChat((c) =>
           c?.id === chatId
             ? {
@@ -578,7 +632,7 @@ export function TutorPage({
                     ? {
                         ...message,
                         id: result.assistantMessageId,
-                        deckAction: result.deckAction,
+                        ...(result.deckAction ? { deckAction: result.deckAction } : {}),
                       }
                     : message
                 ),
@@ -607,7 +661,14 @@ export function TutorPage({
         }
       }
     } catch (err) {
-      if (!(await handleMissingChat(chatId, err))) {
+      if (editMessageId && !requestAccepted) {
+        if (!(await handleMissingChat(chatId, err))) {
+          setActiveChat((c) =>
+            c?.id === chatId ? { ...c, messages: previousMessages } : c
+          );
+          onToast?.(friendlyError(err));
+        }
+      } else if (!(await handleMissingChat(chatId, err))) {
         applyDelta(assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
       }
     } finally {
@@ -709,6 +770,59 @@ export function TutorPage({
     }
   };
 
+  const startMessageEdit = (message) => {
+    if (sending || decisionPending || pendingDeckActionMessage || outOfTokens) return;
+    editDraftRef.current = { text, image };
+    setEditingMessageId(message.id);
+    setText(message.text || '');
+    setImage(message.image || null);
+  };
+
+  const cancelMessageEdit = () => {
+    if (sending) return;
+    const draft = editDraftRef.current;
+    setEditingMessageId(null);
+    editDraftRef.current = null;
+    setText(draft?.text || '');
+    setImage(draft?.image || null);
+  };
+
+  const setMessageFeedback = async (message, feedback) => {
+    const chatId = activeChat?.id;
+    if (!chatId) return;
+    const previous = message.feedback || null;
+    const apply = (value) =>
+      setActiveChat((c) =>
+        c?.id === chatId
+          ? {
+              ...c,
+              messages: c.messages.map((m) => (m.id === message.id ? { ...m, feedback: value } : m)),
+            }
+          : c
+      );
+    apply(feedback);
+    try {
+      await apiRecordMessageFeedback(chatId, message.id, feedback);
+    } catch (err) {
+      apply(previous);
+      onToast?.(friendlyError(err));
+    }
+  };
+
+  const copyTutorMessage = async (messageText) => {
+    if (!navigator.clipboard?.writeText) {
+      onToast?.('Kopiranje v tej napravi ni na voljo.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(messageText);
+      onToast?.('Odgovor kopiran.');
+    } catch (err) {
+      console.error('Unable to copy tutor response.', err);
+      onToast?.('Odgovora ni bilo mogoče kopirati.');
+    }
+  };
+
   const onPickImage = () => fileRef.current?.click();
 
   const onFileChange = async (e) => {
@@ -791,6 +905,12 @@ export function TutorPage({
     }
   };
   const backToList = () => {
+    if (editingMessageId) {
+      setEditingMessageId(null);
+      editDraftRef.current = null;
+      setText('');
+      setImage(null);
+    }
     setChatAnim('enter-back');
     setActiveChat(null);
   };
@@ -855,8 +975,18 @@ export function TutorPage({
             applyingMessageId={applyingMessageId}
             scrollRef={scrollRef}
             onBack={backToList}
+            onEditMessage={startMessageEdit}
+            onCopyMessage={copyTutorMessage}
+            onFeedback={setMessageFeedback}
+            editDisabled={
+              sending ||
+              decisionPending ||
+              Boolean(pendingDeckActionMessage) ||
+              Boolean(editingMessageId) ||
+              outOfTokens
+            }
             onPickSuggestion={(suggestion) => runSend(suggestion)}
-            suggestionsDisabled={outOfTokens}
+            suggestionsDisabled={outOfTokens || Boolean(editingMessageId)}
           />
         ) : (
           <TutorHistory
@@ -878,6 +1008,19 @@ export function TutorPage({
       </div>
 
       <div className="tutor-composer">
+        {editingMessageId && (
+          <div className="tutor-composer__edit-banner">
+            <span>Urejanje sporočila</span>
+            <button
+              type="button"
+              className="tutor-composer__edit-cancel"
+              onClick={cancelMessageEdit}
+              disabled={sending}
+            >
+              Prekliči
+            </button>
+          </div>
+        )}
         {image && (
           <div className="tutor-composer__preview">
             <img src={image} alt="Izbrana slika" />
@@ -926,7 +1069,7 @@ export function TutorPage({
             data-sound="none"
             onClick={() => runSend()}
             disabled={!canSend}
-            aria-label="Pošlji sporočilo"
+            aria-label={editingMessageId ? 'Shrani spremembo in pošlji' : 'Pošlji sporočilo'}
           >
             <ArrowUp size={22} strokeWidth={2.25} aria-hidden="true" />
           </button>

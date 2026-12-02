@@ -1,92 +1,49 @@
-ZNAM (znam.kizat.si) - OSNOVNA VIZUALNA NAVODILA
-================================================
+ZNAM — STYLING AND LOOK & FEEL
+==============================
 
-Ta navodila povzemajo skupni vizualni slog aplikacije. Podrobnosti posameznih
-zaslonov in komponent so določene v kodi.
+The app has a calm, clear, friendly study-focused look: warm neutral surfaces,
+strong readable type, rounded cards, and a confident blue accent. The public
+site is open and editorial, with spacious sections and illustrative card
+previews; the study app is focused and compact, keeping learning content and
+controls easy to reach.
 
-BARVE
------
-Uporabljaj CSS spremenljivke iz src/styles/tokens.css.
+COLORS AND TYPE
+---------------
+- Use the CSS variables in src/styles/tokens.css for shared colors, type,
+  spacing, radii, and shadows. Both light and dark themes are supported.
+- The light palette uses an off-white background, white surfaces, dark text,
+  soft gray borders, and blue accents. The dark palette keeps those roles with
+  deep charcoal surfaces and brighter blue accents.
+- Use Plus Jakarta Sans for headings and Inter for body text. The type scale
+  runs from compact notes to bold, clear page headings.
+- Study decks may use their assigned accent and soft colors; keep these
+  consistent across that deck's cards, progress, controls, and focus states.
+  Use the shared chart palette for data visualizations.
 
-Svetli način:
-- Ozadje: #FAFAF7; površina: #FFFFFF.
-- Besedilo: #1A1A1A; sekundarno besedilo: #6B6B66; obroba: #E6E6E0.
-- Poudarek: #3350EC; mehka podlaga poudarka: #E8ECFF.
-- Uspeh: #2E9E6B; napaka: #D64545.
-
-Temni način:
-- Ozadje: #121212; površina: #1C1C1E.
-- Besedilo: #F2F2F0; sekundarno besedilo: #A0A09A; obroba: #2C2C30.
-- Poudarek: #6B83FF; mehka podlaga poudarka: #1E2440. Polnila z belim
-  besedilom (primarni gumbi) uporabljajo temnejši odtenek #4F68EC.
-- Uspeh: #4CC38A; napaka: #FF6B6B.
-
-TIPOGRAFIJA
------------
-- Naslovi uporabljajo Plus Jakarta Sans, besedilo pa Inter.
-- Osnovno besedilo je 16 px; za sekundarne podatke se uporabljajo manjše
-  velikosti iz tipografske lestvice v tokens.css.
-- Uporabi uteži pisave, ki so že vključene v aplikacijo.
-- Najpogosteje uporabljena lestvica je 28/34 px (H1), 22/28 px (H2),
-  18/24 px (H3), 16/24 px (osnovno besedilo), 14/20 px (sekundarni
-  podatki) in 12/16 px (opombe).
-
-RAZMIKI IN POSTAVITEV
+LAYOUT AND COMPONENTS
 ---------------------
-- Uporabljaj razmikovne spremenljivke iz tokens.css, ki temeljijo na 4 px.
-- Postavitev naj bo prilagodljiva, z zračnimi razmiki in vsebino, prilagojeno
-  širini zaslona.
-- Upoštevaj varna območja mobilnih naprav.
-- Mobilne postavitve naj ostanejo znotraj --max-width (480 px); razširjena
-  postavitev za študijsko aplikacijo uporablja --max-width-desktop (960 px).
-- Glavni študijski vmesnik je mobile-first. Ob 960 px in širše se razširi
-  vsebina, ob 1280 px pa preide v postavitev s stransko namestitvijo ter
-  namiznim menijem.
-- Pri postavitvah za pristajalno stran uporabljaj obstoječe prilagoditvene
-  prelome pri 640 px, 800 px in 960 px ter preveri dolge slovenske nize med
-  njimi.
+- Design mobile-first and adapt naturally to wider screens. The public site
+  expands into spacious multi-column sections; the study app stays centered
+  and narrow on phones, widens on desktop, and moves its navigation to the
+  left on very wide screens.
+- Use the existing 4 px-based spacing scale. Keep cards and inputs clearly
+  separated, with 16 px card corners, 12 px input corners, and larger 24 px
+  corners for panels and dialogs. Main controls are generally 48–52 px tall.
+- Prefer shared buttons, fields, cards, dialogs, and sheets over one-off
+  styles. Use surface colors, subtle borders, and restrained shadows to define
+  layers rather than heavy decoration.
+- Use accent-tinted surfaces for selected, active, or supportive states;
+  reserve green and red for success and errors. Never communicate meaning
+  through color alone.
 
-POVRŠINE IN KONTROLE
---------------------
-- Kartice uporabljajo površinsko barvo, tanko obrobo in zaobljenost 16 px.
-- Večje plošče in dialogi uporabljajo radij 24 px; povsem okrogle oblike so
-  namenjene zrnom, preklopnikom, ikonam in podobnim kompaktnim kontrolam.
-- Vnosna polja uporabljajo zaobljenost 12 px in jasno vidno oznako. Standardna
-  višina gumbov, vnosov in podobnih glavnih kontrol je 52 px.
-- Gumbi uporabljajo dosledne primarne, sekundarne, besedilne in nevarne sloge.
-- Med splošnimi komponentami ni dovoljeno ponovno ustvarjati zamenljivih
-  overlayev, listov, dialogov, polj ali gumbov z novimi razredi. Če je potreben
-  drugačen videz, naj raje nastane kot omejen različica skupne komponente.
-- Kadar komplet določa poudarek, naj se njegova tematska barva uporablja
-  dosledno za primarno, sekundarno, hover, pressed, focus in dark-state
-  različico. Ne dodajaj poljubnih novih nastavitev barve kompleta.
-- Fokus tipkovnice mora biti jasno viden tudi po komponentnih preglasitvah.
-  Slog za hover ne sme biti edina povratna informacija za fokus.
-- Statično oblikovanje spletnega vmesnika naj je v CSS-ju. Inline slogi so
-  primerni le za dejansko dinamične vrednosti, na primer meritev napredka,
-  geometrijo predogleda ali barvni podatkovni niz. HTML e-pošta je izjema:
-  zaradi združljivosti s poštnimi odjemalci uporablja inline slog in naj
-  ohranja iste osnovne barve, pisave, razmike in zaobljenosti.
+INTERACTION AND ACCESSIBILITY
+----------------------------
+- Keep motion brief and subtle. Respect reduced-motion preferences for all
+  meaningful transitions and animations.
+- Preserve visible keyboard focus, readable contrast, touch-friendly targets,
+  and mobile safe-area spacing. Hover should supplement, not replace, focus.
+- Keep static presentation in CSS and use theme variables; inline styles are
+  for values that genuinely change at runtime, such as progress or chart data.
 
-PREDSTAVITVENA VSEBINA
-----------------------
-- Markdown in druga polstrukturirana vsebina morata ohraniti izvorno hierarhijo:
-  odstavke, naslove, sezname, citate, tabele, kode in povezave. Slogi naj
-  ciljajo na dejansko upodobljene elemente ali razrede, ne na nedosegljivo HTML
-  strukturo.
-- Posnetki, grafi, molekule in druge ustvarjene vizualizacije naj uporabljajo
-  barvne žetone oziroma dokumentirano paleto grafov. Jedinstvena geometrija in
-  podatkovne vrednosti se lahko določijo lokalno.
-
-GIBANJE IN DOSTOPNOST
----------------------
-- Uporabi kratke, umirjene prehode, ki pomagajo razumeti odziv vmesnika.
-- Upoštevaj sistemsko nastavitev za zmanjšano gibanje.
-- Ko ima komponenta lastno animacijo, mora njena zmanjšana-gibanja različica
-  zaustaviti ali bistveno poenostaviti tudi vse pomembnejše premike komponente.
-  Globalna zaščita ni dovoljenje za dodajanje lokalne izključitve.
-- Modalni dialog mora ob odprtju ohraniti fokus znotraj dialoga in ga ob zaprtju
-  vrniti na sprožilnik. Zapiranje z Escape in zunanjim klikom naj bo enotno, če
-  ga določa vrsta dialoga.
-- Pomen naj ne bo izražen samo z barvo; za besedilo in ikone uporabi smiselne
-  oznake.
+The main sources of truth are src/styles/tokens.css, src/styles/base.css,
+src/styles/buttons.css, and the feature styles under src/features/.

@@ -831,35 +831,6 @@
   color: var(--text-secondary);
 }
 
-.review__edit svg {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 120ms ease-out;
-}
-
-.review__edit:active {
-  transform: none;
-}
-
-.review__edit:active svg {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) {
-  .review__edit:hover {
-    background-color: transparent;
-    color: var(--text-secondary);
-  }
-
-  .review__edit:hover:not(:active) {
-    transform: none;
-  }
-
-  .review__edit:hover:not(:active) svg {
-    transform: scale(1.08);
-  }
-}
-
 .review__edit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

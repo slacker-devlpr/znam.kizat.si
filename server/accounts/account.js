@@ -74,13 +74,13 @@ export async function spendTokens(userId, amount) {
   }
 }
 
-export async function spendTokensForTutorMessage(userId, chatId, message) {
+export async function spendTokensForTutorMessage(userId, chatId, message, editMessageId = null) {
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
     const chat = await client.query(
-      'SELECT 1 FROM chats WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      'SELECT 1 FROM chats WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE',
       [chatId, userId]
     );
     if (chat.rows.length === 0) {
@@ -101,31 +101,59 @@ export async function spendTokensForTutorMessage(userId, chatId, message) {
       );
     }
 
+    let id;
+    if (editMessageId) {
+      const { rows: editRows } = await client.query(
+        `SELECT m.position FROM messages m
+          JOIN chats c ON c.id = m.chat_id
+         WHERE m.id = $1 AND m.chat_id = $2 AND c.user_id = $3
+           AND c.deleted_at IS NULL AND m.role = 'user'
+         FOR UPDATE OF m`,
+        [editMessageId, chatId, userId]
+      );
+      if (editRows.length === 0) {
+        throw new ApiError(409, 'Sporočila ni mogoče urediti.');
+      }
+
+      await client.query('DELETE FROM messages WHERE chat_id = $1 AND position > $2', [
+        chatId,
+        editRows[0].position,
+      ]);
+      await client.query(
+        `UPDATE messages SET text = $1, image = $2, reasoning = NULL
+          WHERE id = $3 AND chat_id = $4`,
+        [message.text || '', message.image || null, editMessageId, chatId]
+      );
+      id = editMessageId;
+    }
+
     const remaining = topped.tokens - TUTOR_COST;
     await client.query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3', [
       remaining,
       topped.updatedAt,
       userId,
     ]);
-    const { rows: posRows } = await client.query(
-      'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM messages WHERE chat_id = $1',
-      [chatId]
-    );
-    const id = message.id || crypto.randomUUID();
-    await client.query(
-      `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [
-        id,
-        chatId,
-        message.role,
-        message.text || '',
-        message.image || null,
-        message.reasoning || null,
-        posRows[0].next,
-        Date.now(),
-      ]
-    );
+    if (!editMessageId) {
+      const { rows: posRows } = await client.query(
+        'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM messages WHERE chat_id = $1',
+        [chatId]
+      );
+      id = message.id || crypto.randomUUID();
+      await client.query(
+        `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          id,
+          chatId,
+          message.role,
+          message.text || '',
+          message.image || null,
+          message.reasoning || null,
+          posRows[0].next,
+          Date.now(),
+        ]
+      );
+    }
     await client.query('UPDATE chats SET updated_at = $2 WHERE id = $1', [chatId, Date.now()]);
     await client.query('COMMIT');
     return {

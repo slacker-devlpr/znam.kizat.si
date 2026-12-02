@@ -94,11 +94,17 @@ export async function restoreChat(id) {
 
 // Pošlje novo sporočilo v pogovor in sproti kliče onDelta z vsakim koščkom.
 // Vrne { tokens } (novo stanje kreditov) ali null.
-export async function sendMessage(chatId, { text, image }, onDelta, onEvent) {
+export async function sendMessage(
+  chatId,
+  { text, image, editMessageId },
+  onDelta,
+  onEvent,
+  onAccepted
+) {
   const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, image }),
+    body: JSON.stringify({ text, image, ...(editMessageId ? { editMessageId } : {}) }),
     credentials: 'include',
   });
 
@@ -106,6 +112,7 @@ export async function sendMessage(chatId, { text, image }, onDelta, onEvent) {
     throw await apiError(res);
   }
 
+  onAccepted?.();
   return readNdjsonStream(res, onDelta, onEvent);
 }
 
@@ -116,6 +123,21 @@ export async function recordDeckActionDecision(chatId, messageId, { decision, ap
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ decision, applied }),
+      credentials: 'include',
+    }
+  );
+  if (!res.ok) throw await apiError(res);
+  const data = await res.json();
+  return data.message;
+}
+
+export async function recordMessageFeedback(chatId, messageId, feedback) {
+  const res = await fetch(
+    `/api/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/feedback`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedback }),
       credentials: 'include',
     }
   );

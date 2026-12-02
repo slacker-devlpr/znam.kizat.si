@@ -24,8 +24,55 @@
   gap: var(--space-1);
 }
 
+.tutor-composer__edit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.tutor-composer__edit-cancel {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tutor-composer__edit-cancel:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .tutor-composer__edit-cancel:not(:disabled):hover {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
 .tutor-composer__attach {
   flex-shrink: 0;
+  border-radius: var(--radius-input);
+}
+
+.tutor-composer__remove {
+  transition: background-color 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .tutor-composer__remove:hover {
+    background-color: rgba(0, 0, 0, 0.75);
+  }
 }
 
 .tutor-composer__input {

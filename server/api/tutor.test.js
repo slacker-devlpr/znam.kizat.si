@@ -102,6 +102,10 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   };
 
   const searched = await send();
+  const accepted = searched.find((event) => event.type === 'tokens');
+  assert.equal(accepted.userMessage.role, 'user');
+  assert.equal(typeof accepted.userMessage.id, 'string');
+  assert.equal(accepted.tokens, 9);
   assert.equal(requests.length, 2);
   assert.deepEqual(requests.map((request) => request.tools), [
     [{ type: 'deepseek_web_search' }],

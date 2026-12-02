@@ -6,6 +6,7 @@ import {
   deleteChat,
   restoreChat,
   recordDeckActionDecision,
+  recordMessageFeedback,
   CHATS_PAGE_SIZE,
 } from '../database/db.js';
 import {
@@ -152,6 +153,31 @@ export async function handleChatRoutes({ req, res, url, seg, method, user }) {
       return true;
     }
     await handleChatMessage(req, res, user, seg[1]);
+    return true;
+  }
+
+  if (
+    seg.length === 5 &&
+    seg[2] === 'messages' &&
+    seg[4] === 'feedback' &&
+    method === 'POST'
+  ) {
+    if (!user) {
+      sendError(res, 401, 'Prijavi se.');
+      return true;
+    }
+    const body = await readJson(req);
+    const feedback = body.feedback ?? null;
+    if (feedback !== null && feedback !== 'like' && feedback !== 'dislike') {
+      sendError(res, 400, 'Neveljavna ocena.');
+      return true;
+    }
+    const result = await recordMessageFeedback(user.id, seg[1], seg[3], feedback);
+    if (!result) {
+      sendError(res, 404, 'Sporočilo ne obstaja.');
+      return true;
+    }
+    sendJson(res, 200, { message: result });
     return true;
   }
 

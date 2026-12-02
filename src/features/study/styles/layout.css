@@ -228,13 +228,14 @@
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: background-color 120ms ease-out, transform 120ms ease-out;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
 }
 
+/* Ozadje ob lebdenju sledi barvi komleta, kadar je gumb v kompletu ali vadbi. */
 @media (hover: hover) {
-  .icon-btn:hover {
-    background-color: transparent;
-    transform: scale(1.08);
+  .icon-btn:not(:disabled):hover {
+    background-color: var(--deck-soft, var(--accent-soft));
+    color: var(--deck-accent, var(--accent));
   }
 }
 
@@ -270,7 +271,7 @@
 
 @media (hover: hover) {
   .scroll-top:hover {
-    background-color: var(--surface);
+    background-color: var(--deck-soft, var(--accent-soft));
   }
 }
 

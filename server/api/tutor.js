@@ -62,13 +62,27 @@ export async function handleChatMessage(req, res, user, chatId) {
     typeof body.image === 'string' && body.image.startsWith('data:image/')
       ? body.image.slice(0, MAX_IMAGE_CHARS)
       : null;
+  if (
+    body.editMessageId !== undefined &&
+    (typeof body.editMessageId !== 'string' ||
+      body.editMessageId.trim() === '' ||
+      body.editMessageId.length > 128)
+  ) {
+    return sendError(res, 400, 'Sporočila ni mogoče urediti.');
+  }
+  const editMessageId = body.editMessageId || null;
   if (!text && !image) {
     return sendError(res, 400, 'Sporočilo je prazno.');
   }
 
   let charged;
   try {
-    charged = await spendTokensForTutorMessage(user.id, chatId, { role: 'user', text, image });
+    charged = await spendTokensForTutorMessage(
+      user.id,
+      chatId,
+      { role: 'user', text, image },
+      editMessageId
+    );
   } catch (err) {
     return sendApiError(res, err);
   }
@@ -93,6 +107,8 @@ export async function handleChatMessage(req, res, user, chatId) {
       /* povezava je že zaprta */
     }
   };
+
+  write({ type: 'tokens', tokens: remaining, userMessage: userMsg });
 
   let assistantText = '';
   let reasoning = '';

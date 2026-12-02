@@ -111,7 +111,7 @@ export async function listMessages(userId, chatId) {
   const { rows } = await getPool().query(
     `SELECT m.id, m.role, m.text, m.image, m.reasoning,
             m.deck_action, m.deck_action_decision, m.deck_action_applied, m.suggestions,
-            m.citations, m.server_tool_calls
+            m.citations, m.server_tool_calls, m.feedback
        FROM messages m JOIN chats c ON c.id = m.chat_id
       WHERE m.chat_id = $1 AND c.user_id = $2
         AND c.deleted_at IS NULL
@@ -130,7 +130,21 @@ export async function listMessages(userId, chatId) {
     suggestions: r.suggestions || [],
     citations: r.citations || [],
     serverToolCalls: r.server_tool_calls || null,
+    feedback: r.feedback || null,
   }));
+}
+
+// feedback: 'like', 'dislike' ali null (odstrani oceno).
+export async function recordMessageFeedback(userId, chatId, messageId, feedback) {
+  const { rowCount } = await getPool().query(
+    `UPDATE messages m
+        SET feedback = $4
+       FROM chats c
+      WHERE c.id = m.chat_id AND m.id = $1 AND m.chat_id = $2 AND c.user_id = $3
+        AND c.deleted_at IS NULL AND m.role = 'assistant'`,
+    [messageId, chatId, userId, feedback]
+  );
+  return rowCount > 0 ? { id: messageId, feedback } : null;
 }
 
 export async function addMessage(userId, chatId, message) {

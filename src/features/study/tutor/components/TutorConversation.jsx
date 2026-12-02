@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Bot, ChevronDown, ChevronLeft, Reply, X } from 'lucide-react';
+import {
+  BookOpen,
+  Bot,
+  ChevronDown,
+  ChevronLeft,
+  Copy,
+  Pencil,
+  Reply,
+  ThumbsDown,
+  ThumbsUp,
+  X,
+} from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
@@ -9,26 +20,57 @@ import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
 
-function MessageSources({ citations }) {
-  const [open, setOpen] = useState(false);
+function MessageFooter({ message, showActions, onCopyMessage, onFeedback }) {
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const citations = Array.isArray(message.citations) ? message.citations : [];
+  const hasSources = citations.length > 0;
+  const feedbackDisabled = String(message.id).startsWith('t-');
+  const toggleFeedback = (value) => onFeedback?.(message, message.feedback === value ? null : value);
+
   return (
-    <div className="msg__sources">
-      <button
-        type="button"
-        className="msg__sources-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <BookOpen size={16} strokeWidth={2} aria-hidden="true" />
-        <span>Viri</span>
-        <ChevronDown
-          size={16}
-          strokeWidth={2}
-          aria-hidden="true"
-          className={`msg__sources-chevron${open ? ' msg__sources-chevron--open' : ''}`}
-        />
-      </button>
-      {open && (
+    <>
+      <div className={`msg__footer${hasSources ? ' msg__footer--with-sources' : ''}`}>
+        {hasSources && (
+          <MessageSources open={sourcesOpen} onToggle={() => setSourcesOpen((value) => !value)} />
+        )}
+        {showActions && (
+          <div className="msg__actions msg__actions--assistant">
+            <button
+              type="button"
+              className="msg__action msg__action--copy"
+              onClick={() => onCopyMessage?.(message.text)}
+              aria-label="Kopiraj odgovor"
+              title="Kopiraj odgovor"
+            >
+              <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Kopiraj</span>
+            </button>
+            <button
+              type="button"
+              className={`msg__action${message.feedback === 'like' ? ' msg__action--active' : ''}`}
+              onClick={() => toggleFeedback('like')}
+              disabled={feedbackDisabled}
+              aria-pressed={message.feedback === 'like'}
+              aria-label="Všeč mi je"
+              title="Všeč mi je"
+            >
+              <ThumbsUp size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`msg__action${message.feedback === 'dislike' ? ' msg__action--active' : ''}`}
+              onClick={() => toggleFeedback('dislike')}
+              disabled={feedbackDisabled}
+              aria-pressed={message.feedback === 'dislike'}
+              aria-label="Ni mi všeč"
+              title="Ni mi všeč"
+            >
+              <ThumbsDown size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+      {hasSources && sourcesOpen && (
         <ul className="msg__sources-list">
           {citations.map((citation) => (
             <li key={citation.url}>
@@ -39,6 +81,28 @@ function MessageSources({ citations }) {
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+function MessageSources({ open, onToggle }) {
+  return (
+    <div className="msg__sources">
+      <button
+        type="button"
+        className="msg__sources-toggle"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <BookOpen size={16} strokeWidth={2} aria-hidden="true" />
+        <span>Viri</span>
+        <ChevronDown
+          size={16}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={`msg__sources-chevron${open ? ' msg__sources-chevron--open' : ''}`}
+        />
+      </button>
     </div>
   );
 }
@@ -52,6 +116,10 @@ export function TutorConversation({
   scrollRef,
   onBack,
   onPickSuggestion,
+  onEditMessage,
+  onCopyMessage,
+  onFeedback,
+  editDisabled = false,
   suggestionsDisabled = false,
 }) {
   const [expandedImage, setExpandedImage] = useState(null);
@@ -108,18 +176,34 @@ export function TutorConversation({
           if (message.role === 'user') {
             return (
               <div key={message.id} className="msg msg--user">
-                <div className="msg__bubble">
-                  {message.image && (
-                    <button
-                      type="button"
-                      className="msg__image-button"
-                      onClick={() => openImage(message.image)}
-                      aria-label="Povečaj priloženo sliko"
-                    >
-                      <img className="msg__image" src={message.image} alt="" />
-                    </button>
+                <div className="msg__user-content">
+                  <div className="msg__bubble">
+                    {message.image && (
+                      <button
+                        type="button"
+                        className="msg__image-button"
+                        onClick={() => openImage(message.image)}
+                        aria-label="Povečaj priloženo sliko"
+                      >
+                        <img className="msg__image" src={message.image} alt="" />
+                      </button>
+                    )}
+                    {message.text && <p className="msg__text">{message.text}</p>}
+                  </div>
+                  {!String(message.id).startsWith('t-') && (
+                    <div className="msg__actions msg__actions--user">
+                      <button
+                        type="button"
+                        className="msg__action"
+                        onClick={() => onEditMessage?.(message)}
+                        disabled={editDisabled}
+                        aria-label="Uredi sporočilo"
+                        title="Uredi sporočilo"
+                      >
+                        <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
                   )}
-                  {message.text && <p className="msg__text">{message.text}</p>}
                 </div>
               </div>
             );
@@ -135,6 +219,8 @@ export function TutorConversation({
             !sending &&
             Array.isArray(message.suggestions) &&
             message.suggestions.length > 0;
+          const showActions = Boolean(message.text) && !(isLast && sending);
+          const hasSources = Array.isArray(message.citations) && message.citations.length > 0;
 
           return (
             <div key={message.id} className="msg msg--assistant">
@@ -155,8 +241,13 @@ export function TutorConversation({
                   />
                 )}
                 {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
-                {Array.isArray(message.citations) && message.citations.length > 0 && (
-                  <MessageSources citations={message.citations} />
+                {(hasSources || showActions) && (
+                  <MessageFooter
+                    message={message}
+                    showActions={showActions}
+                    onCopyMessage={onCopyMessage}
+                    onFeedback={onFeedback}
+                  />
                 )}
                 {showSuggestions && (
                   <div
