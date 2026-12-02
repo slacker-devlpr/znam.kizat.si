@@ -62,7 +62,6 @@
 
 .tutor-composer__attach {
   flex-shrink: 0;
-  border-radius: var(--radius-input);
 }
 
 .tutor-composer__remove {

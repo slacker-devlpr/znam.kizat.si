@@ -229,14 +229,45 @@
   color: var(--text);
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
+  isolation: isolate;
 }
 
-/* Ozadje ob lebdenju sledi barvi komleta, kadar je gumb v kompletu ali vadbi. */
+/* Nična specifičnost, da position: fixed/absolute drugje še vedno prevlada. */
+:where(.icon-btn) {
+  position: relative;
+}
+
+/* Ozadje ob lebdenju je ločen element, ki ga je mogoče prilagoditi velikosti
+   ikone (--hover-size), pri tem pa ostane tipka dovolj velika za dotik. */
+.icon-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: var(--hover-size, 36px);
+  height: var(--hover-size, 36px);
+  border-radius: var(--hover-radius, var(--radius-full));
+  background-color: transparent;
+  transform: translate(-50%, -50%);
+  transition: background-color 120ms ease-out;
+  pointer-events: none;
+}
+
+/* Prosojen odtenek barve komleta se vidi na vsaki podlagi (tudi na obarvanih). */
 @media (hover: hover) {
   .icon-btn:not(:disabled):hover {
-    background-color: var(--deck-soft, var(--accent-soft));
     color: var(--deck-accent, var(--accent));
   }
+
+  .icon-btn:not(:disabled):hover::before {
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)) 14%, transparent);
+  }
+}
+
+.scroll-top::before,
+.msg-image-viewer__close::before {
+  display: none;
 }
 
 .icon-btn:active {
@@ -248,6 +279,37 @@
   height: 40px;
   min-width: 40px;
   min-height: 40px;
+}
+
+/* Velikost ozadja ob lebdenju je prilagojena velikosti ikone. */
+.tutor__back,
+.deckcard__options,
+.flashcard__options,
+.chatitem__options,
+.practice__tutor {
+  --hover-size: 34px;
+}
+
+.review__edit {
+  --hover-size: 32px;
+}
+
+.deck-hero__back {
+  --hover-size: 40px;
+}
+
+.deck-hero__options,
+.practice__exit,
+.tutor-composer__attach {
+  --hover-size: 38px;
+}
+
+.practice__undo {
+  --hover-size: 36px;
+}
+
+.tutor-composer__attach {
+  --hover-radius: 10px;
 }
 
 .scroll-top {
@@ -271,7 +333,7 @@
 
 @media (hover: hover) {
   .scroll-top:hover {
-    background-color: var(--deck-soft, var(--accent-soft));
+    background-color: color-mix(in srgb, var(--deck-accent, var(--accent)) 14%, var(--surface));
   }
 }
 
