@@ -8,23 +8,14 @@
   --deck-soft: var(--accent-soft);
 }
 
-[data-deck-color='blue'] { --deck-accent: #3350ec; --deck-soft: #e8ecff; }
-[data-deck-color='teal'] { --deck-accent: #3887a8; --deck-soft: #e4f1f6; }
-[data-deck-color='green'] { --deck-accent: #2e9e6b; --deck-soft: #e7f5ef; }
-[data-deck-color='cyan'] { --deck-accent: #2e9eb0; --deck-soft: #e2f4f7; }
-[data-deck-color='purple'] { --deck-accent: #8e6cce; --deck-soft: #f0ebf9; }
-[data-deck-color='rose'] { --deck-accent: #c25b8c; --deck-soft: #f8e7ef; }
-[data-deck-color='coral'] { --deck-accent: #e07a5f; --deck-soft: #fcebe6; }
-[data-deck-color='amber'] { --deck-accent: #d2a12e; --deck-soft: #faf1dd; }
-
-[data-theme='dark'] [data-deck-color='blue'] { --deck-accent: #6b83ff; --deck-soft: #1e2440; }
-[data-theme='dark'] [data-deck-color='teal'] { --deck-accent: #5ba3c4; --deck-soft: #10262f; }
-[data-theme='dark'] [data-deck-color='green'] { --deck-accent: #4cc38a; --deck-soft: #14301f; }
-[data-theme='dark'] [data-deck-color='cyan'] { --deck-accent: #5bc2d4; --deck-soft: #0f272d; }
-[data-theme='dark'] [data-deck-color='purple'] { --deck-accent: #a88ce0; --deck-soft: #241b38; }
-[data-theme='dark'] [data-deck-color='rose'] { --deck-accent: #d67fa6; --deck-soft: #2b1420; }
-[data-theme='dark'] [data-deck-color='coral'] { --deck-accent: #f08a6f; --deck-soft: #2e1a14; }
-[data-theme='dark'] [data-deck-color='amber'] { --deck-accent: #e0b64f; --deck-soft: #2a2209; }
+[data-deck-color='blue'] { --deck-accent: var(--deck-blue-accent); --deck-soft: var(--deck-blue-soft); }
+[data-deck-color='teal'] { --deck-accent: var(--deck-teal-accent); --deck-soft: var(--deck-teal-soft); }
+[data-deck-color='green'] { --deck-accent: var(--deck-green-accent); --deck-soft: var(--deck-green-soft); }
+[data-deck-color='cyan'] { --deck-accent: var(--deck-cyan-accent); --deck-soft: var(--deck-cyan-soft); }
+[data-deck-color='purple'] { --deck-accent: var(--deck-purple-accent); --deck-soft: var(--deck-purple-soft); }
+[data-deck-color='rose'] { --deck-accent: var(--deck-rose-accent); --deck-soft: var(--deck-rose-soft); }
+[data-deck-color='coral'] { --deck-accent: var(--deck-coral-accent); --deck-soft: var(--deck-coral-soft); }
+[data-deck-color='amber'] { --deck-accent: var(--deck-amber-accent); --deck-soft: var(--deck-amber-soft); }
 
 
 .decklist {
@@ -283,7 +274,7 @@
 
 .deckfilter__chip.is-active {
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .deckfilter__chip--all.is-active { background-color: var(--deck-accent); }
@@ -977,7 +968,7 @@
   border: none;
   border-radius: var(--radius-full);
   background-color: var(--deck-accent);
-  color: #ffffff;
+  color: var(--on-accent);
   cursor: pointer;
   transition: transform 120ms ease-out, box-shadow 120ms ease-out;
 }

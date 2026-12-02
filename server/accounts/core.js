@@ -1,13 +1,22 @@
 // Uporabniki, prijave, potrditvene kode in AI krediti.
 import crypto from 'node:crypto';
+import {
+  TOKEN_START,
+  TOKEN_CAP,
+  TOKEN_DAILY,
+  TUTOR_COST,
+  EXTRACT_COST,
+} from '../../shared/accountLimits.js';
+
+export {
+  TOKEN_START,
+  TOKEN_CAP,
+  TOKEN_DAILY,
+  TUTOR_COST,
+  EXTRACT_COST,
+};
 
 // Omejitve sistema kreditov (usklajeno z besedilom v nastavitvah).
-export const TOKEN_START = 40;
-export const TOKEN_CAP = 40;
-export const TOKEN_DAILY = 6;
-export const TUTOR_COST = 1;
-export const EXTRACT_COST = 2;
-
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
 export const CODE_TTL_MS = 10 * 60 * 1000; // 10 minut

@@ -57,6 +57,10 @@ export async function handleChatMessage(req, res, user, chatId) {
   await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
   await rateLimit(`ai:tutor:ip:${clientIp(req)}`, RATE.tutorIp);
   const body = await readJson(req);
+  if (body.suggestionsEnabled !== undefined && typeof body.suggestionsEnabled !== 'boolean') {
+    return sendError(res, 400, 'Neveljavna nastavitev predlogov.');
+  }
+  const suggestionsEnabled = body.suggestionsEnabled !== false;
   const text = cleanText(body.text, MAX_MESSAGE_TEXT);
   const image =
     typeof body.image === 'string' && body.image.startsWith('data:image/')
@@ -71,7 +75,17 @@ export async function handleChatMessage(req, res, user, chatId) {
     return sendError(res, 400, 'Sporočila ni mogoče urediti.');
   }
   const editMessageId = body.editMessageId || null;
-  if (!text && !image) {
+  if (
+    body.regenerateMessageId !== undefined &&
+    (typeof body.regenerateMessageId !== 'string' ||
+      body.regenerateMessageId.trim() === '' ||
+      body.regenerateMessageId.length > 128 ||
+      editMessageId)
+  ) {
+    return sendError(res, 400, 'Odgovora ni mogoče ponovno ustvariti.');
+  }
+  const regenerateMessageId = body.regenerateMessageId || null;
+  if (!regenerateMessageId && !text && !image) {
     return sendError(res, 400, 'Sporočilo je prazno.');
   }
 
@@ -81,7 +95,8 @@ export async function handleChatMessage(req, res, user, chatId) {
       user.id,
       chatId,
       { role: 'user', text, image },
-      editMessageId
+      editMessageId,
+      regenerateMessageId
     );
   } catch (err) {
     return sendApiError(res, err);
@@ -149,7 +164,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
     };
 
-    for await (const chunk of streamTutor(attemptMessages)) {
+    for await (const chunk of streamTutor(attemptMessages, { suggestionsEnabled })) {
       if (chunk.type === 'reasoning') {
         attempt.reasoning += chunk.delta;
         write({ type: 'reasoning', delta: chunk.delta });
@@ -229,7 +244,7 @@ export async function handleChatMessage(req, res, user, chatId) {
     }
     if (deckAction) write({ type: 'deck_action', action: deckAction });
     if (citations.length) write({ type: 'citations', citations });
-    const savedSuggestions = !deckAction && remaining > 0 ? suggestions : [];
+    const savedSuggestions = suggestionsEnabled && !deckAction && remaining > 0 ? suggestions : [];
     const assistantMsg = await addMessage(user.id, chatId, {
       role: 'assistant',
       text: assistantText,

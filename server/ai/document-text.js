@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
+import { MAX_EXTRACTED_DOCUMENT_CHARS } from '../../shared/contentLimits.js';
 
 const require = createRequire(import.meta.url);
-const MAX_EXTRACTED_DOCUMENT_CHARS = 24000;
 const OFFICE_PARSER_TYPES = new Set(['docx', 'pptx', 'pdf']);
 
 export class NoExtractableTextError extends Error {

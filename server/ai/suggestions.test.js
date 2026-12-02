@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createDeckActionStreamParser } from './deck-actions.js';
 import { createSuggestionsStreamParser, parseSuggestionsJson } from './suggestions.js';
 import { readNdjsonStream } from '../../src/features/study/shared/lib/ndjson.js';
+import { sendMessage } from '../../src/features/study/tutor/lib/tutor.js';
 
 // Prežene besedilo skozi oba parserja (predlogi → predlog kartic) po en znak,
 // kar posnema poljubno razdeljen pretočni odgovor modela.
@@ -13,6 +14,7 @@ function streamThroughBoth(text) {
   for (const char of text) {
     visible += actionParser.push(suggestionsParser.push(char).text).text;
   }
+
   const suggestionResult = suggestionsParser.finish();
   visible += actionParser.push(suggestionResult.text).text;
   const actionResult = actionParser.finish();
@@ -25,6 +27,26 @@ function streamThroughBoth(text) {
     suggestions: suggestionResult.suggestions,
   };
 }
+
+test('sends the tutor suggestion preference with a message', async (t) => {
+  let request;
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    request = JSON.parse(init.body);
+    return new Response('{"type":"done","tokens":9}\n');
+  });
+  await sendMessage('chat', { text: 'Vprašanje', suggestionsEnabled: false }, () => {});
+  assert.equal(request.suggestionsEnabled, false);
+});
+
+test('sends a regeneration target with the tutor request', async (t) => {
+  let request;
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    request = JSON.parse(init.body);
+    return new Response('{"type":"done","tokens":9}\n');
+  });
+  await sendMessage('chat', { regenerateMessageId: 'answer' }, () => {});
+  assert.equal(request.regenerateMessageId, 'answer');
+});
 
 test('parses two suggested replies from the block JSON and removes duplicates', () => {
   const parsed = parseSuggestionsJson(

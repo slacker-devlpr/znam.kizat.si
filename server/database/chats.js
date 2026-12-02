@@ -1,11 +1,12 @@
 import { sanitizeChatPreview } from '../../shared/chatPreview.js';
+import { CHATS_PAGE_SIZE } from '../../shared/chatLimits.js';
 import { getPool } from './core.js';
 
 // --- Pogovori (Tutor) — vsak uporabnik ima svoje pogovore in sporočila ---
 
 // Velikost ene strani zgodovine pogovorov. Odjemalec naloži eno stran naenkrat
 // in ob drsenju proti dnu zahteva naslednjo.
-export const CHATS_PAGE_SIZE = 20;
+export { CHATS_PAGE_SIZE };
 const CHAT_UNDO_TTL_MS = 60 * 1000;
 
 export async function listChats(userId, { limit = CHATS_PAGE_SIZE, offset = 0 } = {}) {

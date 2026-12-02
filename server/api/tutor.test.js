@@ -26,9 +26,14 @@ test('search preserves card-action retries, suggestions, credits and persisted c
 
   const pool = getPool();
   const saved = [];
+  const queries = [];
+  let regenerating = false;
   t.mock.method(pool, 'query', async (sql) => {
     if (sql.includes('INSERT INTO rate_limits')) return { rows: [{ count: 1 }] };
     if (sql.includes('FROM messages m JOIN chats')) {
+      if (regenerating) {
+        return { rows: [{ id: 'question', role: 'user', text: 'Original question' }] };
+      }
       return {
         rows: [
           ...(saved.length ? [{
@@ -46,8 +51,15 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   });
   t.mock.method(pool, 'connect', async () => ({
     async query(sql, params = []) {
+      queries.push({ sql, params });
       if (sql.startsWith('SELECT 1 FROM chats')) return { rows: [{}] };
       if (sql.startsWith('SELECT tokens')) return { rows: [{ tokens: 10, tokens_updated_at: Date.now() }] };
+      if (sql.includes('FROM messages target')) {
+        return { rows: [{
+          position: 1, target_id: 'answer', user_id: 'question', user_role: 'user',
+          user_text: 'Original question', user_image: null,
+        }] };
+      }
       if (sql.startsWith('SELECT COALESCE(MAX(position)')) return { rows: [{ next: 1 }] };
       if (sql.includes('INSERT INTO messages') && params[2] === 'assistant') saved.push(params);
       return { rows: [] };
@@ -78,6 +90,18 @@ test('search preserves card-action retries, suggestions, credits and persisted c
     ],
     [
       call({ content: 'Razlaga.<suggestions>{"suggestions":["Primer?","Še več?"]}</suggestions>' }),
+      call({}, { finish_reason: 'stop' }),
+    ],
+    [
+      call({ content: 'Pripravljam. <deck_action>{}</deck_action>' }),
+      call({}, { finish_reason: 'stop' }),
+    ],
+    [
+      call({ content: 'Razlaga.<suggestions>{"suggestions":["Primer?","Še več?"]}</suggestions>' }),
+      call({}, { finish_reason: 'stop' }),
+    ],
+    [
+      call({ content: 'New answer' }),
       call({}, { finish_reason: 'stop' }),
     ],
   ];
@@ -141,4 +165,27 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.deepEqual(ordinary.find((event) => event.type === 'suggestions').suggestions, ['Primer?', 'Še več?']);
   assert.equal(ordinary.find((event) => event.type === 'done').tokens, 9);
   assert.equal(saved[1][10], null);
+  assert.match(requests[2].messages[0].content, /<suggestions>/);
+
+  const disabled = await send({ suggestionsEnabled: false });
+  assert.ok(disabled.some((event) => event.type === 'retry'));
+  assert.doesNotMatch(requests[3].messages[0].content, /<suggestions>/);
+  assert.doesNotMatch(requests[4].messages[0].content, /<suggestions>/);
+  assert.equal(disabled.some((event) => event.type === 'suggestions'), false);
+  assert.doesNotMatch(disabled.filter((event) => event.type === 'text').map((event) => event.delta).join(''), /<suggestions>/);
+  assert.equal(saved[2][7], null);
+  regenerating = true;
+  const previousQueryCount = queries.length;
+  const events = await send({ regenerateMessageId: 'answer', text: 'Injected text' });
+  const aiRequest = requests[5];
+  const regenerateQueries = queries.slice(previousQueryCount);
+  assert.equal(events.find((event) => event.type === 'tokens').userMessage.text, 'Original question');
+  assert.equal(events.find((event) => event.type === 'done').tokens, 9);
+  assert.ok(aiRequest.messages.some((message) =>
+    message.role === 'user' && message.content.some((block) => block.text === 'Original question')
+  ));
+  assert.ok(!JSON.stringify(aiRequest.messages).includes('Injected text'));
+  assert.ok(regenerateQueries.some(({ sql, params }) => sql.startsWith('DELETE FROM messages') && params[2] === 'answer'));
+  assert.ok(!regenerateQueries.some(({ sql, params }) => sql.startsWith('INSERT INTO messages') && params[2] === 'user'));
+  assert.ok(regenerateQueries.some(({ sql, params }) => sql.startsWith('INSERT INTO messages') && params[2] === 'assistant' && params[3] === 'New answer'));
 });

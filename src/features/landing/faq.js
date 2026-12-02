@@ -11,6 +11,10 @@ import {
 } from './credits.js';
 import { MAX_FLASHCARD_SOURCE_SIZE_MB } from '../../../shared/flashcardSources.js';
 import { MAX_DECKS_PER_USER } from '../../../shared/deckLimits.js';
+import {
+  MAX_CARD_TEXT,
+  MAX_EXTRACTED_DOCUMENT_CHARS,
+} from '../../../shared/contentLimits.js';
 
 export const CONTACT_EMAIL = 'info@kizat.si';
 
@@ -115,12 +119,12 @@ export const faqGroups = [
       {
         id: 'dolga-gradiva',
         q: 'Kaj pa zelo dolga gradiva?',
-        a: 'Pri dokumentih (PDF, Word, PowerPoint) se upošteva omejena količina besedila, približno 24.000 znakov; daljše besedilo aplikacija skrajša. Za obsežno snov je zato bolje naložiti posamezna poglavja. Število kartic ni vnaprej določeno in je odvisno od gradiva.',
+        a: `Pri dokumentih (PDF, Word, PowerPoint) se upošteva omejena količina besedila, približno ${MAX_EXTRACTED_DOCUMENT_CHARS.toLocaleString('sl-SI')} znakov; daljše besedilo aplikacija skrajša. Za obsežno snov je zato bolje naložiti posamezna poglavja. Število kartic ni vnaprej določeno in je odvisno od gradiva.`,
       },
       {
         id: 'omejitve-kompletov',
         q: 'Ali so kakšne omejitve kompletov?',
-        a: `Imaš lahko do ${MAX_DECKS_PER_USER} kompletov. Posamezna stran kartice sme imeti največ 4.000 znakov. Komplet lahko izvoziš kot besedilno datoteko (.txt).`,
+        a: `Imaš lahko do ${MAX_DECKS_PER_USER} kompletov. Posamezna stran kartice sme imeti največ ${MAX_CARD_TEXT.toLocaleString('sl-SI')} znakov. Komplet lahko izvoziš kot besedilno datoteko (.txt).`,
       },
     ],
   },

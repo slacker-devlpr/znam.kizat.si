@@ -1,14 +1,26 @@
 import { ApiError } from '../accounts/users.js';
 import { isDeckColor } from '../../shared/deckColors.js';
 import { normalizeCloze } from '../../shared/cloze.js';
+import {
+  MAX_DECK_NAME,
+  MAX_CARD_TEXT,
+  MAX_CHAT_TITLE,
+  MAX_MESSAGE_TEXT,
+  MAX_IMAGE_CHARS,
+  MAX_AI_INPUT_CHARS,
+  MAX_CARD_TUTOR_MESSAGES,
+} from '../../shared/contentLimits.js';
 
-export const MAX_DECK_NAME = 100;
-export const MAX_CARD_TEXT = 4000;
-export const MAX_CHAT_TITLE = 100;
-export const MAX_MESSAGE_TEXT = 20000;
-export const MAX_IMAGE_CHARS = 8_000_000;
-export const MAX_AI_INPUT_CHARS = 16000; // skupna dolžina vhoda v model (zgodovina)
-export const MAX_CARD_TUTOR_MESSAGES = 100; // največ sporočil v pogovoru o kartici
+export {
+  MAX_DECK_NAME,
+  MAX_CARD_TEXT,
+  MAX_CHAT_TITLE,
+  MAX_MESSAGE_TEXT,
+  MAX_IMAGE_CHARS,
+  MAX_AI_INPUT_CHARS,
+  MAX_CARD_TUTOR_MESSAGES,
+};
+
 export const CARD_TYPES = new Set(['oneway', 'twoway', 'cloze']);
 
 export function isCardType(type) {

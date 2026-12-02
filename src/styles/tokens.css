@@ -35,6 +35,24 @@
   --chart-5: #d2a12e;
   --chart-6: #3887a8;
 
+  /* Barve kompletov — svetli način */
+  --deck-blue-accent: var(--accent);
+  --deck-blue-soft: var(--accent-soft);
+  --deck-teal-accent: var(--chart-6);
+  --deck-teal-soft: #e4f1f6;
+  --deck-green-accent: var(--chart-3);
+  --deck-green-soft: var(--success-soft);
+  --deck-cyan-accent: #2e9eb0;
+  --deck-cyan-soft: #e2f4f7;
+  --deck-purple-accent: var(--chart-4);
+  --deck-purple-soft: #f0ebf9;
+  --deck-rose-accent: #c25b8c;
+  --deck-rose-soft: #f8e7ef;
+  --deck-coral-accent: var(--chart-2);
+  --deck-coral-soft: #fcebe6;
+  --deck-amber-accent: var(--chart-5);
+  --deck-amber-soft: #faf1dd;
+
   color-scheme: light;
 
   /* Tipografija */
@@ -110,6 +128,24 @@
   --chart-4: #a88ce0;
   --chart-5: #e0b64f;
   --chart-6: #5ba3c4;
+
+  /* Barve kompletov — temni način */
+  --deck-blue-accent: var(--accent);
+  --deck-blue-soft: var(--accent-soft);
+  --deck-teal-accent: var(--chart-6);
+  --deck-teal-soft: #10262f;
+  --deck-green-accent: var(--chart-3);
+  --deck-green-soft: var(--success-soft);
+  --deck-cyan-accent: #5bc2d4;
+  --deck-cyan-soft: #0f272d;
+  --deck-purple-accent: var(--chart-4);
+  --deck-purple-soft: #241b38;
+  --deck-rose-accent: #d67fa6;
+  --deck-rose-soft: #2b1420;
+  --deck-coral-accent: var(--chart-2);
+  --deck-coral-soft: #2e1a14;
+  --deck-amber-accent: var(--chart-5);
+  --deck-amber-soft: #2a2209;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --soft-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -14px rgba(0, 0, 0, 0.6);

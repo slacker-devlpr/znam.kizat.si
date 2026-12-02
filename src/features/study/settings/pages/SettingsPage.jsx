@@ -105,6 +105,10 @@ function PrivacyModal({ onClose }) {
               Tutor lahko vsebino pogovora uporabi za iskanje po spletu. Ne pošiljaj
               podatkov, ki jih ne želiš uporabiti pri iskanju.
             </p>
+            <p>
+              Če uporabiš branje na glas, besedilo obdeluje govorna storitev brskalnika
+              ali naprave. Odvisno od ponudnika se lahko pošlje tudi prek spleta.
+            </p>
           </div>
 
           <div>
@@ -238,6 +242,8 @@ export function SettingsPage({
   onToggleTheme,
   soundsEnabled,
   onToggleSounds,
+  suggestionsEnabled,
+  onToggleSuggestions,
   onToast,
   onSignOut,
 }) {
@@ -285,6 +291,19 @@ export function SettingsPage({
               className={`switch${soundsEnabled ? ' switch--on' : ''}`}
               onClick={onToggleSounds}
               aria-label="Zvočni učinki"
+            >
+              <span className="switch__thumb" />
+            </button>
+          </div>
+          <div className="settings-row">
+            <span className="settings-row__title">Predlagana vprašanja tutorja</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={suggestionsEnabled}
+              className={`switch${suggestionsEnabled ? ' switch--on' : ''}`}
+              onClick={onToggleSuggestions}
+              aria-label="Predlagana vprašanja tutorja"
             >
               <span className="switch__thumb" />
             </button>

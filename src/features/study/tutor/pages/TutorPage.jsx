@@ -4,8 +4,10 @@ import { TutorConversation } from '../components/TutorConversation.jsx';
 import { TutorDeckActionSheet } from '../components/TutorDeckActionSheet.jsx';
 import { TutorHistory } from '../components/TutorHistory.jsx';
 import { Sheet, SheetAction } from '../../shared/components/Sheet.jsx';
+import { Dialog } from '../../shared/components/Dialog.jsx';
 import { DeckNameSheet } from '../../decks/components/DeckNameSheet.jsx';
 import { playUiSound } from '../../shared/lib/sounds.js';
+import { TUTOR_COST } from '../../shared/content.js';
 import {
   listChats,
   createChat,
@@ -46,6 +48,7 @@ export function TutorPage({
   nextTopUpHours,
   decks = [],
   onApplyDeckAction,
+  suggestionsEnabled,
   chatHistory,
   setChatHistory,
   onSignOut,
@@ -55,6 +58,7 @@ export function TutorPage({
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
   const [editingMessageId, setEditingMessageId] = useState(null);
+  const [regenerateTarget, setRegenerateTarget] = useState(null);
   const [sending, setSending] = useState(false);
   const [searching, setSearching] = useState(false);
   const [deckActionThinking, setDeckActionThinking] = useState(false);
@@ -401,10 +405,25 @@ export function TutorPage({
 
   // Pošlje sporočilo. Če podamo besedilo (npr. klik na predlagani odgovor),
   // uporabimo njega namesto vsebine vnosnega polja.
-  const runSend = async (presetText) => {
-    const outgoing = typeof presetText === 'string' ? presetText.trim() : trimmed;
-    const outgoingImage = image;
-    const editMessageId = editingMessageId;
+  const runSend = async (presetText, regenerateMessageId = null) => {
+    const targetIndex = regenerateMessageId
+      ? activeChat?.messages.findIndex((message) => message.id === regenerateMessageId) ?? -1
+      : -1;
+    const originalUserMessage = targetIndex > 0 ? activeChat.messages[targetIndex - 1] : null;
+    if (regenerateMessageId && (
+      targetIndex < 1 ||
+      activeChat.messages[targetIndex].role !== 'assistant' ||
+      originalUserMessage.role !== 'user' ||
+      editingMessageId
+    )) {
+      onToast?.('Odgovora ni mogoče ponovno ustvariti.');
+      return;
+    }
+    const outgoing = regenerateMessageId
+      ? originalUserMessage.text || ''
+      : typeof presetText === 'string' ? presetText.trim() : trimmed;
+    const outgoingImage = regenerateMessageId ? originalUserMessage.image : image;
+    const editMessageId = regenerateMessageId ? null : editingMessageId;
     if (
       (!outgoing && !outgoingImage) ||
       sending ||
@@ -440,29 +459,34 @@ export function TutorPage({
       onToast?.('Sporočila ni več mogoče urediti.');
       return;
     }
-    const userMsg = editMessageId
-      ? { ...previousMessages[editIndex], text: outgoing, image: outgoingImage || null }
-      : { id: makeId('t'), role: 'user', text: outgoing, image: outgoingImage || null };
+    const userMsg = regenerateMessageId
+      ? originalUserMessage
+      : editMessageId
+        ? { ...previousMessages[editIndex], text: outgoing, image: outgoingImage || null }
+        : { id: makeId('t'), role: 'user', text: outgoing, image: outgoingImage || null };
     const assistantMsg = { id: makeId('t'), role: 'assistant', text: '' };
-    const messagesBeforeAssistant = editMessageId
-      ? [...previousMessages.slice(0, editIndex), userMsg]
-      : [...previousMessages, userMsg];
+    const messagesBeforeAssistant = regenerateMessageId
+      ? previousMessages.slice(0, targetIndex)
+      : editMessageId
+        ? [...previousMessages.slice(0, editIndex), userMsg]
+        : [...previousMessages, userMsg];
 
     setActiveChat((c) =>
       c?.id === chatId
         ? { ...c, messages: [...messagesBeforeAssistant, assistantMsg] }
         : c
     );
-    setChats((prev) =>
+    const updateUserPreview = () => setChats((prev) =>
       prev.map((c) =>
         c.id === chatId
           ? { ...c, updatedAt: Date.now(), preview: previewText(outgoing, outgoingImage) }
           : c
       )
     );
+    if (!regenerateMessageId) updateUserPreview();
 
-    let requestAccepted = !editMessageId;
-    if (!editMessageId) {
+    let requestAccepted = !editMessageId && !regenerateMessageId;
+    if (!editMessageId && !regenerateMessageId) {
       setText('');
       setImage(null);
     }
@@ -515,9 +539,14 @@ export function TutorPage({
       const result = await sendMessage(
         chatId,
         {
-          text: outgoing,
-          image: outgoingImage || null,
-          ...(editMessageId ? { editMessageId } : {}),
+          suggestionsEnabled,
+          ...(regenerateMessageId
+            ? { regenerateMessageId }
+            : {
+                text: outgoing,
+                image: outgoingImage || null,
+                ...(editMessageId ? { editMessageId } : {}),
+              }),
         },
         onDelta,
         (event) => {
@@ -608,6 +637,7 @@ export function TutorPage({
         },
         () => {
           requestAccepted = true;
+          if (regenerateMessageId) updateUserPreview();
           if (editMessageId) {
             setEditingMessageId(null);
             editDraftRef.current = null;
@@ -661,7 +691,7 @@ export function TutorPage({
         }
       }
     } catch (err) {
-      if (editMessageId && !requestAccepted) {
+      if ((editMessageId || regenerateMessageId) && !requestAccepted) {
         if (!(await handleMissingChat(chatId, err))) {
           setActiveChat((c) =>
             c?.id === chatId ? { ...c, messages: previousMessages } : c
@@ -809,17 +839,17 @@ export function TutorPage({
     }
   };
 
-  const copyTutorMessage = async (messageText) => {
+  const copyMessage = async (messageText, role) => {
     if (!navigator.clipboard?.writeText) {
       onToast?.('Kopiranje v tej napravi ni na voljo.');
       return;
     }
     try {
       await navigator.clipboard.writeText(messageText);
-      onToast?.('Odgovor kopiran.');
+      onToast?.(role === 'user' ? 'Sporočilo kopirano.' : 'Odgovor kopiran.');
     } catch (err) {
-      console.error('Unable to copy tutor response.', err);
-      onToast?.('Odgovora ni bilo mogoče kopirati.');
+      console.error('Unable to copy message.', err);
+      onToast?.(role === 'user' ? 'Sporočila ni bilo mogoče kopirati.' : 'Odgovora ni bilo mogoče kopirati.');
     }
   };
 
@@ -976,8 +1006,17 @@ export function TutorPage({
             scrollRef={scrollRef}
             onBack={backToList}
             onEditMessage={startMessageEdit}
-            onCopyMessage={copyTutorMessage}
+            onCopyMessage={copyMessage}
+            onToast={onToast}
             onFeedback={setMessageFeedback}
+            onRegenerate={(message) => setRegenerateTarget({ chatId: activeChat.id, messageId: message.id })}
+            regenerateDisabled={
+              sending ||
+              decisionPending ||
+              Boolean(pendingDeckActionMessage) ||
+              Boolean(editingMessageId) ||
+              outOfTokens
+            }
             editDisabled={
               sending ||
               decisionPending ||
@@ -986,6 +1025,7 @@ export function TutorPage({
               outOfTokens
             }
             onPickSuggestion={(suggestion) => runSend(suggestion)}
+            suggestionsEnabled={suggestionsEnabled}
             suggestionsDisabled={outOfTokens || Boolean(editingMessageId)}
           />
         ) : (
@@ -1081,6 +1121,24 @@ export function TutorPage({
       <p className="tutor__disclaimer">
         Tutor lahko išče po spletu in se zmoti. Preverite pomembne informacije.
       </p>
+
+      {regenerateTarget && (
+        <Dialog
+          title="Ponovno ustvari odgovor?"
+          description={`Ponovno ustvarjanje porabi ${TUTOR_COST} kredit. Ta odgovor in vsa poznejša sporočila bodo izbrisana. Že uveljavljene spremembe kompletov bodo ostale.`}
+          confirmLabel="Ponovno ustvari"
+          onConfirm={() => {
+            const target = regenerateTarget;
+            setRegenerateTarget(null);
+            if (activeChat?.id === target.chatId) {
+              void runSend(undefined, target.messageId);
+            } else {
+              onToast?.('Pogovor ni več odprt.');
+            }
+          }}
+          onCancel={() => setRegenerateTarget(null)}
+        />
+      )}
 
       {chatOptions && (
         <Sheet title={chatOptions.title} onClose={() => setChatOptions(null)}>

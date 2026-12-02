@@ -14,7 +14,6 @@
   margin: 0 auto;
   padding-left: var(--gutter);
   padding-right: var(--gutter);
-  padding-top: var(--topbar-height);
   padding-top: calc(var(--topbar-height) + env(safe-area-inset-top));
   padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }

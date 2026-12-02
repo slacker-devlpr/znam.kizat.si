@@ -1,9 +1,10 @@
 // Pomožne funkcije za Tutorja. Pogovori in sporočila se zdaj shranjujejo na
 // strežniku (po uporabnikih), odjemalec pa odgovore prejema kot pretočni NDJSON.
 import { readNdjsonStream } from '../../shared/lib/ndjson.js';
+import { CHATS_PAGE_SIZE } from '../../../../../shared/chatLimits.js';
 
 // Velikost ene strani zgodovine pogovorov (strežnik vrne največ toliko).
-export const CHATS_PAGE_SIZE = 20;
+export { CHATS_PAGE_SIZE };
 
 async function apiError(res) {
   let message = 'Prišlo je do napake na strežniku.';
@@ -96,7 +97,7 @@ export async function restoreChat(id) {
 // Vrne { tokens } (novo stanje kreditov) ali null.
 export async function sendMessage(
   chatId,
-  { text, image, editMessageId },
+  { text, image, editMessageId, regenerateMessageId, suggestionsEnabled },
   onDelta,
   onEvent,
   onAccepted
@@ -104,7 +105,13 @@ export async function sendMessage(
   const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, image, ...(editMessageId ? { editMessageId } : {}) }),
+    body: JSON.stringify({
+      text,
+      image,
+      suggestionsEnabled,
+      ...(editMessageId ? { editMessageId } : {}),
+      ...(regenerateMessageId ? { regenerateMessageId } : {}),
+    }),
     credentials: 'include',
   });
 

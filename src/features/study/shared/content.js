@@ -1,17 +1,18 @@
 // Besedilo aplikacije (vse na enem mestu).
 
+export {
+  TOKEN_CAP,
+  TOKEN_START,
+  TOKEN_DAILY,
+  TUTOR_COST,
+  EXTRACT_COST,
+} from '../../../../shared/accountLimits.js';
+
 export const nav = [
   { id: 'decks', label: 'Flashcards', icon: 'layers' },
   { id: 'tutor', label: 'Tutor', icon: 'bot' },
   { id: 'settings', label: 'Nastavitve', icon: 'settings' },
 ];
-
-// Pravila sistema AI kreditov (usklajeno s strežnikom v server/accounts/users.js).
-export const TOKEN_CAP = 40;
-export const TOKEN_START = 40;
-export const TOKEN_DAILY = 6;
-export const TUTOR_COST = 1;
-export const EXTRACT_COST = 2;
 
 export function deckProgress(deck) {
   const total = deck.cards.length;

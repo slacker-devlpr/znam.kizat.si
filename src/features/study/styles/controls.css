@@ -179,7 +179,7 @@
   width: 26px;
   height: 26px;
   border-radius: var(--radius-full);
-  background-color: #ffffff;
+  background-color: var(--on-accent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: transform 120ms ease-out;
 }

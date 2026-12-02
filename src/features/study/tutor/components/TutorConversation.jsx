@@ -7,20 +7,24 @@ import {
   Copy,
   Pencil,
   Reply,
+  RotateCw,
+  Square,
   ThumbsDown,
   ThumbsUp,
+  Volume2,
   X,
 } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
 import { fixMathDelimiters } from '../lib/tutor.js';
+import { getSpeechText, splitSpeechText } from '../lib/speech.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
 
-function MessageFooter({ message, showActions, onCopyMessage, onFeedback }) {
+function MessageFooter({ message, showActions, onCopyMessage, onFeedback, onRegenerate, regenerateDisabled, onSpeak, speaking }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const citations = Array.isArray(message.citations) ? message.citations : [];
   const hasSources = citations.length > 0;
@@ -35,16 +39,31 @@ function MessageFooter({ message, showActions, onCopyMessage, onFeedback }) {
         )}
         {showActions && (
           <div className="msg__actions msg__actions--assistant">
-            <button
-              type="button"
-              className="msg__action msg__action--copy"
-              onClick={() => onCopyMessage?.(message.text)}
-              aria-label="Kopiraj odgovor"
-              title="Kopiraj odgovor"
-            >
-              <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Kopiraj</span>
-            </button>
+            {message.text && (
+              <button
+                type="button"
+                className="msg__action"
+                onClick={() => onCopyMessage?.(message.text)}
+                aria-label="Kopiraj odgovor"
+                title="Kopiraj odgovor"
+              >
+                <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+            {message.text && (
+              <button
+                type="button"
+                className={`msg__action${speaking ? ' msg__action--active' : ''}`}
+                onClick={(event) => onSpeak(message, event.currentTarget.closest('.msg--assistant'))}
+                aria-label={speaking ? 'Ustavi branje' : 'Preberi na glas'}
+                aria-pressed={speaking}
+                title={speaking ? 'Ustavi branje' : 'Preberi na glas'}
+              >
+                {speaking
+                  ? <Square size={15} strokeWidth={1.75} aria-hidden="true" />
+                  : <Volume2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+              </button>
+            )}
             <button
               type="button"
               className={`msg__action${message.feedback === 'like' ? ' msg__action--active' : ''}`}
@@ -66,6 +85,16 @@ function MessageFooter({ message, showActions, onCopyMessage, onFeedback }) {
               title="Ni mi všeč"
             >
               <ThumbsDown size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="msg__action"
+              onClick={() => onRegenerate?.(message)}
+              disabled={feedbackDisabled || regenerateDisabled}
+              aria-label="Ponovno ustvari odgovor"
+              title="Ponovno ustvari odgovor"
+            >
+              <RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -119,15 +148,96 @@ export function TutorConversation({
   onEditMessage,
   onCopyMessage,
   onFeedback,
+  onRegenerate,
+  onToast,
   editDisabled = false,
+  regenerateDisabled = false,
   suggestionsDisabled = false,
+  suggestionsEnabled = true,
 }) {
   const [expandedImage, setExpandedImage] = useState(null);
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const timeoutRef = useRef(null);
   const imageViewerRef = useRef(null);
+  const speechRef = useRef(null);
+  const [speakingMessageId, setSpeakingMessageId] = useState(null);
   useModalFocus(imageViewerRef, Boolean(expandedImage));
+
+  const stopSpeech = () => {
+    const session = speechRef.current;
+    if (!session) return;
+    speechRef.current = null;
+    session.synth.cancel();
+    setSpeakingMessageId(null);
+  };
+
+  const speakMessage = (message, element) => {
+    if (speechRef.current?.messageId === message.id) {
+      stopSpeech();
+      return;
+    }
+    stopSpeech();
+    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+      onToast?.('Branje na glas v tem brskalniku ni na voljo.');
+      return;
+    }
+    const markdown = element?.querySelector('.msg__body .markdown');
+    const chunks = markdown ? splitSpeechText(getSpeechText(markdown)) : [];
+    if (!chunks.length) {
+      onToast?.('Odgovora ni mogoče prebrati na glas.');
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const session = { synth, messageId: message.id, text: message.text };
+    speechRef.current = session;
+    setSpeakingMessageId(message.id);
+
+    const fail = (error) => {
+      if (speechRef.current !== session) return;
+      speechRef.current = null;
+      setSpeakingMessageId(null);
+      console.error('Unable to read tutor response aloud.', error);
+      onToast?.('Branje na glas ni uspelo. Preveri nastavitve govora v napravi.');
+    };
+    const speakChunk = (index) => {
+      if (speechRef.current !== session) return;
+      if (index >= chunks.length) {
+        speechRef.current = null;
+        setSpeakingMessageId(null);
+        return;
+      }
+      try {
+        const utterance = new window.SpeechSynthesisUtterance(chunks[index]);
+        utterance.lang = 'sl-SI';
+        const voices = synth.getVoices();
+        const voice = voices.find((item) => /^sl(?:-|$)/i.test(item.lang));
+        if (index === 0 && voices.length && !voice) {
+          onToast?.('Slovenski glas ni na voljo; uporabljen bo razpoložljiv glas naprave.');
+        }
+        if (voice) utterance.voice = voice;
+        utterance.onend = () => speakChunk(index + 1);
+        utterance.onerror = fail;
+        synth.speak(utterance);
+      } catch (error) {
+        fail(error);
+      }
+    };
+    speakChunk(0);
+  };
+
+  useEffect(() => {
+    const session = speechRef.current;
+    if (session && !chat.messages.some((message) =>
+      message.id === session.messageId && message.text === session.text
+    )) stopSpeech();
+  }, [chat.messages]);
+
+  useEffect(() => () => {
+    const session = speechRef.current;
+    speechRef.current = null;
+    if (session) session.synth.cancel();
+  }, [chat.id]);
 
   const openImage = (src) => {
     closingRef.current = false;
@@ -190,18 +300,31 @@ export function TutorConversation({
                     )}
                     {message.text && <p className="msg__text">{message.text}</p>}
                   </div>
-                  {!String(message.id).startsWith('t-') && (
+                  {(message.text || !String(message.id).startsWith('t-')) && (
                     <div className="msg__actions msg__actions--user">
-                      <button
-                        type="button"
-                        className="msg__action"
-                        onClick={() => onEditMessage?.(message)}
-                        disabled={editDisabled}
-                        aria-label="Uredi sporočilo"
-                        title="Uredi sporočilo"
-                      >
-                        <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
+                      {message.text && (
+                        <button
+                          type="button"
+                          className="msg__action"
+                          onClick={() => onCopyMessage?.(message.text, 'user')}
+                          aria-label="Kopiraj sporočilo"
+                          title="Kopiraj sporočilo"
+                        >
+                          <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      )}
+                      {!String(message.id).startsWith('t-') && (
+                        <button
+                          type="button"
+                          className="msg__action"
+                          onClick={() => onEditMessage?.(message)}
+                          disabled={editDisabled}
+                          aria-label="Uredi sporočilo"
+                          title="Uredi sporočilo"
+                        >
+                          <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -215,15 +338,16 @@ export function TutorConversation({
           // pod zadnjim sporočilom — s tem pošiljanje novega sporočila (ali
           // nadaljevanje pogovora) stare predloge samodejno skrije.
           const showSuggestions =
+            suggestionsEnabled &&
             isLast &&
             !sending &&
             Array.isArray(message.suggestions) &&
             message.suggestions.length > 0;
-          const showActions = Boolean(message.text) && !(isLast && sending);
           const hasSources = Array.isArray(message.citations) && message.citations.length > 0;
+          const showActions = Boolean(message.text || message.deckAction || hasSources) && !(isLast && sending);
 
           return (
-            <div key={message.id} className="msg msg--assistant">
+            <div key={message.id} className="msg msg--assistant msg--tutor">
               <span
                 className={`msg__avatar${isThinking ? ' msg__avatar--thinking' : ''}`}
                 aria-hidden="true"
@@ -241,12 +365,18 @@ export function TutorConversation({
                   />
                 )}
                 {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
+              </div>
+              <div className="msg__details">
                 {(hasSources || showActions) && (
                   <MessageFooter
                     message={message}
                     showActions={showActions}
                     onCopyMessage={onCopyMessage}
                     onFeedback={onFeedback}
+                    onRegenerate={onRegenerate}
+                    regenerateDisabled={regenerateDisabled || chat.messages[index - 1]?.role !== 'user'}
+                    onSpeak={speakMessage}
+                    speaking={speakingMessageId === message.id}
                   />
                 )}
                 {showSuggestions && (

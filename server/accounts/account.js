@@ -74,7 +74,13 @@ export async function spendTokens(userId, amount) {
   }
 }
 
-export async function spendTokensForTutorMessage(userId, chatId, message, editMessageId = null) {
+export async function spendTokensForTutorMessage(
+  userId,
+  chatId,
+  message,
+  editMessageId = null,
+  regenerateMessageId = null
+) {
   const p = getPool();
   const client = await p.connect();
   try {
@@ -102,7 +108,33 @@ export async function spendTokensForTutorMessage(userId, chatId, message, editMe
     }
 
     let id;
-    if (editMessageId) {
+    if (regenerateMessageId) {
+      const { rows: targetRows } = await client.query(
+        `SELECT target.position, target.id AS target_id,
+                previous.id AS user_id, previous.role AS user_role,
+                previous.text AS user_text, previous.image AS user_image
+           FROM messages target
+           JOIN LATERAL (
+             SELECT id, role, text, image FROM messages
+              WHERE chat_id = target.chat_id
+                AND (position, id) < (target.position, target.id)
+              ORDER BY position DESC, id DESC LIMIT 1
+           ) previous ON true
+          WHERE target.id = $1 AND target.chat_id = $2 AND target.role = 'assistant'
+          FOR UPDATE OF target`,
+        [regenerateMessageId, chatId]
+      );
+      const target = targetRows[0];
+      if (!target || target.user_role !== 'user') {
+        throw new ApiError(409, 'Odgovora ni mogoče ponovno ustvariti.');
+      }
+      await client.query(
+        'DELETE FROM messages WHERE chat_id = $1 AND (position, id) >= ($2, $3)',
+        [chatId, target.position, target.target_id]
+      );
+      id = target.user_id;
+      message = { role: 'user', text: target.user_text, image: target.user_image };
+    } else if (editMessageId) {
       const { rows: editRows } = await client.query(
         `SELECT m.position FROM messages m
           JOIN chats c ON c.id = m.chat_id
@@ -133,7 +165,7 @@ export async function spendTokensForTutorMessage(userId, chatId, message, editMe
       topped.updatedAt,
       userId,
     ]);
-    if (!editMessageId) {
+    if (!editMessageId && !regenerateMessageId) {
       const { rows: posRows } = await client.query(
         'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM messages WHERE chat_id = $1',
         [chatId]

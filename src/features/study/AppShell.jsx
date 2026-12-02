@@ -65,6 +65,8 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
     toggleTheme,
     soundsEnabled,
     toggleSounds,
+    suggestionsEnabled,
+    toggleSuggestions,
     showToast,
     hideToast,
     startPractice,
@@ -248,6 +250,8 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
           onToggleTheme={toggleTheme}
           soundsEnabled={soundsEnabled}
           onToggleSounds={toggleSounds}
+          suggestionsEnabled={suggestionsEnabled}
+          onToggleSuggestions={toggleSuggestions}
           onToast={showToast}
           onSignOut={onSignOut}
         />
@@ -265,6 +269,7 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
           nextTopUpHours={nextTopUpHours}
           decks={decks}
           onApplyDeckAction={applyTutorDeckAction}
+          suggestionsEnabled={suggestionsEnabled}
           chatHistory={chatHistory}
           setChatHistory={setChatHistory}
           onSignOut={onSignOut}

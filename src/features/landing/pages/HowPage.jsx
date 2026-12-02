@@ -9,6 +9,10 @@ import { content } from '../content.js';
 import { EXTRACT_COST, TOKEN_CAP, TOKEN_DAILY, TUTOR_COST, creditsLabel } from '../credits.js';
 import { MAX_FLASHCARD_SOURCE_SIZE_MB } from '../../../../shared/flashcardSources.js';
 import { MAX_DECKS_PER_USER } from '../../../../shared/deckLimits.js';
+import {
+  MAX_CARD_TEXT,
+  MAX_EXTRACTED_DOCUMENT_CHARS,
+} from '../../../../shared/contentLimits.js';
 
 const LEVEL_RULES = [
   {
@@ -59,7 +63,7 @@ const LIMITS = [
   },
   {
     title: 'Dolga gradiva',
-    text: 'Pri dokumentih se upošteva približno 24.000 znakov besedila, daljše se skrajša. Obsežno snov naloži po poglavjih.',
+    text: `Pri dokumentih se upošteva približno ${MAX_EXTRACTED_DOCUMENT_CHARS.toLocaleString('sl-SI')} znakov besedila, daljše se skrajša. Obsežno snov naloži po poglavjih.`,
   },
   {
     title: 'AI se lahko zmoti',
@@ -71,7 +75,7 @@ const LIMITS = [
   },
   {
     title: 'Omejitve vsebine',
-    text: `Do ${MAX_DECKS_PER_USER} kompletov na račun, posamezna stran kartice pa do 4.000 znakov.`,
+    text: `Do ${MAX_DECKS_PER_USER} kompletov na račun, posamezna stran kartice pa do ${MAX_CARD_TEXT.toLocaleString('sl-SI')} znakov.`,
   },
   {
     title: 'Dostop za podprte šole',

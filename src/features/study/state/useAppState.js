@@ -27,6 +27,14 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
     () => document.documentElement.getAttribute('data-theme') || 'light'
   );
   const [soundsEnabled, setSoundsEnabled] = useState(readUiSoundsEnabled);
+  const [suggestionsEnabled, setSuggestionsEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('znam_tutor_suggestions_enabled') !== 'false';
+    } catch (error) {
+      console.warn('Unable to read tutor suggestion preference.', error);
+      return true;
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(null);
   const [tokens, setTokens] = useState(user?.tokens ?? 0);
@@ -70,6 +78,17 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
 
   const showToast = (message, undo) => setToast({ message, undo });
   const hideToast = () => setToast(null);
+
+  const toggleSuggestions = () => {
+    const next = !suggestionsEnabled;
+    setSuggestionsEnabled(next);
+    try {
+      localStorage.setItem('znam_tutor_suggestions_enabled', String(next));
+    } catch (error) {
+      console.warn('Unable to save tutor suggestion preference.', error);
+      showToast('Nastavitve predlogov ni bilo mogoče trajno shraniti.');
+    }
+  };
 
   const fetchDecks = async (preparedRequest = null) => {
     let data;
@@ -354,19 +373,21 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
     const deck = decks.find((d) => d.id === id);
     if (!deck) return;
     setDecks((ds) => ds.filter((d) => d.id !== id));
-    showToast('Komplet izbrisan.', () => {
-      setDecks((ds) => [...ds, { ...deck, updatedAt: Date.now() }]);
-      run(() =>
-        api('POST', '/decks', {
-          id: deck.id,
-          name: deck.name,
-          practised: deck.practised,
-          cards: deck.cards,
-          color: deck.color,
-        })
-      );
+    void run(() => api('DELETE', `/decks/${id}`)).then((deleted) => {
+      if (!deleted) return;
+      showToast('Komplet izbrisan.', () => {
+        setDecks((ds) => [...ds, { ...deck, updatedAt: Date.now() }]);
+        run(() =>
+          api('POST', '/decks', {
+            id: deck.id,
+            name: deck.name,
+            practised: deck.practised,
+            cards: deck.cards,
+            color: deck.color,
+          })
+        );
+      });
     });
-    run(() => api('DELETE', `/decks/${id}`));
   };
 
   // Flashcardi
@@ -460,17 +481,19 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
           : d
       )
     );
-    showToast('Flashcard izbrisan.', () => {
-      setDecks((ds) =>
-        ds.map((d) =>
-          d.id === deckId
-            ? { ...d, updatedAt: Date.now(), cards: [...d.cards, card] }
-            : d
-        )
-      );
-      run(() => api('POST', `/decks/${deckId}/cards`, { cards: [card] }));
+    void run(() => api('DELETE', `/cards/${cardId}`)).then((deleted) => {
+      if (!deleted) return;
+      showToast('Flashcard izbrisan.', () => {
+        setDecks((ds) =>
+          ds.map((d) =>
+            d.id === deckId
+              ? { ...d, updatedAt: Date.now(), cards: [...d.cards, card] }
+              : d
+          )
+        );
+        run(() => api('POST', `/decks/${deckId}/cards`, { cards: [card] }));
+      });
     });
-    run(() => api('DELETE', `/cards/${cardId}`));
   };
   const moveCard = (fromDeckId, cardId, toDeckId) => {
     const from = decks.find((d) => d.id === fromDeckId);
@@ -548,6 +571,8 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
     toggleTheme,
     soundsEnabled,
     toggleSounds,
+    suggestionsEnabled,
+    toggleSuggestions,
     showToast,
     hideToast,
     startPractice,
