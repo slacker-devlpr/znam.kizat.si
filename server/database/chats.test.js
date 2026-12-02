@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addMessage, listMessages } from './chats.js';
+import { addMessage, listMessages, renameChatIfUnchanged } from './chats.js';
 import { getPool } from './core.js';
 
 test('stores and reloads assistant recommended replies', async (t) => {
@@ -65,4 +65,34 @@ test('stores and reloads assistant recommended replies', async (t) => {
   assert.deepEqual(saved.citations, message.citations);
   assert.deepEqual(reloaded.citations, message.citations);
   assert.deepEqual(reloaded.serverToolCalls, message.serverToolCalls);
+});
+
+test('generated chat titles do not overwrite a title changed while generation was running', async (t) => {
+  const previousUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = 'postgresql://localhost/znam_test';
+  const pool = getPool();
+  const queries = [];
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousUrl;
+  });
+
+  t.mock.method(pool, 'query', async (sql, params = []) => {
+    queries.push({ sql, params });
+    if (sql.startsWith('UPDATE chats SET title')) return { rows: [] };
+    return {
+      rows: [{
+        id: 'chat',
+        title: 'User title',
+        created_at: 1,
+        updated_at: 2,
+      }],
+    };
+  });
+
+  const chat = await renameChatIfUnchanged('user', 'chat', 'Generated title', 'Nov pogovor');
+
+  assert.equal(chat.title, 'User title');
+  assert.match(queries[0].sql, /AND title = \$4/);
+  assert.deepEqual(queries[0].params, ['chat', 'user', 'Generated title', 'Nov pogovor']);
 });

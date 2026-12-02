@@ -53,7 +53,7 @@ export function TutorPage({
   setChatHistory,
   onSignOut,
 }) {
-  const { chats, hasMore, loaded: historyLoaded } = chatHistory;
+  const { chats, hasMore, loadedCount = chats.length, loaded: historyLoaded } = chatHistory;
   const [activeChat, setActiveChat] = useState(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
@@ -84,6 +84,7 @@ export function TutorPage({
   const loadingMoreRef = useRef(false);
   const chatsRef = useRef([]);
   const historyRefreshRevisionRef = useRef(0);
+  const chatTitleRevisionRef = useRef(new Map());
   const onSignOutRef = useRef(onSignOut);
   onSignOutRef.current = onSignOut;
   const setChats = (nextChats) => {
@@ -202,6 +203,7 @@ export function TutorPage({
           ...previous,
           chats: page.chats,
           hasMore: page.hasMore,
+          loadedCount: page.chats.length,
           loaded: true,
         }));
         writeSkeletonCount('znam_chat_count', page.chats.length);
@@ -252,23 +254,29 @@ export function TutorPage({
     );
   }, [historyLoaded, activeChat, openingChatId, historyLoading, loadingMore, setChatHistory]);
 
-  // Naloži naslednjo stran zgodovine (20 pogovorov na stran). Naslednja stran se
-  // začne tam, kjer se konča že naloženi del, zato je odmik enak dolžini seznama.
+  // Odmik sledi številu vrstic, ki jih je strežnik že vrnil; združena zgodovina
+  // lahko vsebuje nove pogovore iz osvežitve in zato ni zanesljiv odmik.
   const loadMore = async () => {
     if (loadingMoreRef.current || historyLoading || !hasMore) return;
     loadingMoreRef.current = true;
     historyRefreshRevisionRef.current += 1;
     setLoadingMore(true);
     try {
-      const page = await listChats({ offset: chatsRef.current.length });
+      const offset = loadedCount;
+      const page = await listChats({ offset });
       const known = new Set(chatsRef.current.map((chat) => chat.id));
       const fresh = page.chats.filter((chat) => !known.has(chat.id));
-      if (fresh.length > 0) {
-        chatsRef.current = [...chatsRef.current, ...fresh];
-        setChats(chatsRef.current);
-      }
-      // Če stran ne prinese novih pogovorov, nadaljnje nalaganje ni smiselno.
-      setHasMore(page.hasMore && fresh.length > 0);
+      chatsRef.current = [...chatsRef.current, ...fresh];
+      historyRefreshRevisionRef.current += 1;
+      setChatHistory((previous) => ({
+        ...previous,
+        chats: [
+          ...previous.chats,
+          ...fresh.filter((chat) => !previous.chats.some((item) => item.id === chat.id)),
+        ],
+        loadedCount: offset + page.chats.length,
+        hasMore: page.hasMore && page.chats.length > 0,
+      }));
     } catch {
       /* ob napaki ostane hasMore — poskus se ponovi ob naslednjem drsenju */
     } finally {
@@ -679,11 +687,16 @@ export function TutorPage({
         try {
           const answerExcerpt = responseText.trim().slice(0, 300);
           const titleSource = `Vprašanje: ${outgoing}\nOdgovor: ${answerExcerpt}`;
+          const titleRevision = chatTitleRevisionRef.current.get(chatId) || 0;
           const generated = await apiGenerateChatTitle(chatId, titleSource);
-          setChats((prev) =>
-            prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
-          );
-          setActiveChat((c) => (c?.id === chatId ? { ...c, title: generated.title } : c));
+          if ((chatTitleRevisionRef.current.get(chatId) || 0) === titleRevision) {
+            setChats((prev) =>
+              prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
+            );
+            setActiveChat((c) =>
+              c?.id === chatId ? { ...c, title: generated.title } : c
+            );
+          }
         } catch (err) {
           if (!(await handleMissingChat(chatId, err))) {
             onToast?.(friendlyError(err));
@@ -907,6 +920,10 @@ export function TutorPage({
   };
 
   const renameChat = async (id, name) => {
+    chatTitleRevisionRef.current.set(
+      id,
+      (chatTitleRevisionRef.current.get(id) || 0) + 1
+    );
     setChats((prev) => prev.map((c) => (c.id === id ? { ...c, title: name } : c)));
     if (activeChat?.id === id) setActiveChat((c) => (c ? { ...c, title: name } : c));
     try {
@@ -935,6 +952,7 @@ export function TutorPage({
     }
   };
   const backToList = () => {
+    if (sending) return;
     if (editingMessageId) {
       setEditingMessageId(null);
       editDraftRef.current = null;
@@ -946,7 +964,7 @@ export function TutorPage({
   };
 
   const onSwipeTouchStart = (event) => {
-    if (!activeChat || event.touches.length !== 1) {
+    if (!activeChat || sending || event.touches.length !== 1) {
       swipeStartRef.current = null;
       return;
     }
@@ -962,7 +980,7 @@ export function TutorPage({
   const onSwipeTouchEnd = (event) => {
     const start = swipeStartRef.current;
     swipeStartRef.current = null;
-    if (!activeChat || !start) return;
+    if (!activeChat || sending || !start) return;
 
     const touch = event.changedTouches[0];
     if (!touch) return;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
 import test from 'node:test';
 import { handleDeckRoutes } from './deck-routes.js';
 import { handleShareRoutes } from './share-routes.js';
@@ -88,6 +89,22 @@ test('deck action decisions require an authenticated user', async () => {
   assert.equal(handled, true);
   assert.equal(res.statusCode, 401);
   assert.equal(res.body.error, 'Prijavi se.');
+});
+
+test('chat rename rejects a blank title', async () => {
+  const req = Readable.from([JSON.stringify({ title: '   ' })]);
+  const res = makeResponse();
+  const handled = await handleChatRoutes({
+    req,
+    res,
+    seg: ['chats', 'chat-1'],
+    method: 'PATCH',
+    user: { id: 'user-1' },
+  });
+
+  assert.equal(handled, true);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, 'Ime pogovora ne sme biti prazno.');
 });
 
 test('uses the forwarded path provided by the Vercel rewrite', () => {

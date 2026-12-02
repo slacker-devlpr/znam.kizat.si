@@ -3,6 +3,7 @@ import {
   getChat,
   createChat,
   renameChat,
+  renameChatIfUnchanged,
   deleteChat,
   restoreChat,
   recordDeckActionDecision,
@@ -76,7 +77,12 @@ export async function handleChatRoutes({ req, res, url, seg, method, user }) {
       return true;
     }
     const body = await readJson(req);
-    const chat = await renameChat(user.id, seg[1], cleanText(body.title, MAX_CHAT_TITLE));
+    const title = cleanText(body?.title, MAX_CHAT_TITLE).trim();
+    if (!title) {
+      sendError(res, 400, 'Ime pogovora ne sme biti prazno.');
+      return true;
+    }
+    const chat = await renameChat(user.id, seg[1], title);
     if (!chat) {
       sendError(res, 404, 'Pogovor ne obstaja.');
       return true;
@@ -110,7 +116,12 @@ export async function handleChatRoutes({ req, res, url, seg, method, user }) {
       sendApiError(res, new ApiError(502, friendlyAiError(err)));
       return true;
     }
-    const renamed = await renameChat(user.id, seg[1], cleanText(title, MAX_CHAT_TITLE));
+    const renamed = await renameChatIfUnchanged(
+      user.id,
+      seg[1],
+      cleanText(title, MAX_CHAT_TITLE),
+      chat.title
+    );
     if (!renamed) {
       sendError(res, 404, 'Pogovor ne obstaja.');
       return true;

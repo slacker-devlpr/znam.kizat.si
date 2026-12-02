@@ -274,6 +274,7 @@ export function TutorConversation({
           type="button"
           className="icon-btn icon-btn--small tutor__back"
           onClick={onBack}
+          disabled={sending}
           aria-label="Nazaj"
         >
           <ChevronLeft size={24.2} strokeWidth={1.75} aria-hidden="true" />

@@ -90,6 +90,39 @@ export async function renameChat(userId, id, title) {
   };
 }
 
+export async function renameChatIfUnchanged(userId, id, title, expectedTitle) {
+  const name = String(title || '').trim().slice(0, 100);
+  const pool = getPool();
+  const { rows } = await pool.query(
+    `UPDATE chats SET title = $3
+      WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL AND title = $4
+      RETURNING id, title, created_at, updated_at`,
+    [id, userId, name, expectedTitle]
+  );
+  const row = rows[0];
+  if (row) {
+    return {
+      id: row.id,
+      title: row.title,
+      createdAt: Number(row.created_at),
+      updatedAt: Number(row.updated_at),
+    };
+  }
+
+  const current = await pool.query(
+    `SELECT id, title, created_at, updated_at FROM chats
+      WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+    [id, userId]
+  );
+  if (current.rows.length === 0) return null;
+  return {
+    id: current.rows[0].id,
+    title: current.rows[0].title,
+    createdAt: Number(current.rows[0].created_at),
+    updatedAt: Number(current.rows[0].updated_at),
+  };
+}
+
 export async function deleteChat(userId, id) {
   const { rowCount } = await getPool().query(
     `UPDATE chats SET deleted_at = $3

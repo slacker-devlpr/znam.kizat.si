@@ -20,6 +20,7 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
   const [chatHistory, setChatHistory] = useState(() => ({
     chats: [],
     hasMore: false,
+    loadedCount: 0,
     loaded: false,
   }));
   const [toast, setToast] = useState(null);
