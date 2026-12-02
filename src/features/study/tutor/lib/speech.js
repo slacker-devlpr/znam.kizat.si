@@ -16,7 +16,8 @@ export function getSpeechText(root) {
       tag === 'ANNOTATION' ||
       tag === 'SVG' ||
       node.classList.contains('katex-html') ||
-      node.getAttribute('aria-hidden') === 'true'
+      node.getAttribute('aria-hidden') === 'true' ||
+      node.getAttribute('data-speech-skip') === 'true'
     ) return;
     if ((tag === 'MFRAC' || tag === 'MSUP') && node.childNodes.length === 2) {
       parts.push(' ');

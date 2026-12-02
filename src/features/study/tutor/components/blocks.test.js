@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
+import { initialQuizState, reduceQuiz } from '../lib/quiz.js';
+
+const fence = (language, value) => `\`\`\`${language}\n${typeof value === 'string' ? value : JSON.stringify(value)}\n\`\`\``;
+
+const quizSource = {
+  title: 'Ulomki',
+  questions: [
+    { question: 'Koliko je 1/2 + 1/2?', options: ['1', '2', '1/4'], correct: 0, explanation: 'Polovica in polovica sta celota.' },
+    { question: 'Koliko je 2 · 3?', options: ['5', '6'], correct: 1 },
+  ],
+};
+const flowSource = {
+  title: 'Sodo ali liho',
+  nodes: [
+    { id: 'start', label: 'Začetek', type: 'start' },
+    { id: 'check', label: 'Je število deljivo z 2?', type: 'decision' },
+    { id: 'even', label: 'Sodo' },
+    { id: 'end', label: 'Konec', type: 'end' },
+  ],
+  edges: [
+    { from: 'start', to: 'check' },
+    { from: 'check', to: 'even', label: 'da' },
+    { from: 'check', to: 'end', label: 'ne' },
+    { from: 'even', to: 'end' },
+  ],
+};
+const graphSource = {
+  title: 'Prodaja',
+  xLabel: 'Čas',
+  yLabel: 'Evri',
+  series: [
+    { name: 'A', points: [[0, 1], [1, 3], [2, 2]] },
+    { name: 'B', points: [[0, 2], [1, 1], [2, 4]] },
+  ],
+};
+
+test('structured blocks render with validation, streaming placeholders and fallbacks', async () => {
+  const server = await createServer({
+    configFile: false,
+    plugins: [react()],
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'error',
+  });
+  try {
+    const { Markdown } = await server.ssrLoadModule('/src/features/study/tutor/components/Markdown.jsx');
+    const { QuizView } = await server.ssrLoadModule('/src/features/study/tutor/components/Quiz.jsx');
+    const { normalizeQuiz } = await server.ssrLoadModule('/src/features/study/tutor/lib/quiz.js');
+    const render = (text, props = {}) => renderToStaticMarkup(createElement(Markdown, props, text));
+
+    const quiz = render(`Uvod\n\n${fence('quiz', quizSource)}`);
+    assert.match(quiz, /class="tutor-quiz"/);
+    assert.match(quiz, /Vprašanje 1 od 2/);
+    assert.equal(quiz.match(/tutor-quiz__option /g).length, 3);
+    assert.doesNotMatch(quiz, /Polovica in polovica/, 'explanation stays hidden until the question is answered');
+
+    const flow = render(fence('flowchart', flowSource));
+    assert.match(flow, /<svg[^>]*role="img"/);
+    assert.match(flow, /Besedilni opis diagrama/);
+    assert.match(flow, /da → Sodo/);
+    assert.equal(flow.match(/tutor-flow__node /g).length, 4);
+    assert.match(flow, /tutor-flow__edge-label/);
+
+    const graph = render(fence('graph', graphSource));
+    assert.match(graph, /tutor-graph__legend/);
+    assert.match(graph, /aria-pressed="true"/);
+    assert.match(graph, /Besedilni opis in podatki/);
+    assert.match(graph, /<th scope="col">Evri<\/th>/);
+    assert.match(graph, /role="status"/);
+
+    const bars = render(fence('graph', { series: [{ name: 'S', type: 'bar', points: [['Pomlad', 12], ['Poletje', 20]] }] }));
+    assert.match(bars, /tutor-graph__value/);
+    assert.doesNotMatch(bars, /tutor-graph__legend/, 'single series needs no legend');
+
+    const partial = '{"title":"Kviz","questions":[{"question":"Pol';
+    const streaming = render(fence('quiz', partial).replace(/\n```$/, ''), { streaming: true });
+    assert.match(streaming, /Pripravljam kviz/);
+    assert.doesNotMatch(streaming, /Pol/);
+
+    const invalid = render(fence('flowchart', { nodes: [], edges: [] }));
+    assert.match(invalid, /tutor-block--invalid/);
+    assert.match(invalid, /Pokaži izvorne podatke/);
+    const stopped = render(fence('graph', partial));
+    assert.match(stopped, /tutor-block--invalid/, 'a finished message never shows a permanent loading state');
+
+    const plain = render('```js\nconst a = 1;\n```');
+    assert.match(plain, /<pre><code class="language-js">/);
+
+    const data = normalizeQuiz(quizSource);
+    const view = (state) => renderToStaticMarkup(createElement(QuizView, { quiz: data, state, dispatch: () => {} }));
+    let state = initialQuizState(data);
+    state = reduceQuiz(state, { type: 'select', question: 0, option: 1 }, data);
+    let html = view(state);
+    assert.match(html, /Napačno\./);
+    assert.match(html, /Poskusi znova/);
+    assert.match(html, /Pokaži odgovor/);
+    assert.match(html, /tutor-quiz__option--wrong/);
+    assert.doesNotMatch(html, /Polovica in polovica/);
+
+    state = reduceQuiz(state, { type: 'retry', question: 0 }, data);
+    state = reduceQuiz(state, { type: 'select', question: 0, option: 0 }, data);
+    html = view(state);
+    assert.match(html, /Pravilno!/);
+    assert.match(html, /Polovica in polovica sta celota/);
+    assert.match(html, /tutor-quiz__option--correct/);
+    assert.match(html, /Naprej/);
+
+    state = reduceQuiz(state, { type: 'next' }, data);
+    state = reduceQuiz(state, { type: 'select', question: 1, option: 1 }, data);
+    html = view(state);
+    assert.match(html, /Prikaži rezultat/);
+    state = reduceQuiz(state, { type: 'next' }, data);
+    html = view(state);
+    assert.match(html, /1 od 2/);
+    assert.match(html, /Ponovi kviz/);
+  } finally {
+    await server.close();
+  }
+});

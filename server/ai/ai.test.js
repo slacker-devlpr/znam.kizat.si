@@ -155,6 +155,14 @@ test('tutor prompt uses the current date in Slovenia', () => {
   assert.match(prompt, /Če učenec izrecno zahteva vire/);
 });
 
+test('tutor prompt documents graph, quiz and flowchart blocks with their limits', () => {
+  const prompt = buildTutorSystemPrompt();
+  for (const language of ['graph', 'quiz', 'flowchart']) assert.match(prompt, new RegExp(`fenced blok(?:om)? \`${language}\``));
+  assert.match(prompt, /indeks pravilne možnosti, ki se šteje od 0/);
+  assert.match(prompt, /vsako poševnico v LaTeXu podvoji/);
+  assert.match(prompt, /2–20 vozlišč in največ 40 povezav/);
+});
+
 test('forwards search status and citations alongside ordinary stream events', async () => {
   const events = [
     { type: 'search_status', active: true },

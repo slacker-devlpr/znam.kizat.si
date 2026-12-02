@@ -376,12 +376,59 @@
   stroke-width: 1;
 }
 
+.tutor-graph__bar--active {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.tutor-graph__value {
+  fill: var(--text-secondary);
+  font-size: var(--fs-note);
+  font-weight: 600;
+}
+
+.tutor-graph__plot {
+  border-radius: var(--radius-input);
+}
+
+.tutor-graph__hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.tutor-graph__guide {
+  stroke: var(--text-secondary);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+}
+
+.tutor-graph__ring {
+  fill: none;
+  stroke: var(--series-color);
+  stroke-width: 2;
+}
+
+.markdown .tutor-graph__readout {
+  min-height: 2.8em;
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.markdown .tutor-graph__readout--active {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .markdown .tutor-graph__legend {
   display: flex;
   width: 100%;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
   margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
@@ -391,32 +438,69 @@
 
 .tutor-graph__legend li {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   margin: 0;
 }
 
-.tutor-graph__legend-marker {
-  flex: 0 0 auto;
-  background-color: var(--series-color);
-}
-
-.tutor-graph__legend-marker--line {
-  width: 16px;
-  height: 4px;
+.tutor-graph__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.tutor-graph__legend-marker--scatter {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+@media (hover: hover) {
+  .tutor-graph__legend-item:hover:not(:disabled) {
+    background-color: var(--accent-soft);
+  }
 }
 
-.tutor-graph__legend-marker--bar {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
+.tutor-graph__legend-item--off {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.tutor-graph__legend-item--off .tutor-graph__swatch {
+  opacity: 0.35;
+}
+
+.tutor-graph__legend-item:disabled {
+  cursor: default;
+}
+
+.tutor-graph__swatch {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.markdown .tutor-graph__data {
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.tutor-graph__data > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.tutor-graph__data .markdown__table-wrap {
+  margin-bottom: var(--space-3);
+}
+
+.tutor-graph__data caption {
+  caption-side: top;
+  padding: var(--space-2) 0;
+  text-align: left;
+  font-weight: 600;
 }
 
 /* Vnosno polje */

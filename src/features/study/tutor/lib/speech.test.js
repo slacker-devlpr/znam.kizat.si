@@ -3,12 +3,25 @@ import test from 'node:test';
 import { getSpeechText, splitSpeechText } from './speech.js';
 
 const text = (value) => ({ nodeType: 3, nodeValue: value });
-const element = (tagName, children = [], { classes = [], hidden = false } = {}) => ({
+const element = (tagName, children = [], { classes = [], hidden = false, skip = false } = {}) => ({
   nodeType: 1,
   tagName,
   childNodes: children,
   classList: { contains: (name) => classes.includes(name) },
-  getAttribute: (name) => name === 'aria-hidden' && hidden ? 'true' : null,
+  getAttribute: (name) => {
+    if (name === 'aria-hidden') return hidden ? 'true' : null;
+    if (name === 'data-speech-skip') return skip ? 'true' : null;
+    return null;
+  },
+});
+
+test('skips elements marked as not meant to be read aloud', () => {
+  const root = element('div', [
+    element('p', [text('Graf')]),
+    element('div', [element('table', [text('1 2 3')])], { skip: true }),
+    element('p', [text('Konec')]),
+  ]);
+  assert.equal(getSpeechText(root), 'Graf Konec');
 });
 
 test('reads rendered text once, including math without KaTeX duplicate or raw annotation', () => {

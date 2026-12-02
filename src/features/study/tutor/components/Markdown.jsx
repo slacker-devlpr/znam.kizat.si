@@ -1,9 +1,11 @@
+import { createContext, useContext } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
-import { Graph } from './Graph.jsx';
+import { StructuredBlock } from './StructuredBlock.jsx';
+import { BLOCK_CLASS_PATTERN } from '../lib/blocks.js';
 import { fixMathDelimiters } from '../../shared/lib/utils.js';
 import { CLOZE_TOKEN } from '../../shared/lib/richText.js';
 
@@ -63,19 +65,46 @@ function makeCode(cloze) {
   };
 }
 
+// Med pisanjem odgovora nedokončani strukturirani bloki (graf, kviz, diagram)
+// namesto surovega JSON-a prikažejo oznako »pripravljam«.
+const StreamingContext = createContext(false);
+
+const renderInlineText = (text) => <Markdown variant="inline">{text}</Markdown>;
+
+function BlockPre({ children: code }) {
+  const streaming = useContext(StreamingContext);
+  const match = BLOCK_CLASS_PATTERN.exec(code?.props?.className || '');
+  if (match) {
+    return (
+      <StructuredBlock
+        language={match[1]}
+        source={String(code.props.children).trim()}
+        streaming={streaming}
+        renderText={renderInlineText}
+      />
+    );
+  }
+  return <pre>{code}</pre>;
+}
+
 function makeBlockComponents(variant, cloze) {
   return {
     a: variant === 'card' ? PlainLink : ExternalLink,
     table: TableWrap,
-    pre: ({ children: code }) => {
-      const language = code?.props?.className;
-      if (language === 'language-graph') {
-        return <Graph source={String(code.props.children).trim()} />;
-      }
-      return <pre>{code}</pre>;
-    },
+    pre: BlockPre,
     code: makeCode(cloze),
   };
+}
+
+// Brez cloze so komponente stabilne med izrisi, da interaktivni bloki (kviz)
+// ob vsaki posodobitvi pogovora ne izgubijo stanja.
+const blockComponentCache = new Map();
+function blockComponentsFor(variant, cloze) {
+  if (cloze) return makeBlockComponents(variant, cloze);
+  if (!blockComponentCache.has(variant)) {
+    blockComponentCache.set(variant, makeBlockComponents(variant, null));
+  }
+  return blockComponentCache.get(variant);
 }
 
 // Strnjena različica za sezname in vrstice, kjer mora ostati vse v isti vrstici
@@ -123,7 +152,7 @@ function makeInlineComponents(cloze) {
 // Skupni izris Markdowna in LaTeXa (KaTeX). `variant` določa, kako veliki so
 // elementi: privzeto za pogovor s tutorjem, `card` za kartice in `inline` za
 // strnjene vrstice seznamov.
-export function Markdown({ children, variant = 'default', className = '', cloze = null }) {
+export function Markdown({ children, variant = 'default', className = '', cloze = null, streaming = false }) {
   const source = typeof children === 'string' ? fixMathDelimiters(children) : children;
   const isInline = variant === 'inline';
   const Tag = isInline ? 'span' : 'div';
@@ -136,17 +165,19 @@ export function Markdown({ children, variant = 'default', className = '', cloze 
     .join(' ');
   const components = isInline
     ? makeInlineComponents(cloze)
-    : makeBlockComponents(variant, cloze);
+    : blockComponentsFor(variant, cloze);
 
   return (
     <Tag className={classes}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-        components={components}
-      >
-        {source}
-      </ReactMarkdown>
+      <StreamingContext.Provider value={streaming}>
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex]}
+          components={components}
+        >
+          {source}
+        </ReactMarkdown>
+      </StreamingContext.Provider>
     </Tag>
   );
 }

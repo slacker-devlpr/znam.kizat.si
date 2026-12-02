@@ -4,6 +4,7 @@
 // zaklepajem ali dodatna polja. Tu tak izpis popravimo, preden ga damo v
 // JSON.parse, namesto da bi zaradi ene kartice zavrgli cel odgovor.
 import { normalizeCloze } from '../../shared/cloze.js';
+import { restoreLatex } from '../../shared/latexRestore.js';
 
 const INVALID = 'Prišlo je do napake. Poskusi znova.';
 const MAX_JSON_CANDIDATES = 6;
@@ -11,25 +12,6 @@ const MAX_JSON_CANDIDATES = 6;
 // Ubežna zaporedja, ki jih JSON pozna. "u" obravnavamo posebej, ker mora imeti
 // štiri šestnajstiške števke; sicer bi \underline postal neveljaven zapis.
 const JSON_ESCAPES = new Set(['"', '\\', '/', 'b', 'f', 'n', 'r', 't']);
-
-// Znaki, ki v besedilu kartice nikoli niso namerni: \b, \f in \r v LaTeXu
-// pomenijo \begin, \frac oziroma \right, v JSON-u pa so to kontrolni znaki.
-// Ubežni znak požre tudi črko ukaza, zato jo je treba pri obnovi vrniti.
-// Tabulator in prelom vrstice sta lahko namerna, zato ju obnovimo le, kadar
-// jima sledi nedvoumen začetek ukaza (\text, \times, \neq ...).
-const LATEX_AFTER_TAB =
-  /\t(?=ext[{\s(\[]|imes|heta|au(?![a-zA-Zčšžćđ])|riangle|ilde|frac|herefore|o(?![a-zA-Zčšžćđ])|an(?:h)?(?![a-zA-Zčšžćđ])|op(?![a-zA-Zčšžćđ]))/g;
-const LATEX_AFTER_NEWLINE =
-  /\n(?=(?:eq|e|otin|ot|u|abla|atural|eg|exists|geq|gtr|i|ni|parallel|prec|preceq|rightarrow|Rightarrow|subseteq?|sim|simeq|supseteq?|triangleleft|triangleright|vdash|Vdash|warrow|wedge|wr|olimits|ewline)(?![a-zA-Zčšžćđ]))/g;
-
-function restoreLatex(value) {
-  return value
-    .replace(/\u0008/g, '\\b')
-    .replace(/\u000c/g, '\\f')
-    .replace(/\u000d/g, '\\r')
-    .replace(LATEX_AFTER_TAB, '\\t')
-    .replace(LATEX_AFTER_NEWLINE, '\\n');
-}
 
 // Vrne prvi uravnotežen odsek, ki se začne z { ali [ na danem mestu. Nizi so
 // preskočeni, zato oklepaji v LaTeXu (npr. \frac{a}{b}) ne motijo štetja.

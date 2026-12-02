@@ -3,4 +3,5 @@
 @import './sections/conversation.css';
 @import './sections/deck-action.css';
 @import './sections/markdown.css';
+@import './sections/blocks.css';
 @import './sections/composer.css';

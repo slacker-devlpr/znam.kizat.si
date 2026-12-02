@@ -1,318 +1,223 @@
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
+import {
+  LINE_DASHES,
+  MARKER_SHAPES,
+  barBox,
+  barMetrics,
+  describeGraph,
+  describePoint,
+  formatNumber,
+  graphTables,
+  layoutGraph,
+  listDataPoints,
+  markerPoints,
+  nearestPoint,
+  pointPixel,
+  scalesFor,
+  shortLabel,
+  splitLineSegments,
+} from '../lib/graph.js';
+import { useElementWidth } from '../lib/useElementWidth.js';
 
-const WIDTH = 640;
-const HEIGHT = 360;
-const MARGIN = { top: 24, right: 20, bottom: 72, left: 64 };
 const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
-const MAX_SERIES = 6;
-const MAX_POINTS = 500;
-const MAX_ABS_VALUE = 1e12;
-const MAX_BAR_CATEGORIES = 12;
+const MAX_LINE_MARKERS = 24;
+const HINT = 'Premaknite miško, se dotaknite grafa ali uporabite puščice za podrobnosti točke.';
 
-function niceStep(range) {
-  const roughStep = range / 5;
-  if (!Number.isFinite(roughStep) || roughStep <= 0) return range;
-  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
-  if (!Number.isFinite(magnitude) || magnitude === 0) return roughStep;
-  const fraction = roughStep / magnitude;
-  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
-  return niceFraction * magnitude;
+function Marker({ shape, cx, cy, radius }) {
+  const polygon = markerPoints(shape, cx, cy, radius);
+  return polygon
+    ? <polygon className="tutor-graph__point" points={polygon} />
+    : <circle className="tutor-graph__point" cx={cx} cy={cy} r={radius} />;
 }
 
-function ticksFor(min, max) {
-  const step = niceStep(max - min);
-  const first = Math.ceil(min / step) * step;
-  const ticks = [];
-  for (let value = first; value <= max + step * 1e-8 && ticks.length < 8; value += step) {
-    ticks.push(Number(value.toPrecision(12)));
-  }
-  return ticks;
-}
-
-function formatTick(value) {
-  return Number(value.toPrecision(4)).toString();
-}
-
-function cleanLabel(value, fallback, limit = 80) {
-  return typeof value === 'string' ? value.trim().slice(0, limit) : fallback;
-}
-
-function shortLabel(value, limit) {
-  const text = typeof value === 'string' ? value : String(value);
-  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
-}
-
-function validRange(range) {
+function LegendSwatch({ type, index, showLineMarkers }) {
+  const shape = MARKER_SHAPES[index % MARKER_SHAPES.length];
   return (
-    Array.isArray(range) &&
-    range.length === 2 &&
-    range.every((value) => Number.isFinite(value) && Math.abs(value) <= MAX_ABS_VALUE) &&
-    range[0] < range[1]
+    <svg className="tutor-graph__swatch" width="28" height="14" viewBox="0 0 28 14" aria-hidden="true">
+      {type === 'line' && (
+        <>
+          <line
+            className="tutor-graph__line"
+            x1="1"
+            y1="7"
+            x2="27"
+            y2="7"
+            strokeDasharray={LINE_DASHES[index % LINE_DASHES.length] || undefined}
+          />
+          {showLineMarkers && <Marker shape={shape} cx={14} cy={7} radius={3} />}
+        </>
+      )}
+      {type === 'scatter' && <Marker shape={shape} cx={14} cy={7} radius={4.5} />}
+      {type === 'bar' && <rect className="tutor-graph__bar" x="8" y="1" width="12" height="12" rx="3" />}
+    </svg>
   );
 }
 
-function normalizeGraph(graph) {
-  if (!graph || typeof graph !== 'object' || !Array.isArray(graph.series)) return null;
-  if (graph.series.length === 0 || graph.series.length > MAX_SERIES) return null;
-  if (graph.xRange != null && !validRange(graph.xRange)) return null;
-  if (graph.yRange != null && !validRange(graph.yRange)) return null;
-
-  const series = graph.series.map((item, index) => {
-    if (!item || !Array.isArray(item.points) || item.points.length === 0 || item.points.length > MAX_POINTS) {
-      return null;
-    }
-
-    if (item.type != null && !['line', 'scatter', 'bar'].includes(item.type)) return null;
-    const type = ['scatter', 'bar'].includes(item.type) ? item.type : 'line';
-    const points = item.points.map((point) => {
-      if (type === 'bar') {
-        if (
-          !Array.isArray(point) ||
-          point.length !== 2 ||
-          typeof point[0] !== 'string' ||
-          !point[0].trim() ||
-          !Number.isFinite(point[1]) ||
-          Math.abs(point[1]) > MAX_ABS_VALUE
-        ) {
-          return undefined;
-        }
-        return { x: point[0].trim().slice(0, 40), y: point[1] };
-      }
-
-      if (Array.isArray(point) && point.length === 2 && point[0] === null && point[1] === null) {
-        return type === 'line' ? null : undefined;
-      }
-      if (!Array.isArray(point) || point.length !== 2) return undefined;
-      const [x, y] = point;
-      if (
-        !Number.isFinite(x) ||
-        !Number.isFinite(y) ||
-        Math.abs(x) > MAX_ABS_VALUE ||
-        Math.abs(y) > MAX_ABS_VALUE
-      ) {
-        return undefined;
-      }
-      return { x, y };
-    });
-
-    if (points.some((point) => point === undefined)) return null;
-    if (type === 'line' && points.filter(Boolean).length < 2) return null;
-    if (type === 'scatter' && points.length === 0) return null;
-    return {
-      name: cleanLabel(item.name, `Niz ${index + 1}`, 40) || `Niz ${index + 1}`,
-      type,
-      points,
-    };
-  });
-  if (series.some((item) => !item)) return null;
-
-  const hasBars = series.some((item) => item.type === 'bar');
-  if (hasBars && series.some((item) => item.type !== 'bar')) return null;
-  if (hasBars && graph.xRange != null) return null;
-  if (hasBars && graph.yRange && (graph.yRange[0] > 0 || graph.yRange[1] < 0)) return null;
-  if (
-    hasBars &&
-    series.some((item) => new Set(item.points.map((point) => point.x)).size !== item.points.length)
-  ) {
-    return null;
-  }
-
-  let minX;
-  let maxX;
-  let minY;
-  let maxY;
-  let categories = [];
-  if (hasBars) {
-    categories = [...new Set(series.flatMap((item) => item.points.map((point) => point.x)))];
-    if (categories.length > MAX_BAR_CATEGORIES) return null;
-    const values = series.flatMap((item) => item.points.map((point) => point.y));
-    minX = 0;
-    maxX = categories.length;
-    minY = Math.min(0, ...values);
-    maxY = Math.max(0, ...values);
-    if (minY === maxY) {
-      minY = -1;
-      maxY = 1;
-    }
-  } else {
-    const points = series.flatMap((item) => item.points.filter(Boolean));
-    minX = Math.min(...points.map((point) => point.x));
-    maxX = Math.max(...points.map((point) => point.x));
-    minY = Math.min(...points.map((point) => point.y));
-    maxY = Math.max(...points.map((point) => point.y));
-
-    if (minX === maxX) {
-      const padding = Math.abs(minX) * 0.1 || 1;
-      minX -= padding;
-      maxX += padding;
-    }
-    if (minY === maxY) {
-      const padding = Math.abs(minY) * 0.1 || 1;
-      minY -= padding;
-      maxY += padding;
-    } else {
-      const padding = (maxY - minY) * 0.08;
-      minY -= padding;
-      maxY += padding;
-    }
-  }
-
-  if (graph.xRange) [minX, maxX] = graph.xRange;
-  if (graph.yRange) [minY, maxY] = graph.yRange;
-
-  return {
-    title: cleanLabel(graph.title, 'Graf'),
-    xLabel: cleanLabel(graph.xLabel, hasBars ? 'Kategorija' : 'x', 40),
-    yLabel: cleanLabel(graph.yLabel, 'y', 40),
-    series,
-    categories,
-    hasBars,
-    minX,
-    maxX,
-    minY,
-    maxY,
-  };
-}
-
-function splitLineSegments(points) {
-  return points.reduce((segments, point) => {
-    if (!point) {
-      if (segments[segments.length - 1].length > 0) segments.push([]);
-    } else {
-      segments[segments.length - 1].push(point);
-    }
-    return segments;
-  }, [[]]).filter((segment) => segment.length > 1);
-}
-
-function GraphSvg({ graph }) {
-  const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
-  const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const x = (value) => MARGIN.left + ((value - graph.minX) / (graph.maxX - graph.minX)) * plotWidth;
-  const y = (value) => MARGIN.top + ((graph.maxY - value) / (graph.maxY - graph.minY)) * plotHeight;
-  const xTicks = graph.hasBars ? [] : ticksFor(graph.minX, graph.maxX);
-  const yTicks = ticksFor(graph.minY, graph.maxY);
+function GraphSvg({ graph, layout, hidden, active, onInspect, onLeave, svgRef }) {
+  const { width, height, margin, plotWidth, plotHeight, xTicks, yTicks, categoryLabels } = layout;
+  const { x, y } = scalesFor(graph, layout);
   const baseline = y(Math.max(graph.minY, Math.min(0, graph.maxY)));
   const clipId = `graph-plot-${useId().replace(/:/g, '')}`;
-  const barWidth = graph.hasBars
-    ? (plotWidth / graph.categories.length) * 0.8 / graph.series.length
-    : 0;
-  const categoryLabelStep = graph.categories.length > 6 ? 2 : 1;
-  const categoryLabelMax = graph.categories.length <= 4 ? 16 : graph.categories.length <= 6 ? 12 : 10;
+  const slot = graph.hasBars ? barMetrics(graph, layout).slot : 0;
+  const barWidth = graph.hasBars ? barMetrics(graph, layout).barWidth : 0;
+  const showBarValues = graph.hasBars && barWidth >= 24;
+  const multiple = graph.series.length > 1;
+  const activePosition = active ? pointPixel(graph, layout, active) : null;
+
+  const inspect = (event) => {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || !box.width || !box.height) return;
+    onInspect(
+      ((event.clientX - box.left) / box.width) * width,
+      ((event.clientY - box.top) / box.height) * height
+    );
+  };
 
   return (
     <svg
+      ref={svgRef}
       className="tutor-graph__svg"
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      viewBox={`0 0 ${width} ${height}`}
+      width={width}
+      height={height}
       role="img"
       aria-label={graph.title}
     >
       <title>{graph.title}</title>
+      <desc>{describeGraph(graph)}</desc>
       <defs>
         <clipPath id={clipId}>
-          <rect x={MARGIN.left} y={MARGIN.top} width={plotWidth} height={plotHeight} />
+          <rect x={margin.left - 6} y={margin.top - 6} width={plotWidth + 12} height={plotHeight + 12} />
         </clipPath>
       </defs>
       {xTicks.map((tick) => (
         <g key={`x-${tick}`}>
-          <line className="tutor-graph__grid" x1={x(tick)} y1={MARGIN.top} x2={x(tick)} y2={HEIGHT - MARGIN.bottom} />
-          <text className="tutor-graph__tick" x={x(tick)} y={HEIGHT - MARGIN.bottom + 20} textAnchor="middle">
-            {formatTick(tick)}
+          <line className="tutor-graph__grid" x1={x(tick)} y1={margin.top} x2={x(tick)} y2={height - margin.bottom} />
+          <text className="tutor-graph__tick" x={x(tick)} y={height - margin.bottom + 18} textAnchor="middle">
+            {formatNumber(tick)}
           </text>
         </g>
       ))}
       {graph.hasBars && graph.categories.map((category, index) => {
-        if (index % categoryLabelStep !== 0) return null;
-        const tickX = MARGIN.left + ((index + 0.5) / graph.categories.length) * plotWidth;
-        const tickY = HEIGHT - MARGIN.bottom + 20;
+        if (index % categoryLabels.step !== 0) return null;
+        const tickX = margin.left + (index + 0.5) * slot;
+        const tickY = height - margin.bottom + 18;
         return (
-          <g key={category}>
-            <text
-              className="tutor-graph__tick"
-              x={tickX}
-              y={tickY}
-              textAnchor="middle"
-            >
-              {shortLabel(category, categoryLabelMax)}
-              <title>{category}</title>
-            </text>
-          </g>
+          <text
+            key={category}
+            className="tutor-graph__tick"
+            x={tickX}
+            y={tickY}
+            textAnchor={categoryLabels.rotate ? 'end' : 'middle'}
+            transform={categoryLabels.rotate ? `rotate(-35 ${tickX} ${tickY - 4})` : undefined}
+          >
+            {shortLabel(category, categoryLabels.limit)}
+            <title>{category}</title>
+          </text>
         );
       })}
       {yTicks.map((tick) => (
         <g key={`y-${tick}`}>
-          <line className="tutor-graph__grid" x1={MARGIN.left} y1={y(tick)} x2={WIDTH - MARGIN.right} y2={y(tick)} />
-          <text className="tutor-graph__tick" x={MARGIN.left - 10} y={y(tick) + 4} textAnchor="end">
-            {formatTick(tick)}
+          <line className="tutor-graph__grid" x1={margin.left} y1={y(tick)} x2={width - margin.right} y2={y(tick)} />
+          <text className="tutor-graph__tick" x={margin.left - 8} y={y(tick) + 4} textAnchor="end">
+            {formatNumber(tick)}
           </text>
         </g>
       ))}
-      <line className="tutor-graph__axis" x1={MARGIN.left} y1={baseline} x2={WIDTH - MARGIN.right} y2={baseline} />
+      <line className="tutor-graph__axis" x1={margin.left} y1={baseline} x2={width - margin.right} y2={baseline} />
       {!graph.hasBars && (
         <line
           className="tutor-graph__axis"
           x1={x(Math.max(graph.minX, Math.min(0, graph.maxX)))}
-          y1={MARGIN.top}
+          y1={margin.top}
           x2={x(Math.max(graph.minX, Math.min(0, graph.maxX)))}
-          y2={HEIGHT - MARGIN.bottom}
+          y2={height - margin.bottom}
         />
       )}
       <g clipPath={`url(#${clipId})`}>
-        {graph.series.map((item, seriesIndex) => (
-          <g key={`${item.name}-${seriesIndex}`} className="tutor-graph__series" style={{ '--series-color': COLORS[seriesIndex] }}>
-            {item.type === 'line' && splitLineSegments(item.points).map((segment, segmentIndex) => (
-              <polyline
-                key={`segment-${segmentIndex}`}
-                className="tutor-graph__line"
-                points={segment.map((point) => `${x(point.x)},${y(point.y)}`).join(' ')}
-              />
-            ))}
-            {item.type === 'bar' && item.points.map((point, pointIndex) => {
-              const categoryIndex = graph.categories.indexOf(point.x);
-              const groupWidth = barWidth * graph.series.length;
-              const barX = MARGIN.left +
-                ((categoryIndex + 0.5) / graph.categories.length) * plotWidth -
-                groupWidth / 2 +
-                seriesIndex * barWidth;
-              const top = y(Math.max(0, point.y));
-              const bottom = y(Math.min(0, point.y));
-              return (
-                <rect
-                  key={`${point.x}-${pointIndex}`}
-                  className="tutor-graph__bar"
-                  x={barX}
-                  y={top}
-                  width={barWidth}
-                  height={Math.max(1, bottom - top)}
-                  rx="3"
-                >
-                  <title>{`${item.name}: ${point.x}, ${formatTick(point.y)}`}</title>
-                </rect>
-              );
-            })}
-            {item.type === 'scatter' && item.points.map((point, pointIndex) => point && (
-              <circle
-                key={`${point.x}-${point.y}-${pointIndex}`}
-                className="tutor-graph__point"
-                cx={x(point.x)}
-                cy={y(point.y)}
-                r="4"
-              >
-                <title>{`${item.name}: (${formatTick(point.x)}, ${formatTick(point.y)})`}</title>
-              </circle>
-            ))}
-          </g>
-        ))}
+        {graph.series.map((item, seriesIndex) => {
+          if (hidden.has(seriesIndex)) return null;
+          const shape = MARKER_SHAPES[seriesIndex % MARKER_SHAPES.length];
+          return (
+            <g key={`${item.name}-${seriesIndex}`} className="tutor-graph__series" style={{ '--series-color': COLORS[seriesIndex] }}>
+              {item.type === 'line' && splitLineSegments(item.points).map((segment, segmentIndex) => (
+                <polyline
+                  key={`segment-${segmentIndex}`}
+                  className="tutor-graph__line"
+                  strokeDasharray={multiple ? LINE_DASHES[seriesIndex] || undefined : undefined}
+                  points={segment.map((point) => `${x(point.x)},${y(point.y)}`).join(' ')}
+                />
+              ))}
+              {item.type === 'line' && item.points.length <= MAX_LINE_MARKERS && item.points.map((point, pointIndex) => point && (
+                <Marker key={`m-${pointIndex}`} shape={shape} cx={x(point.x)} cy={y(point.y)} radius={3.5} />
+              ))}
+              {item.type === 'bar' && item.points.map((point, pointIndex) => {
+                const box = barBox(graph, layout, seriesIndex, point);
+                const isActive = active?.seriesIndex === seriesIndex && active?.pointIndex === pointIndex;
+                return (
+                  <rect
+                    key={`${point.x}-${pointIndex}`}
+                    className={`tutor-graph__bar${isActive ? ' tutor-graph__bar--active' : ''}`}
+                    x={box.left}
+                    y={box.top}
+                    width={barWidth}
+                    height={box.height}
+                    rx="3"
+                  />
+                );
+              })}
+              {item.type === 'scatter' && item.points.map((point, pointIndex) => point && (
+                <Marker key={`${point.x}-${point.y}-${pointIndex}`} shape={shape} cx={x(point.x)} cy={y(point.y)} radius={4.5} />
+              ))}
+            </g>
+          );
+        })}
       </g>
-      <text className="tutor-graph__label" x={MARGIN.left + plotWidth / 2} y={HEIGHT - 8} textAnchor="middle">
+      {showBarValues && graph.series.map((item, seriesIndex) => !hidden.has(seriesIndex) && item.points.map((point, pointIndex) => {
+        const box = barBox(graph, layout, seriesIndex, point);
+        return (
+          <text
+            key={`value-${seriesIndex}-${pointIndex}`}
+            className="tutor-graph__value"
+            x={box.left + barWidth / 2}
+            y={point.y >= 0 ? box.top - 4 : box.top + box.height + 12}
+            textAnchor="middle"
+          >
+            {formatNumber(point.y, 3)}
+          </text>
+        );
+      }))}
+      {activePosition && !graph.hasBars && (
+        <g className="tutor-graph__active" style={{ '--series-color': COLORS[active.seriesIndex] }} pointerEvents="none">
+          <line
+            className="tutor-graph__guide"
+            x1={activePosition.x}
+            y1={margin.top}
+            x2={activePosition.x}
+            y2={height - margin.bottom}
+          />
+          <circle className="tutor-graph__ring" cx={activePosition.x} cy={activePosition.y} r="8" />
+        </g>
+      )}
+      <rect
+        className="tutor-graph__hit"
+        x={margin.left}
+        y={margin.top}
+        width={plotWidth}
+        height={plotHeight}
+        onPointerMove={(event) => event.pointerType === 'mouse' && inspect(event)}
+        onPointerDown={inspect}
+        onPointerLeave={(event) => event.pointerType === 'mouse' && onLeave()}
+      />
+      <text className="tutor-graph__label" x={margin.left + plotWidth / 2} y={height - 8} textAnchor="middle">
         {graph.xLabel}
       </text>
       <text
         className="tutor-graph__label"
-        x="16"
-        y={MARGIN.top + plotHeight / 2}
+        x="14"
+        y={margin.top + plotHeight / 2}
         textAnchor="middle"
-        transform={`rotate(-90 16 ${MARGIN.top + plotHeight / 2})`}
+        transform={`rotate(-90 14 ${margin.top + plotHeight / 2})`}
       >
         {graph.yLabel}
       </text>
@@ -320,34 +225,135 @@ function GraphSvg({ graph }) {
   );
 }
 
-export function Graph({ source }) {
-  let parsed;
-  try {
-    parsed = JSON.parse(source);
-  } catch {
-    return <pre className="tutor-graph__invalid"><code>{source}</code></pre>;
-  }
+function GraphLegend({ graph, hidden, onToggle }) {
+  const visibleCount = graph.series.length - hidden.size;
+  return (
+    <ul className="tutor-graph__legend" aria-label="Legenda">
+      {graph.series.map((item, index) => {
+        const isHidden = hidden.has(index);
+        return (
+          <li key={`${item.name}-${index}`} style={{ '--series-color': COLORS[index] }}>
+            <button
+              type="button"
+              className={`tutor-graph__legend-item${isHidden ? ' tutor-graph__legend-item--off' : ''}`}
+              aria-pressed={!isHidden}
+              disabled={!isHidden && visibleCount === 1}
+              title={isHidden ? 'Prikaži niz' : 'Skrij niz'}
+              onClick={() => onToggle(index)}
+            >
+              <LegendSwatch type={item.type} index={index} showLineMarkers={item.points.length <= MAX_LINE_MARKERS} />
+              <span>{item.name}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
-  const graph = normalizeGraph(parsed);
-  if (!graph) return <pre className="tutor-graph__invalid"><code>{source}</code></pre>;
+function GraphData({ graph }) {
+  return (
+    <details className="tutor-graph__data">
+      <summary>Besedilni opis in podatki</summary>
+      <p>{describeGraph(graph)}</p>
+      <div data-speech-skip="true">
+        {graphTables(graph).map((table) => (
+          <div key={table.key} className="markdown__table-wrap">
+            <table>
+              <caption>{table.caption}</caption>
+              <thead>
+                <tr>{table.head.map((cell, index) => <th key={index} scope="col">{cell}</th>)}</tr>
+              </thead>
+              <tbody>
+                {table.rows.map((row, rowIndex) => (
+                  <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+            {table.truncated && <p>Prikazanih je le prvih {table.rows.length} točk.</p>}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+export function Graph({ graph }) {
+  const [plotRef, width] = useElementWidth();
+  const svgRef = useRef(null);
+  const [hidden, setHidden] = useState(() => new Set());
+  const [activeKey, setActiveKey] = useState(null);
+  const layout = layoutGraph(graph, width);
+
+  const points = listDataPoints(graph).filter((point) => !hidden.has(point.seriesIndex));
+  const keyOf = (point) => `${point.seriesIndex}:${point.pointIndex}`;
+  const active = points.find((point) => keyOf(point) === activeKey) || null;
+  const activeIndex = active ? points.indexOf(active) : -1;
+
+  const select = (index) => setActiveKey(points[index] ? keyOf(points[index]) : null);
+  const inspect = (px, py) => select(
+    nearestPoint(points.map((point) => pointPixel(graph, layout, point)), px, py)
+  );
+
+  const onKeyDown = (event) => {
+    if (!points.length) return;
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      select(activeIndex < 0
+        ? (step > 0 ? 0 : points.length - 1)
+        : (activeIndex + step + points.length) % points.length);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      select(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      select(points.length - 1);
+    } else if (event.key === 'Escape') {
+      setActiveKey(null);
+    }
+  };
+
+  const toggleSeries = (index) => {
+    setHidden((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else if (next.size < graph.series.length - 1) next.add(index);
+      return next;
+    });
+  };
 
   return (
     <figure className="tutor-graph">
       <figcaption className="tutor-graph__title">{graph.title}</figcaption>
-      <GraphSvg graph={graph} />
-      {graph.series.length > 1 && (
-        <ul className="tutor-graph__legend">
-          {graph.series.map((item, index) => (
-            <li key={`${item.name}-${index}`} style={{ '--series-color': COLORS[index] }}>
-              <span
-                className={`tutor-graph__legend-marker tutor-graph__legend-marker--${item.type}`}
-                aria-hidden="true"
-              />
-              {item.name}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div
+        ref={plotRef}
+        className="tutor-graph__plot"
+        tabIndex={0}
+        role="group"
+        aria-label={`${graph.title}. Za pregled točk uporabite puščice levo in desno.`}
+        onKeyDown={onKeyDown}
+        onBlur={() => setActiveKey(null)}
+      >
+        <GraphSvg
+          graph={graph}
+          layout={layout}
+          hidden={hidden}
+          active={active}
+          onInspect={inspect}
+          onLeave={() => setActiveKey(null)}
+          svgRef={svgRef}
+        />
+      </div>
+      <p
+        className={`tutor-graph__readout${active ? ' tutor-graph__readout--active' : ''}`}
+        role="status"
+        data-speech-skip="true"
+      >
+        {active ? describePoint(graph, active) : HINT}
+      </p>
+      {graph.series.length > 1 && <GraphLegend graph={graph} hidden={hidden} onToggle={toggleSeries} />}
+      <GraphData graph={graph} />
     </figure>
   );
 }

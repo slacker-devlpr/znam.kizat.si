@@ -276,7 +276,7 @@ export function TutorConversation({
           onClick={onBack}
           aria-label="Nazaj"
         >
-          <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+          <ChevronLeft size={24.2} strokeWidth={1.75} aria-hidden="true" />
         </button>
         <h1 className="tutor__title">{chat.title}</h1>
       </header>
@@ -364,7 +364,9 @@ export function TutorConversation({
                     hasSearch={searching}
                   />
                 )}
-                {message.text ? <Markdown>{fixMathDelimiters(message.text)}</Markdown> : null}
+                {message.text ? (
+                  <Markdown streaming={isLast && sending}>{fixMathDelimiters(message.text)}</Markdown>
+                ) : null}
               </div>
               <div className="msg__details">
                 {(hasSources || showActions) && (

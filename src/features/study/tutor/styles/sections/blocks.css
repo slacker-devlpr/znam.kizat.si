@@ -1,0 +1,390 @@
+/* ==========================================================================
+   Strukturirani bloki v odgovoru tutorja: kviz, diagram poteka, nadomestna
+   vsebina. Graf je v markdown.css.
+   ========================================================================== */
+
+.markdown .tutor-block {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.markdown .tutor-block p {
+  margin: 0;
+}
+
+.markdown .tutor-block summary {
+  margin-top: var(--space-2);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.markdown .tutor-block pre {
+  margin: var(--space-2) 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tutor-block--pending {
+    animation: tutor-block-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes tutor-block-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Kviz */
+.markdown .tutor-quiz {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.tutor-quiz__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.tutor-quiz__title {
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tutor-quiz__progress {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.tutor-quiz__bar {
+  height: 4px;
+  margin: var(--space-2) 0 var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--border);
+}
+
+.tutor-quiz__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tutor-quiz__bar > span {
+    transition: width 200ms ease-out;
+  }
+}
+
+.tutor-quiz__question {
+  margin-bottom: var(--space-3);
+  color: var(--text);
+  font-weight: 600;
+  outline: none;
+}
+
+.markdown .tutor-quiz__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markdown .tutor-quiz__options > li {
+  margin: 0;
+}
+
+.tutor-quiz__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-input);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .tutor-quiz__option--idle:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+}
+
+.tutor-quiz__option[aria-disabled='true'] {
+  cursor: default;
+}
+
+.tutor-quiz__letter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.tutor-quiz__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tutor-quiz__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.tutor-quiz__option--correct {
+  border-color: var(--success);
+  background-color: var(--success-soft);
+}
+
+.tutor-quiz__option--correct .tutor-quiz__mark,
+.tutor-quiz__review-item--ok .tutor-quiz__mark {
+  color: var(--success);
+}
+
+.tutor-quiz__option--wrong {
+  border-color: var(--error);
+  background-color: var(--error-soft);
+}
+
+.tutor-quiz__option--wrong .tutor-quiz__mark,
+.tutor-quiz__review-item--bad .tutor-quiz__mark {
+  color: var(--error);
+}
+
+.tutor-quiz__option--muted {
+  color: var(--text-secondary);
+}
+
+.tutor-quiz__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tutor-quiz__feedback:not(:empty) {
+  margin-top: var(--space-3);
+}
+
+.tutor-quiz__verdict {
+  padding: var(--space-3);
+  border-radius: var(--radius-input);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+
+.tutor-quiz__verdict--ok {
+  border-color: var(--success);
+  background-color: var(--success-soft);
+}
+
+.tutor-quiz__verdict--bad {
+  border-color: var(--error);
+  background-color: var(--error-soft);
+}
+
+.tutor-quiz__explanation {
+  margin-top: var(--space-2);
+  color: var(--text);
+}
+
+.tutor-quiz__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.tutor-quiz__actions:empty {
+  display: none;
+}
+
+.tutor-quiz__result {
+  margin-bottom: var(--space-3);
+  text-align: center;
+  outline: none;
+}
+
+.tutor-quiz__score {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+}
+
+.tutor-quiz__message {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+}
+
+.markdown .tutor-quiz__review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+}
+
+.tutor-quiz__review-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.tutor-quiz__review-item .tutor-quiz__mark {
+  padding-top: 2px;
+}
+
+.tutor-quiz__note {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-note);
+}
+
+/* Diagram poteka */
+.markdown .tutor-flow {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.tutor-flow__title {
+  margin: 0 0 var(--space-3);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.tutor-flow__canvas {
+  width: 100%;
+}
+
+.tutor-flow__svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  font-family: var(--font-body);
+}
+
+.tutor-flow__shape {
+  fill: var(--surface);
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+}
+
+.tutor-flow__node--start .tutor-flow__shape,
+.tutor-flow__node--end .tutor-flow__shape {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.tutor-flow__node--decision .tutor-flow__shape {
+  fill: var(--bg);
+  stroke: var(--chart-2);
+  stroke-width: 2;
+}
+
+.tutor-flow__label {
+  fill: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.tutor-flow__edge {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tutor-flow__edge--back {
+  stroke-dasharray: 6 4;
+}
+
+.tutor-flow__arrow {
+  fill: var(--text-secondary);
+}
+
+.tutor-flow__edge-label {
+  fill: var(--text);
+  stroke: var(--surface);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-size: var(--fs-note);
+  font-weight: 600;
+}
+
+.markdown .tutor-flow__text {
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.tutor-flow__text > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.markdown .tutor-flow__text ol {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+}
+
+.markdown .tutor-flow__text li {
+  margin: 0 0 var(--space-1);
+}

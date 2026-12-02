@@ -210,7 +210,9 @@ export function CardTutorSheet({
                     <span className="typing__dot" />
                   </span>
                 ) : message.text ? (
-                  <Markdown>{fixMathDelimiters(message.text)}</Markdown>
+                  <Markdown streaming={sending && message.id === lastId}>
+                    {fixMathDelimiters(message.text)}
+                  </Markdown>
                 ) : null}
               </div>
             </div>
