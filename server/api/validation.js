@@ -81,11 +81,12 @@ function hasCompletedWebSearch(steps) {
   );
 }
 
-// Sestavi vhod za model iz zgodovine pogovora, pri čemer omeji skupno dolžino
-// (novejša sporočila imajo prednost), da ne presežemo konteksta modela.
+// Sestavi vhod za model iz zgodovine pogovora. Besedilo in slike imajo ločeni
+// omejitvi, novejša sporočila pa imajo prednost.
 export function buildAiInput(messages) {
   const mapped = [];
   for (const message of messages) {
+    if (message.role === 'assistant' && !message.text?.trim() && !message.deckActionDecision) continue;
     mapped.push({
       role: message.role,
       text: message.text || '',
@@ -117,11 +118,13 @@ export function buildAiInput(messages) {
     }
   }
   let total = 0;
+  let imageTotal = 0;
   const kept = [];
   for (let i = mapped.length - 1; i >= 0; i--) {
     const { citations = [], searched = false, ...m } = mapped[i];
-    const len = m.text.length + (m.image ? m.image.length : 0);
-    if (kept.length > 0 && total + len > MAX_AI_INPUT_CHARS) break;
+    const len = m.text.length;
+    const imageLen = m.image ? m.image.length : 0;
+    if (kept.length > 0 && (total + len > MAX_AI_INPUT_CHARS || imageTotal + imageLen > MAX_IMAGE_CHARS)) break;
     if (citations.length) {
       const sources = `\n\nViri tega odgovora (naslovi in povezave, ne vsebina strani): ${JSON.stringify(citations)}`;
       const omitted = '\n\nViri tega odgovora so izpuščeni zaradi omejitve konteksta.';
@@ -131,12 +134,13 @@ export function buildAiInput(messages) {
     }
     if (searched) {
       const provenance = '\n\n[Podatek o tem odgovoru: spletno iskanje je bilo izvedeno. To samo po sebi ne pomeni, da je bila vsaka navedena stran odprta.]';
-      if (total + m.text.length + (m.image ? m.image.length : 0) + provenance.length <= MAX_AI_INPUT_CHARS) {
+      if (total + m.text.length + provenance.length <= MAX_AI_INPUT_CHARS) {
         m.text += provenance;
       }
     }
     kept.unshift(m);
-    total += m.text.length + (m.image ? m.image.length : 0);
+    total += m.text.length;
+    imageTotal += imageLen;
   }
   return kept;
 }
