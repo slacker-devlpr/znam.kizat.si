@@ -28,6 +28,7 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   const saved = [];
   const queries = [];
   let regenerating = false;
+  let imageHistory = null;
   t.mock.method(pool, 'query', async (sql, params = []) => {
     if (sql.includes('INSERT INTO rate_limits')) return { rows: [{ count: 1 }] };
     if (sql.startsWith('UPDATE messages m')) {
@@ -47,6 +48,7 @@ test('search preserves card-action retries, suggestions, credits and persisted c
       };
     }
     if (sql.includes('FROM messages m JOIN chats')) {
+      if (imageHistory) return { rows: imageHistory };
       if (regenerating) {
         return { rows: [{ id: 'question', role: 'user', text: 'Original question' }] };
       }
@@ -206,4 +208,16 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.ok(regenerateQueries.some(({ sql, params }) => sql.startsWith('DELETE FROM messages') && params[2] === 'answer'));
   assert.ok(!regenerateQueries.some(({ sql, params }) => sql.startsWith('INSERT INTO messages') && params[2] === 'user'));
   assert.ok(saved.some((params) => params[3] === 'New answer'));
+
+  const image = `data:image/jpeg;base64,${'a'.repeat(16001)}`;
+  imageHistory = [
+    { id: 'question', role: 'user', text: '', image },
+    { id: 'pending', role: 'assistant', text: '', pending: true },
+  ];
+  responses.push([call({ content: 'Slika' }), call({}, { finish_reason: 'stop' })]);
+  const imageEvents = await send({ text: '', image });
+  assert.deepEqual(requests[6].messages.slice(1), [
+    { role: 'user', content: [{ type: 'image_url', image_url: { url: image } }] },
+  ]);
+  assert.ok(imageEvents.some((event) => event.type === 'done'));
 });

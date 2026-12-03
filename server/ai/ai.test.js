@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseCardsJson, buildCardsRetryInput, buildTutorSystemPrompt, streamTutor, streamCardTutor, toApiMessages } from './ai.js';
-import { buildAiInput, MAX_AI_INPUT_CHARS } from '../api/validation.js';
+import { buildAiInput, MAX_AI_INPUT_CHARS, MAX_IMAGE_CHARS } from '../api/validation.js';
 import { extractCitations } from '../api/tutor.js';
 import { readNdjsonStream } from '../../src/features/study/shared/lib/ndjson.js';
 
@@ -141,6 +141,40 @@ test('adds saved sources to their assistant answer in model history', () => {
   assert.deepEqual(longHistory.map((message) => message.role), ['assistant', 'user']);
   assert.match(longHistory[0].text, /Viri tega odgovora so izpuščeni/);
   assert.ok(longHistory.reduce((total, message) => total + message.text.length, 0) <= MAX_AI_INPUT_CHARS);
+});
+
+test('keeps image messages and text history within separate budgets', () => {
+  const image = `data:image/jpeg;base64,${'a'.repeat(MAX_AI_INPUT_CHARS + 1)}`;
+  for (const text of ['', 'Kaj je na sliki?']) {
+    const history = buildAiInput([
+      { role: 'user', text: 'Prejšnje vprašanje' },
+      { role: 'assistant', text: 'Prejšnji odgovor' },
+      { role: 'user', text, image },
+      { role: 'assistant', text: '', pending: true },
+    ]);
+    const apiMessages = toApiMessages(history);
+    assert.deepEqual(apiMessages.map((message) => message.role), ['user', 'assistant', 'user']);
+    assert.deepEqual(apiMessages[2].content, [
+      { type: 'image_url', image_url: { url: image } },
+      ...(text ? [{ type: 'text', text }] : []),
+    ]);
+  }
+
+  const longText = 'a'.repeat(MAX_AI_INPUT_CHARS + 1);
+  assert.equal(buildAiInput([
+    { role: 'user', text: longText },
+    { role: 'assistant', text: '', pending: true },
+  ])[0].text, longText);
+
+  const largeImage = 'a'.repeat(MAX_IMAGE_CHARS);
+  const history = buildAiInput([
+    { role: 'user', text: '', image: largeImage },
+    { role: 'assistant', text: 'Odgovor' },
+    { role: 'user', text: '', image },
+    { role: 'assistant', text: '' },
+  ]);
+  assert.deepEqual(history.map((message) => message.role), ['assistant', 'user']);
+  assert.equal(history[1].image, image);
 });
 
 test('preserves verified search provenance without assuming failed searches or page visits', () => {
