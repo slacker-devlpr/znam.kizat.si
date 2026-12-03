@@ -38,6 +38,7 @@
      svojega ovoja. */
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   /* Pogled med pisanjem vodimo sami; brskalnik naj ne popravlja položaja
      ob rasti ali zlaganju vsebine (scroll anchoring). */
   overflow-anchor: none;

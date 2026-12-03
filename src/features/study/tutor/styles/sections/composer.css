@@ -87,6 +87,7 @@
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   resize: none;
+  overscroll-behavior-y: contain;
 }
 
 .tutor-composer__input::placeholder {
