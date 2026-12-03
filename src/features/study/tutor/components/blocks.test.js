@@ -104,7 +104,7 @@ test('structured blocks render with validation, streaming placeholders and fallb
       chat: {
         id: 'chat',
         title: 'Pogovor',
-        messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', suggestions: ['Primer?', 'Zakaj?'], citations: [{ url: 'https://example.org/', title: 'Vir', cited: false }] }],
+        messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', suggestions: ['Primer?', 'Zakaj?'], citations: [{ url: 'https://example.org/', title: 'Vir' }] }],
       },
       sending: false,
     }));
@@ -112,15 +112,32 @@ test('structured blocks render with validation, streaming placeholders and fallb
     assert.match(conversation, /msg__suggestion/);
     assert.match(conversation, /Primer\?/);
 
-    const emptySearch = renderToStaticMarkup(createElement(TutorConversation, {
+    const uncitedOnly = renderToStaticMarkup(createElement(TutorConversation, {
       chat: {
         id: 'chat',
         title: 'Pogovor',
-        messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', serverToolCalls: [{ calls: [{ status: 'completed' }] }] }],
+        messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', citations: [{ url: 'https://example.org/', title: 'Vir', cited: false }] }],
       },
       sending: false,
     }));
-    assert.match(emptySearch, /msg__sources-toggle/);
+    assert.doesNotMatch(uncitedOnly, /msg__sources-toggle/);
+
+    for (const search of [
+      { searched: true },
+      { serverToolCalls: [{ calls: [{ status: 'completed' }] }] },
+      { searched: true, citations: [{ url: 'https://example.org/', title: 'Vir', cited: false }] },
+    ]) {
+      const emptySearch = renderToStaticMarkup(createElement(TutorConversation, {
+        chat: {
+          id: 'chat',
+          title: 'Pogovor',
+          messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', ...search }],
+        },
+        sending: false,
+      }));
+      assert.doesNotMatch(emptySearch, /msg__sources-toggle/);
+      assert.match(emptySearch, /Kopiraj odgovor/);
+    }
 
     const { CardTutorSheet } = await server.ssrLoadModule('/src/features/study/practice/components/CardTutorSheet.jsx');
     const cardConversation = renderToStaticMarkup(createElement(CardTutorSheet, {

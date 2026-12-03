@@ -24,16 +24,15 @@ import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 const IMAGE_CLOSE_MS = 200;
 
 function messageHasSources(message) {
-  return (Array.isArray(message.citations) && message.citations.length > 0) ||
-    message.searched || (Array.isArray(message.serverToolCalls) && message.serverToolCalls.some(
-      (step) => Array.isArray(step?.calls) && step.calls.some((call) => call?.status === 'completed')
-    ));
+  return Array.isArray(message.citations) && message.citations.some((citation) => citation.cited !== false);
 }
 
 function MessageFooter({ message, showActions, onCopyMessage, onFeedback, onRegenerate, regenerateDisabled, onSpeak, speaking }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
-  const citations = Array.isArray(message.citations) ? message.citations : [];
-  const hasSources = messageHasSources(message);
+  const citations = Array.isArray(message.citations)
+    ? message.citations.filter((citation) => citation.cited !== false)
+    : [];
+  const hasSources = citations.length > 0;
   const feedbackDisabled = String(message.id).startsWith('t-');
   const toggleFeedback = (value) => onFeedback?.(message, message.feedback === value ? null : value);
 
@@ -106,22 +105,15 @@ function MessageFooter({ message, showActions, onCopyMessage, onFeedback, onRege
         )}
       </div>
       {hasSources && sourcesOpen && (
-        <>
-          {citations.some((citation) => citation.cited === false) && (
-            <p>Rezultati iskanja niso nujno uporabljeni v odgovoru.</p>
-          )}
-          {citations.length ? (
-            <ul className="msg__sources-list">
-              {citations.map((citation) => (
-                <li key={citation.url}>
-                  <a href={citation.url} target="_blank" rel="noopener noreferrer">
-                    {citation.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : <p>Iskanje ni vrnilo virov za prikaz.</p>}
-        </>
+        <ul className="msg__sources-list">
+          {citations.map((citation) => (
+            <li key={citation.url}>
+              <a href={citation.url} target="_blank" rel="noopener noreferrer">
+                {citation.title}
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

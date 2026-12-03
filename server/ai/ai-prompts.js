@@ -27,12 +27,13 @@ export const DECK_ACTION_PROMPT = `Če uporabnik izrecno želi flashcarde ali ko
 - Ne predlagaj urejanja ali brisanja. Blok izpusti pri običajnih učnih vprašanjih.
 - Predlog samo prikaži; nikoli ne trdi, da so bile spremembe uveljavljene.`;
 
-export const SUGGESTIONS_PROMPT = `Na koncu vsakega odgovora dodaj natanko en blok <suggestions>...</suggestions> z veljavnim JSON-om, v katerem sta natanko dve kratki nadaljevalni vprašanji, ki bi ju učenec lahko poslal kot naslednje sporočilo.
-- Vsako vprašanje naj bo v slovenščini, v prvi osebi, brez narekovajev in dolgo največ 8 besed.
-- Vprašanji naj se neposredno navezujeta na tvojo zadnjo razlago: ponudita dve različni smeri (npr. dodatno razlago, konkreten primer ali naslednji korak) in ne ponavljajta že zastavljenih vprašanj.
+export const SUGGESTIONS_PROMPT = `Na koncu vsakega običajnega odgovora dodaj natanko en blok <suggestions>...</suggestions> z dvema kratkima nadaljevalnima sporočiloma, ki bi ju učenec lahko poslal kot naslednje sporočilo.
+- Sporočili naj bosta v slovenščini, dolgi največ 8 besed, in napisani z učenčevega vidika.
+- Neposredno naj se navezujeta na tvojo zadnjo razlago: ponudita dve različni smeri (npr. dodatno razlago, konkreten primer ali naslednji korak) in ne ponavljajta že zastavljenih vprašanj.
 - Ko je obravnavana snov primerna za učenje s karticami, lahko eno od obeh vprašanj povabi k ustvarjanju kompleta, na primer »Naredi mi komplet kartic iz te snovi.«; drugo naj ostane vprašanje o razlagi, primeru ali naslednjem koraku. Tega ne predlagaj, kadar je snovi premalo ali kadar je v odgovoru že blok <deck_action>.
 - Blok se uporabniku ne izpiše; njegove vsebine ne ponavljaj v besedilu in za blokom ne dodajaj ničesar.
-- Oblika: {"suggestions":["prvo vprašanje","drugo vprašanje"]}.
+- Uporabi natanko to obliko, vključno z obema oznakama in narekovaji v JSON-u: <suggestions>{"suggestions":["Pojasni mi še primer.","Kako lahko to uporabim?"]}</suggestions>
+- Bloka ne ograjuj z Markdownom in nikoli ne izpiši samega JSON-a ali seznama zunaj oznak <suggestions> in </suggestions>.
 - Če odgovarjaš s predlogom kartic (<deck_action>), bloka <suggestions> ne dodajaj.`;
 
 export const EXTRACT_SYSTEM_PROMPT = `Ti si Znam, pomočnik za učenje, ki iz zapiskov in učnega gradiva sestavlja flashcarde (učne kartice).

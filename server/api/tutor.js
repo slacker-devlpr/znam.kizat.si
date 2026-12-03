@@ -55,13 +55,6 @@ export function extractCitations(annotations) {
   return citations;
 }
 
-function extractSearchResults(results) {
-  return extractCitations(results.map((result) => ({
-    type: 'url_citation',
-    url_citation: result,
-  }))).map((result) => ({ ...result, cited: false }));
-}
-
 export async function handleChatMessage(req, res, user, chatId) {
   // Leave time to persist an interrupted answer before the deployment's
   // 60-second request limit terminates the function.
@@ -200,9 +193,6 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
       if (chunk.type === 'search_result') {
         attempt.citations = extractCitations(chunk.annotations);
-        if (!attempt.citations.length) {
-          attempt.citations = extractSearchResults(chunk.searchResults);
-        }
         attempt.searched = chunk.searched;
         attempt.serverToolCalls = Array.isArray(chunk.serverToolCalls) ? chunk.serverToolCalls : null;
         continue;

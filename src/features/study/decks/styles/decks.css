@@ -839,10 +839,6 @@
   .sheet[data-deck-color] .addchoose__option:hover {
     border-color: var(--deck-accent, var(--accent));
   }
-
-  .sheet[data-deck-color] .card-type-option:not(.card-type-option--selected):hover {
-    border-color: color-mix(in srgb, var(--deck-accent, var(--accent)) 45%, var(--border));
-  }
 }
 
 .sheet[data-deck-color] .btn--primary:active {

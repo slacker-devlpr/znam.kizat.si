@@ -14,7 +14,10 @@ export function parseSuggestionsJson(raw, max = MAX_SUGGESTED_REPLIES) {
   if (typeof raw !== 'string') return [];
 
   let cleaned = raw.trim();
-  cleaned = cleaned.replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
+  const fence = /^(`{3,}|~{3,})[a-zA-Z]*\s*([\s\S]*?)\s*(`{3,}|~{3,})$/.exec(cleaned);
+  if (fence && fence[1][0] === fence[3][0] && fence[3].length >= fence[1].length) {
+    cleaned = fence[2];
+  }
 
   let parsed;
   try {
@@ -120,29 +123,53 @@ function createTaggedSuggestionsParser() {
   };
 }
 
-// Hold only possible JSON fences; normal prose and other code blocks still
-// stream immediately. A bare array is treated as suggestions only at the end
-// of an explanation and only when it contains two short questions.
+// Buffer possible trailing suggestion output without delaying ordinary prose.
 export function createSuggestionsStreamParser() {
   const tagged = createTaggedSuggestionsParser();
   let mode = 'line';
   let probe = '';
   let candidate = '';
-  let otherFence = false;
+  let candidateKind = '';
+  let fenceLength = 0;
+  let fenceChar = '';
+  let fenceLanguage = '';
+  let jsonInString = false;
+  let jsonEscaped = false;
+  let objectDepth = 0;
+  let otherFence = null;
   let hasVisibleText = false;
 
   const emit = (text) => {
     if (text.trim()) hasVisibleText = true;
     return tagged.push(text).text;
   };
-  const openingPrefix = (text) => /^ {0,3}`{0,3}(?:[a-zA-Z]*[ \t]*\r?)?$/.test(text);
-  const closeFence = (text) => /(?:^|\n) {0,3}`{3}[ \t]*\r?\n$/.test(text);
+  const openingPrefix = (text) => /^(?: {0,8}|\t)?(?:`{0,2}|~{0,2})$/.test(text) ||
+    (text.length <= 200 && /^ {0,3}(?:`{3,}|~{3,})[^\r\n]*\r?$/.test(text));
+  const closeFence = (text) => new RegExp(`(?:^|\\n) {0,3}${fenceChar}{${fenceLength},}[ \\t]*\\r?\\n$`).test(text);
+  const objectProbe = (text) => {
+    if (!/^[ \t]*\{/.test(text)) return '';
+    const prefix = text.replace(/^[ \t]*\{\s*/, '{');
+    if ('{"suggestions"'.startsWith(prefix) || /^\{"suggestions"\s*$/.test(prefix)) return 'prefix';
+    return /^\{"suggestions"\s*:$/.test(prefix) ? 'start' : '';
+  };
+
+  const parseQuestionArray = (body) => {
+    try {
+      const list = JSON.parse(body);
+      if (Array.isArray(list) && list.length === 2 && list.every(
+        (item) => typeof item === 'string' && item.trim().length <= MAX_SUGGESTION_CHARS && /[.?!]$/.test(item.trim())
+      ) && list.some((item) => item.trim().endsWith('?'))) return parseSuggestionsJson(body);
+    } catch {
+      // Not a JSON question array.
+    }
+    return [];
+  };
 
   return {
     push(delta) {
       let output = '';
       for (const char of delta) {
-        if (mode === 'candidate' || mode === 'closed') {
+        if (mode === 'candidate' || mode === 'closed' || mode === 'array' || mode === 'object') {
           if (mode === 'closed' && !/\s/.test(char)) {
             output += emit(candidate);
             candidate = '';
@@ -150,10 +177,27 @@ export function createSuggestionsStreamParser() {
           } else {
             candidate += char;
             if (mode === 'candidate' && closeFence(candidate)) mode = 'closed';
+            if (mode === 'array' || mode === 'object') {
+              if (mode === 'array' && !jsonInString) {
+                const afterOpen = candidate.slice(candidate.indexOf('[') + 1);
+                if (!afterOpen.trimStart().startsWith('"') && afterOpen.trim()) {
+                  output += emit(candidate);
+                  candidate = '';
+                  mode = char === '\n' ? 'line' : 'ordinary';
+                  continue;
+                }
+              }
+              if (jsonInString && jsonEscaped) jsonEscaped = false;
+              else if (jsonInString && char === '\\') jsonEscaped = true;
+              else if (char === '"') jsonInString = !jsonInString;
+              else if (!jsonInString && mode === 'array' && char === ']') mode = 'closed';
+              else if (!jsonInString && mode === 'object' && char === '{') objectDepth += 1;
+              else if (!jsonInString && mode === 'object' && char === '}' && --objectDepth === 0) mode = 'closed';
+            }
             if (candidate.length > MAX_BLOCK_CHARS) {
               output += emit(candidate);
               candidate = '';
-              otherFence = mode === 'candidate';
+              otherFence = mode === 'candidate' ? { char: fenceChar, length: fenceLength } : null;
               mode = 'line';
             }
             continue;
@@ -167,17 +211,42 @@ export function createSuggestionsStreamParser() {
         }
 
         probe += char;
-        if (char === '\n') {
-          const fence = /^ {0,3}`{3}([^`\r\n]*)\r?\n$/.exec(probe);
-          if (fence && otherFence && !fence[1].trim()) {
-            otherFence = false;
+        const object = !otherFence && hasVisibleText && probe.length <= MAX_BLOCK_CHARS
+          ? objectProbe(probe)
+          : '';
+        if (!otherFence && hasVisibleText && /^(?: {0,8}|\t)?\[$/.test(probe)) {
+          candidate = probe;
+          candidateKind = 'array';
+          jsonInString = false;
+          jsonEscaped = false;
+          probe = '';
+          mode = 'array';
+        } else if (object === 'start') {
+          candidate = probe;
+          candidateKind = 'object';
+          jsonInString = false;
+          jsonEscaped = false;
+          objectDepth = 1;
+          probe = '';
+          mode = 'object';
+        } else if (object === 'prefix') {
+          continue;
+        } else if (char === '\n') {
+          const fence = /^ {0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n$/.exec(probe);
+          if (fence && otherFence && fence[1][0] === otherFence.char &&
+              fence[1].length >= otherFence.length && !fence[2].trim()) {
+            otherFence = null;
             output += emit(probe);
           } else if (fence && !otherFence) {
-            if (/^(?:json)?[ \t]*$/i.test(fence[1])) {
+            if (/^(?:json|text|plaintext|suggestions)?[ \t]*$/i.test(fence[2])) {
               candidate = probe;
+              candidateKind = 'fence';
+              fenceLength = fence[1].length;
+              fenceChar = fence[1][0];
+              fenceLanguage = fence[2].trim().toLowerCase();
               mode = 'candidate';
             } else {
-              otherFence = true;
+              otherFence = { char: fence[1][0], length: fence[1].length };
               output += emit(probe);
             }
           } else {
@@ -196,20 +265,20 @@ export function createSuggestionsStreamParser() {
       let text = '';
       let suggestions = [];
       if (candidate) {
-        const match = /^ {0,3}`{3}(?:json)?[ \t]*\r?\n([\s\S]*?)\n {0,3}`{3}[ \t]*(?:\r?\n)?\s*$/i.exec(candidate);
-        const body = match?.[1].trim();
+        const match = candidateKind !== 'fence' ? null : new RegExp(
+          `^ {0,3}${fenceChar}{${fenceLength}}(?:json|text|plaintext|suggestions)?[ \\t]*\\r?\\n([\\s\\S]*?)\\n {0,3}${fenceChar}{${fenceLength},}[ \\t]*(?:\\r?\\n)?\\s*$`,
+          'i'
+        ).exec(candidate);
+        const body = candidateKind !== 'fence' ? candidate.trim() : match?.[1].trim();
         const taggedBlock = body?.match(/^<suggestions>\s*([\s\S]*?)\s*<\/suggestions>$/);
         if (taggedBlock) {
           suggestions = parseSuggestionsJson(taggedBlock[1]);
         } else if (hasVisibleText && body?.startsWith('[')) {
-          try {
-            const list = JSON.parse(body);
-            if (Array.isArray(list) && list.length === 2 && list.every(
-              (item) => typeof item === 'string' && item.trim().length <= MAX_SUGGESTION_CHARS && item.trim().endsWith('?')
-            )) suggestions = parseSuggestionsJson(body);
-          } catch {
-            // It is ordinary code, not a valid suggestions array.
-          }
+          suggestions = candidateKind === 'fence' && fenceLanguage === 'suggestions'
+            ? parseSuggestionsJson(body)
+            : parseQuestionArray(body);
+        } else if (hasVisibleText && body?.startsWith('{')) {
+          suggestions = parseSuggestionsJson(body);
         }
         if (!suggestions.length && !taggedBlock) text += emit(candidate);
       }

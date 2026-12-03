@@ -44,6 +44,12 @@
   color: var(--accent);
 }
 
+@media (hover: hover) {
+  .card-type-option:not(.card-type-option--selected):hover {
+    border-color: color-mix(in srgb, var(--deck-accent, var(--accent)) 45%, var(--border));
+  }
+}
+
 .card-type-option strong {
   color: var(--text);
   font-size: var(--fs-small);

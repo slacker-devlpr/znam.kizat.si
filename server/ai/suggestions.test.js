@@ -156,17 +156,81 @@ test('extracts trailing fenced question arrays without leaking them during strea
   }
 });
 
+test('extracts untagged and indented question arrays and longer JSON fences', () => {
+  const questions = '["Kaj točno dela KIZAT?", "Kje lahko izvem več o KIZAT?"]';
+  for (const suffix of [
+    questions,
+    `    ${questions}`,
+    `\t${questions}`,
+    `\`\`\`\`json\n${questions}\n\`\`\`\``,
+    '```json\n{"suggestions":["Primer?","Še več?"]}\n```',
+  ]) {
+    const result = streamThroughBoth(`Razlaga.\n\n${suffix}`);
+    assert.equal(result.visible, 'Razlaga.\n\n');
+    assert.deepEqual(result.suggestions, suffix.includes('"suggestions"')
+      ? ['Primer?', 'Še več?']
+      : ['Kaj točno dela KIZAT?', 'Kje lahko izvem več o KIZAT?']);
+  }
+});
+
+test('extracts suggestion output in alternate Markdown fences and untagged JSON objects', () => {
+  const questions = '["Kdaj je Rok Potočnik postal direktor?", "Kdo je lastnik podjetja KATIZ?"]';
+  for (const suffix of [
+    `~~~json\n${questions}\n~~~`,
+    `\`\`\`suggestions\n${questions}\n\`\`\``,
+    `\`\`\`text\n${questions}\n\`\`\``,
+    `{"suggestions":${questions}}`,
+    `{\n  "suggestions": ${questions}\n}`,
+  ]) {
+    const result = streamThroughBoth(`Razlaga.\n\n${suffix}`);
+    assert.equal(result.visible, 'Razlaga.\n\n', suffix);
+    assert.deepEqual(result.suggestions, [
+      'Kdaj je Rok Potočnik postal direktor?', 'Kdo je lastnik podjetja KATIZ?',
+    ], suffix);
+  }
+});
+
+test('accepts a suggested instruction alongside a question in a trailing array', () => {
+  const result = streamThroughBoth('Razlaga.\n\n["Pojasni mi še primer.", "Kako to deluje?"]');
+  assert.equal(result.visible, 'Razlaga.\n\n');
+  assert.deepEqual(result.suggestions, ['Pojasni mi še primer.', 'Kako to deluje?']);
+});
+
+test('handles brackets and escaped quotes inside untagged suggestions', () => {
+  const suggestions = ['Kaj pomeni "}"?', 'Kako deluje [x]?'];
+  for (const payload of [JSON.stringify(suggestions), JSON.stringify({ suggestions })]) {
+    const result = streamThroughBoth(`Razlaga.\n\n${payload}`);
+    assert.equal(result.visible, 'Razlaga.\n\n');
+    assert.deepEqual(result.suggestions, suggestions);
+  }
+});
+
 test('preserves ordinary code examples and fenced arrays followed by more text', () => {
   for (const input of [
     'Primer:\n```json\n["a", "b"]\n```',
     'Primer:\n```json\n["A?", "B?"]\n```\n\nNadaljevanje.',
     '```json\n["A?", "B?"]\n```',
     'Razlaga:\n```graph\n{"series":[]}\n```',
+    'Primer:\n    ["A?", "B?"]\nNadaljevanje.',
+    'Primer:\n```js\n["A?", "B?"]\n```',
+    'Primer:\n~~~javascript\n["A?", "B?"]\n~~~',
+    'Primer:\n~~~~javascript\n~~~\n["A?", "B?"]\n~~~~',
+    'Primer:\n```c++\n["A?", "B?"]\n```',
+    'Primer:\n{"other": ["A?", "B?"]}',
   ]) {
     const result = streamThroughBoth(input);
     assert.equal(result.visible, input);
     assert.deepEqual(result.suggestions, []);
   }
+});
+
+test('streams markdown links and text following a question array', () => {
+  const linkParser = createSuggestionsStreamParser();
+  assert.equal(linkParser.push('Razlaga.\n[Vir](https://example.org)').text, 'Razlaga.\n[Vir](https://example.org)');
+
+  const arrayParser = createSuggestionsStreamParser();
+  assert.equal(arrayParser.push('Razlaga.\n["A?", "B?"]\nNadaljevanje.').text, 'Razlaga.\n["A?", "B?"]\nNadaljevanje.');
+  assert.deepEqual(arrayParser.finish().suggestions, []);
 });
 
 test('extracts a suggestions tag wrapped in a fence', () => {
@@ -175,6 +239,16 @@ test('extracts a suggestions tag wrapped in a fence', () => {
   );
   assert.equal(result.visible, 'Razlaga.\n');
   assert.deepEqual(result.suggestions, ['Primer?', 'Še več?']);
+});
+
+test('extracts fenced JSON inside suggestion tags', () => {
+  for (const fence of ['~~~', '````']) {
+    const result = streamThroughBoth(
+      `Razlaga.\n<suggestions>\n${fence}json\n["Primer?", "Še več?"]\n${fence}\n</suggestions>`
+    );
+    assert.equal(result.visible, 'Razlaga.\n');
+    assert.deepEqual(result.suggestions, ['Primer?', 'Še več?']);
+  }
 });
 
 test('closes oversized suggestions blocks without swallowing following text', () => {

@@ -236,14 +236,49 @@ test('search preserves card-action retries, suggestions, credits and persisted c
     call({ content: 'Novice.<suggestions>["Kaj je novo?","Kdaj je bilo?"]</suggestions>' }),
     call({ server_tool_calls: [{ index: 0, calls: [searchCall] }] }, { finish_reason: 'stop' }),
   ]);
-  const fallbackEvents = await send();
-  assert.deepEqual(fallbackEvents.find((event) => event.type === 'citations'), {
+  const noCitationEvents = await send();
+  assert.deepEqual(noCitationEvents.find((event) => event.type === 'citations'), {
     type: 'citations',
-    citations: [{ url: 'https://news.example/article', title: 'Novice', cited: false }],
+    citations: [],
     searched: true,
   });
-  assert.deepEqual(JSON.parse(saved.at(-1)[7]), fallbackEvents.find((event) => event.type === 'citations').citations);
-  assert.equal(fallbackEvents.find((event) => event.type === 'done').assistantMessage.pending, false);
+  assert.equal(saved.at(-1)[7], null);
+  assert.equal(noCitationEvents.find((event) => event.type === 'done').assistantMessage.pending, false);
+
+  responses.push([
+    call({}, { server_tool_event: { type: 'call_completed', step: 0, call: searchCall } }),
+    call({ content: 'Povzetek.', annotations: [citation] }),
+    call({ server_tool_calls: [{ index: 0, calls: [searchCall] }] }, { finish_reason: 'stop' }),
+  ]);
+  const citedEvents = await send();
+  assert.deepEqual(citedEvents.find((event) => event.type === 'citations').citations, [
+    { url: 'https://example.org/', title: 'Vir' },
+  ]);
+  assert.deepEqual(JSON.parse(saved.at(-1)[7]), citedEvents.find((event) => event.type === 'citations').citations);
+
+  responses.push([
+    call({ content: 'Razlaga.\n\n    ["Kaj točno dela KIZAT?", "Kje lahko izvem več o KIZAT?"]' }),
+    call({}, { finish_reason: 'stop' }),
+  ]);
+  const untagged = await send();
+  assert.equal(untagged.filter((event) => event.type === 'text').map((event) => event.delta).join(''), 'Razlaga.\n\n');
+  assert.deepEqual(untagged.find((event) => event.type === 'suggestions').suggestions, [
+    'Kaj točno dela KIZAT?', 'Kje lahko izvem več o KIZAT?',
+  ]);
+  assert.deepEqual(JSON.parse(saved.at(-1)[6]), untagged.find((event) => event.type === 'suggestions').suggestions);
+
+  responses.push([
+    call({ content: 'Razlaga.\n\n~~~' }),
+    call({ content: 'json\n["Kdaj je Rok Potočnik postal direktor?",' }),
+    call({ content: ' "Kdo je lastnik podjetja KATIZ?"]\n~~~' }),
+    call({}, { finish_reason: 'stop' }),
+  ]);
+  const fenced = await send();
+  assert.equal(fenced.filter((event) => event.type === 'text').map((event) => event.delta).join(''), 'Razlaga.\n\n');
+  assert.deepEqual(fenced.find((event) => event.type === 'suggestions').suggestions, [
+    'Kdaj je Rok Potočnik postal direktor?', 'Kdo je lastnik podjetja KATIZ?',
+  ]);
+  assert.deepEqual(JSON.parse(saved.at(-1)[6]), fenced.find((event) => event.type === 'suggestions').suggestions);
 
   responses.push([call({ content: 'Shranjeno kljub prekinitvi.' }), call({}, { finish_reason: 'stop' })]);
   const disconnected = Readable.from([JSON.stringify({ text: 'Vprašanje' })]);
