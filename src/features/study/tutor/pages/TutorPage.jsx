@@ -408,7 +408,13 @@ export function TutorPage({
     const el = scrollRef.current;
     if (el && activeChat) {
       stickToBottomRef.current = true;
-      el.scrollTop = el.scrollHeight;
+      // Defer scroll until interactive elements (quiz, graph, flowchart) have been laid out.
+      let raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          el.scrollTop = el.scrollHeight;
+        });
+      });
+      return () => cancelAnimationFrame(raf);
     }
   }, [activeChat?.id]);
 
