@@ -28,8 +28,24 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   const saved = [];
   const queries = [];
   let regenerating = false;
-  t.mock.method(pool, 'query', async (sql) => {
+  t.mock.method(pool, 'query', async (sql, params = []) => {
     if (sql.includes('INSERT INTO rate_limits')) return { rows: [{ count: 1 }] };
+    if (sql.startsWith('UPDATE messages m')) {
+      saved.push(params);
+      return {
+        rows: [{
+          id: params[0],
+          role: 'assistant',
+          text: params[3],
+          reasoning: params[4],
+          deck_action: params[5] ? JSON.parse(params[5]) : null,
+          suggestions: params[6] ? JSON.parse(params[6]) : null,
+          citations: params[7] ? JSON.parse(params[7]) : null,
+          server_tool_calls: params[8] ? JSON.parse(params[8]) : null,
+          pending: false,
+        }],
+      };
+    }
     if (sql.includes('FROM messages m JOIN chats')) {
       if (regenerating) {
         return { rows: [{ id: 'question', role: 'user', text: 'Original question' }] };
@@ -40,8 +56,8 @@ test('search preserves card-action retries, suggestions, credits and persisted c
             id: 'assistant-message',
             role: 'assistant',
             text: saved[0][3],
-            citations: saved[0][10] ? JSON.parse(saved[0][10]) : null,
-            server_tool_calls: JSON.parse(saved[0][11]),
+            citations: saved[0][7] ? JSON.parse(saved[0][7]) : null,
+            server_tool_calls: JSON.parse(saved[0][8]),
           }] : []),
           { id: 'user-message', role: 'user', text: 'Vprašanje' },
         ],
@@ -57,6 +73,7 @@ test('search preserves card-action retries, suggestions, credits and persisted c
       if (sql.includes('FROM messages target')) {
         return { rows: [{
           position: 1, target_id: 'answer', user_id: 'question', user_role: 'user',
+          user_position: 0,
           user_text: 'Original question', user_image: null,
         }] };
       }
@@ -129,6 +146,7 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   const accepted = searched.find((event) => event.type === 'tokens');
   assert.equal(accepted.userMessage.role, 'user');
   assert.equal(typeof accepted.userMessage.id, 'string');
+  assert.equal(typeof accepted.assistantMessageId, 'string');
   assert.equal(accepted.tokens, 9);
   assert.equal(requests.length, 2);
   assert.deepEqual(requests.map((request) => request.tools), [
@@ -147,11 +165,11 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.equal(searched.find((event) => event.type === 'done').deckAction.type, 'add_cards');
   assert.equal(searched.find((event) => event.type === 'done').tokens, 9);
   assert.equal(saved[0][3], streamedText);
-  assert.deepEqual(JSON.parse(saved[0][10]), [
+  assert.deepEqual(JSON.parse(saved[0][7]), [
     { url: 'https://example.org/', title: 'Vir' },
     { url: 'https://example.org/a(b)', title: 'Vir [A]' },
   ]);
-  assert.deepEqual(JSON.parse(saved[0][11]), toolCalls);
+  assert.deepEqual(JSON.parse(saved[0][8]), toolCalls);
 
   const ordinary = await send({ webSearch: false });
   assert.deepEqual(requests[2].tools, [{ type: 'deepseek_web_search' }]);
@@ -164,7 +182,7 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.deepEqual(priorAnswer.server_tool_calls, toolCalls);
   assert.deepEqual(ordinary.find((event) => event.type === 'suggestions').suggestions, ['Primer?', 'Še več?']);
   assert.equal(ordinary.find((event) => event.type === 'done').tokens, 9);
-  assert.equal(saved[1][10], null);
+  assert.equal(saved[1][7], null);
   assert.match(requests[2].messages[0].content, /<suggestions>/);
 
   const disabled = await send({ suggestionsEnabled: false });
@@ -173,7 +191,7 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.doesNotMatch(requests[4].messages[0].content, /<suggestions>/);
   assert.equal(disabled.some((event) => event.type === 'suggestions'), false);
   assert.doesNotMatch(disabled.filter((event) => event.type === 'text').map((event) => event.delta).join(''), /<suggestions>/);
-  assert.equal(saved[2][7], null);
+  assert.equal(saved[2][6], null);
   regenerating = true;
   const previousQueryCount = queries.length;
   const events = await send({ regenerateMessageId: 'answer', text: 'Injected text' });
@@ -187,5 +205,5 @@ test('search preserves card-action retries, suggestions, credits and persisted c
   assert.ok(!JSON.stringify(aiRequest.messages).includes('Injected text'));
   assert.ok(regenerateQueries.some(({ sql, params }) => sql.startsWith('DELETE FROM messages') && params[2] === 'answer'));
   assert.ok(!regenerateQueries.some(({ sql, params }) => sql.startsWith('INSERT INTO messages') && params[2] === 'user'));
-  assert.ok(regenerateQueries.some(({ sql, params }) => sql.startsWith('INSERT INTO messages') && params[2] === 'assistant' && params[3] === 'New answer'));
+  assert.ok(saved.some((params) => params[3] === 'New answer'));
 });

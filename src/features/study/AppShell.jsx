@@ -40,6 +40,11 @@ function PracticeScreen({ preloadedPage, ...props }) {
   return <Page {...props} />;
 }
 
+function TutorScreen({ preloadedPage, ...props }) {
+  const [Page] = useState(() => preloadedPage || LazyTutorPage);
+  return <Page {...props} />;
+}
+
 export function AppShell({ user, onSignOut, initialDecksRequest }) {
   const swipeStartRef = useRef(null);
   const installPromptRequestRef = useRef(null);
@@ -258,25 +263,6 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
       );
     }
 
-    if (page === 'tutor') {
-      const TutorPage = tutorPage || LazyTutorPage;
-      return (
-        <TutorPage
-          onChatOpenChange={setChatOpen}
-          onToast={showToast}
-          onTokensChange={applyTokens}
-          tokens={tokens}
-          nextTopUpHours={nextTopUpHours}
-          decks={decks}
-          onApplyDeckAction={applyTutorDeckAction}
-          suggestionsEnabled={suggestionsEnabled}
-          chatHistory={chatHistory}
-          setChatHistory={setChatHistory}
-          onSignOut={onSignOut}
-        />
-      );
-    }
-
     if (page === 'decks' && activeDeck) {
       const DeckDetailPage = deckDetailPage || LazyDeckDetailPage;
       return (
@@ -358,11 +344,35 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
         nextTopUpHours={nextTopUpHours}
       />
       <main className="app__main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        {page !== 'tutor' && (
+          <div
+            key={page}
+            className={`page-transition${pageTransition ? ` page-transition--${pageTransition}` : ''}`}
+          >
+            <Suspense fallback={null}>{renderPageContent()}</Suspense>
+          </div>
+        )}
+        {/* Keep TutorPage mounted so a stream survives navigation away and back. */}
         <div
-          key={page}
+          hidden={page !== 'tutor'}
           className={`page-transition${pageTransition ? ` page-transition--${pageTransition}` : ''}`}
         >
-          <Suspense fallback={null}>{renderPageContent()}</Suspense>
+          <Suspense fallback={null}>
+            <TutorScreen
+              preloadedPage={tutorPage}
+              onChatOpenChange={setChatOpen}
+              onToast={showToast}
+              onTokensChange={applyTokens}
+              tokens={tokens}
+              nextTopUpHours={nextTopUpHours}
+              decks={decks}
+              onApplyDeckAction={applyTutorDeckAction}
+              suggestionsEnabled={suggestionsEnabled}
+              chatHistory={chatHistory}
+              setChatHistory={setChatHistory}
+              onSignOut={onSignOut}
+            />
+          </Suspense>
         </div>
       </main>
       <BottomPillNav page={page} onNavigate={navigate} />

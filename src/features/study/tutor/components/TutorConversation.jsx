@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
-import { fixMathDelimiters } from '../lib/tutor.js';
 import { getSpeechText, splitSpeechText } from '../lib/speech.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
@@ -274,7 +273,6 @@ export function TutorConversation({
           type="button"
           className="icon-btn icon-btn--small tutor__back"
           onClick={onBack}
-          disabled={sending}
           aria-label="Nazaj"
         >
           <ChevronLeft size={24.2} strokeWidth={1.75} aria-hidden="true" />
@@ -366,7 +364,7 @@ export function TutorConversation({
                   />
                 )}
                 {message.text ? (
-                  <Markdown streaming={isLast && sending}>{fixMathDelimiters(message.text)}</Markdown>
+                  <Markdown streaming={isLast && sending}>{message.text}</Markdown>
                 ) : null}
               </div>
               <div className="msg__details">

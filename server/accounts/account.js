@@ -108,14 +108,16 @@ export async function spendTokensForTutorMessage(
     }
 
     let id;
+    let userPosition;
     if (regenerateMessageId) {
       const { rows: targetRows } = await client.query(
         `SELECT target.position, target.id AS target_id,
                 previous.id AS user_id, previous.role AS user_role,
+                previous.position AS user_position,
                 previous.text AS user_text, previous.image AS user_image
            FROM messages target
            JOIN LATERAL (
-             SELECT id, role, text, image FROM messages
+             SELECT id, role, text, image, position FROM messages
               WHERE chat_id = target.chat_id
                 AND (position, id) < (target.position, target.id)
               ORDER BY position DESC, id DESC LIMIT 1
@@ -133,6 +135,7 @@ export async function spendTokensForTutorMessage(
         [chatId, target.position, target.target_id]
       );
       id = target.user_id;
+      userPosition = target.user_position;
       message = { role: 'user', text: target.user_text, image: target.user_image };
     } else if (editMessageId) {
       const { rows: editRows } = await client.query(
@@ -157,6 +160,7 @@ export async function spendTokensForTutorMessage(
         [message.text || '', message.image || null, editMessageId, chatId]
       );
       id = editMessageId;
+      userPosition = editRows[0].position;
     }
 
     const remaining = topped.tokens - TUTOR_COST;
@@ -171,6 +175,7 @@ export async function spendTokensForTutorMessage(
         [chatId]
       );
       id = message.id || crypto.randomUUID();
+      userPosition = posRows[0].next;
       await client.query(
         `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -186,6 +191,13 @@ export async function spendTokensForTutorMessage(
         ]
       );
     }
+    const assistantId = crypto.randomUUID();
+    await client.query(
+      `INSERT INTO messages (
+         id, chat_id, role, text, pending, position, created_at
+       ) VALUES ($1, $2, 'assistant', '', TRUE, $3, $4)`,
+      [assistantId, chatId, userPosition + 1, Date.now()]
+    );
     await client.query('UPDATE chats SET updated_at = $2 WHERE id = $1', [chatId, Date.now()]);
     await client.query('COMMIT');
     return {
@@ -196,6 +208,12 @@ export async function spendTokensForTutorMessage(
         text: message.text || '',
         image: message.image || null,
         reasoning: message.reasoning || null,
+      },
+      assistantMessage: {
+        id: assistantId,
+        role: 'assistant',
+        text: '',
+        pending: true,
       },
     };
   } catch (err) {

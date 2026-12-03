@@ -128,6 +128,7 @@ export function initDb() {
         ALTER TABLE messages ADD COLUMN IF NOT EXISTS citations JSONB;
         ALTER TABLE messages ADD COLUMN IF NOT EXISTS server_tool_calls JSONB;
         ALTER TABLE messages ADD COLUMN IF NOT EXISTS feedback TEXT;
+        ALTER TABLE messages ADD COLUMN IF NOT EXISTS pending BOOLEAN NOT NULL DEFAULT FALSE;
       `);
       await p.query(`
         CREATE TABLE IF NOT EXISTS verification_codes (

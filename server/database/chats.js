@@ -145,7 +145,7 @@ export async function listMessages(userId, chatId) {
   const { rows } = await getPool().query(
     `SELECT m.id, m.role, m.text, m.image, m.reasoning,
             m.deck_action, m.deck_action_decision, m.deck_action_applied, m.suggestions,
-            m.citations, m.server_tool_calls, m.feedback
+            m.citations, m.server_tool_calls, m.feedback, m.pending
        FROM messages m JOIN chats c ON c.id = m.chat_id
       WHERE m.chat_id = $1 AND c.user_id = $2
         AND c.deleted_at IS NULL
@@ -165,7 +165,56 @@ export async function listMessages(userId, chatId) {
     citations: r.citations || [],
     serverToolCalls: r.server_tool_calls || null,
     feedback: r.feedback || null,
+    pending: r.pending === true,
   }));
+}
+
+export async function completeAssistantMessage(userId, chatId, id, message) {
+  const { rows } = await getPool().query(
+    `UPDATE messages m
+        SET text = $4,
+            reasoning = $5,
+            deck_action = $6::jsonb,
+            suggestions = $7::jsonb,
+            citations = $8::jsonb,
+            server_tool_calls = $9::jsonb,
+            pending = FALSE
+       FROM chats c
+      WHERE m.id = $1 AND m.chat_id = $2 AND c.id = m.chat_id
+        AND c.user_id = $3 AND c.deleted_at IS NULL AND m.role = 'assistant'
+      RETURNING m.id, m.role, m.text, m.reasoning, m.deck_action,
+                m.suggestions, m.citations, m.server_tool_calls, m.pending`,
+    [
+      id,
+      chatId,
+      userId,
+      message.text || '',
+      message.reasoning || null,
+      message.deckAction ? JSON.stringify(message.deckAction) : null,
+      Array.isArray(message.suggestions) && message.suggestions.length
+        ? JSON.stringify(message.suggestions)
+        : null,
+      Array.isArray(message.citations) && message.citations.length
+        ? JSON.stringify(message.citations)
+        : null,
+      Array.isArray(message.serverToolCalls) && message.serverToolCalls.length
+        ? JSON.stringify(message.serverToolCalls)
+        : null,
+    ]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    role: row.role,
+    text: row.text,
+    reasoning: row.reasoning,
+    deckAction: row.deck_action,
+    suggestions: row.suggestions || [],
+    citations: row.citations || [],
+    serverToolCalls: row.server_tool_calls || null,
+    pending: false,
+  };
 }
 
 // feedback: 'like', 'dislike' ali null (odstrani oceno).

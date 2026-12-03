@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Bot, Sparkles } from 'lucide-react';
 import { Sheet } from '../../shared/components/Sheet.jsx';
 import { Markdown } from '../../tutor/components/Markdown.jsx';
-import { fixMathDelimiters } from '../../tutor/lib/tutor.js';
 import { hoursLabel, makeId } from '../../shared/lib/utils.js';
 import { TOKEN_CAP } from '../../shared/content.js';
 import { CARD_TUTOR_COST, buildCardContext, sendCardTutorMessage } from '../lib/cardTutor.js';
@@ -211,7 +210,7 @@ export function CardTutorSheet({
                   </span>
                 ) : message.text ? (
                   <Markdown streaming={sending && message.id === lastId}>
-                    {fixMathDelimiters(message.text)}
+                    {message.text}
                   </Markdown>
                 ) : null}
               </div>

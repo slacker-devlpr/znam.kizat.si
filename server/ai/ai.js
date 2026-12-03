@@ -18,6 +18,7 @@ const MODEL = 'deepseek-flash';
 // Največja dolžina izpisa pri pretvorbi datoteke v flashcarde. Podvojeno s
 // prvotnih 8192, da ima model dovolj prostora tudi brez omejitve števila kartic.
 const EXTRACT_MAX_TOKENS = 16384;
+const TUTOR_MAX_TOKENS = 16384;
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff']);
 
 let client = null;
@@ -61,11 +62,16 @@ export function toApiMessages(messages) {
 }
 
 // Asinhroni generator: od modela oddaja { type: 'reasoning'|'text', delta }.
-async function* streamCompletion(apiMessages, thinking, webSearch = false) {
+async function* streamCompletion(
+  apiMessages,
+  thinking,
+  webSearch = false,
+  maxTokens = 8192
+) {
   const client = getClient();
   const stream = await client.chat.completions.create({
     model: MODEL,
-    max_tokens: 8192,
+    max_tokens: maxTokens,
     messages: apiMessages,
     stream: true,
     thinking: { type: thinking },
@@ -92,16 +98,23 @@ async function* streamCompletion(apiMessages, thinking, webSearch = false) {
       yield { type: 'search_status', active: pendingCalls.size > 0 };
     }
     const delta = choice?.delta;
-    if (!delta) continue;
-    if (delta.reasoning_content) yield { type: 'reasoning', delta: delta.reasoning_content };
-    if (delta.content) yield { type: 'text', delta: delta.content };
-    if (webSearch && Array.isArray(delta.annotations)) annotations.push(...delta.annotations);
-    if (webSearch && delta.server_tool_calls) serverToolCalls = delta.server_tool_calls;
+    if (delta) {
+      if (delta.reasoning_content) yield { type: 'reasoning', delta: delta.reasoning_content };
+      if (delta.content) yield { type: 'text', delta: delta.content };
+      if (webSearch && Array.isArray(delta.annotations)) annotations.push(...delta.annotations);
+      if (webSearch && delta.server_tool_calls) serverToolCalls = delta.server_tool_calls;
+    }
     if (webSearch && choice.finish_reason) {
-      if (choice.finish_reason !== 'stop') {
+      if (choice.finish_reason === 'stop') {
+        finished = true;
+      } else if (choice.finish_reason === 'length') {
+        finished = true;
+        yield { type: 'search_truncated' };
+      } else if (choice.finish_reason === 'content_filter') {
+        throw new Error('Odgovor z iskanjem je bil ustavljen zaradi varnostnega filtra. Poskusi znova.');
+      } else if (choice.finish_reason !== 'tool_calls') {
         throw new Error('Odgovor z iskanjem ni bil dokončan. Poskusi znova.');
       }
-      finished = true;
     }
   }
   if (webSearch && !finished) {
@@ -133,7 +146,8 @@ export async function* streamTutor(messages, { suggestionsEnabled = true } = {})
       ...toApiMessages(messages),
     ],
     'enabled',
-    true
+    true,
+    TUTOR_MAX_TOKENS
   );
 }
 

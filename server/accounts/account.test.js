@@ -54,8 +54,16 @@ test('editing a tutor message replaces it and removes all later progress atomica
     )
   );
   assert.ok(queries.some(({ sql }) => sql.startsWith('UPDATE messages SET text')));
+  assert.ok(queries.some(({ sql, params }) =>
+    sql.includes("VALUES ($1, $2, 'assistant', '', TRUE") &&
+    params[2] === 4
+  ));
+  assert.equal(result.assistantMessage.pending, true);
+  assert.equal(typeof result.assistantMessage.id, 'string');
   assert.ok(queries.some(({ sql }) => sql === 'COMMIT'));
-  assert.ok(!queries.some(({ sql }) => sql.startsWith('INSERT INTO messages')));
+  assert.ok(!queries.some(({ sql }) => (
+    sql.startsWith('INSERT INTO messages') && !sql.includes("'assistant'")
+  )));
 });
 
 test('regeneration charges once, keeps the original user message and removes the target and later messages', async (t) => {
@@ -65,6 +73,7 @@ test('regeneration charges once, keeps the original user message and removes the
       target_id: 'answer',
       user_id: 'question',
       user_role: 'user',
+      user_position: 3,
       user_text: '',
       user_image: 'data:image/png;base64,abc',
     },
@@ -81,7 +90,10 @@ test('regeneration charges once, keeps the original user message and removes the
     sql.includes('(position, id) >=') &&
     params[0] === 'chat' && params[1] === 4 && params[2] === 'answer'
   ));
-  assert.ok(!queries.some(({ sql }) => sql.startsWith('UPDATE messages SET text') || sql.startsWith('INSERT INTO messages')));
+  assert.ok(queries.some(({ sql }) => (
+    sql.includes('INSERT INTO messages') && sql.includes("'assistant'")
+  )));
+  assert.ok(!queries.some(({ sql }) => sql.startsWith('UPDATE messages SET text')));
   assert.ok(queries.some(({ sql }) => sql === 'COMMIT'));
 });
 

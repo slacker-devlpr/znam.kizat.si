@@ -59,7 +59,8 @@ export function TutorPage({
   const [image, setImage] = useState(null);
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [regenerateTarget, setRegenerateTarget] = useState(null);
-  const [sending, setSending] = useState(false);
+  const [sendingChatId, setSendingChatId] = useState(null);
+  const sending = Boolean(sendingChatId);
   const [searching, setSearching] = useState(false);
   const [deckActionThinking, setDeckActionThinking] = useState(false);
   const [decisionPending, setDecisionPending] = useState(false);
@@ -173,6 +174,11 @@ export function TutorPage({
         .reverse()
         .find((message) => message.deckAction && !message.deckActionDecision)
     : null;
+  const pendingAssistantMessage = activeChat?.messages
+    ? [...activeChat.messages]
+        .reverse()
+        .find((message) => message.role === 'assistant' && message.pending)
+    : null;
 
   // Napaka prejšnjega predloga ne sme ostati vidna v novem potrditvenem oknu.
   useEffect(() => {
@@ -183,6 +189,7 @@ export function TutorPage({
   const canSend =
     (trimmed !== '' || image) &&
     !sending &&
+    !pendingAssistantMessage &&
     !decisionPending &&
     !pendingDeckActionMessage &&
     !outOfTokens;
@@ -221,6 +228,73 @@ export function TutorPage({
       cancelled = true;
     };
   }, [historyLoaded, setChatHistory]);
+
+  useEffect(() => {
+    if (
+      !activeChat?.id ||
+      !pendingAssistantMessage ||
+      sendingChatId === activeChat.id
+    ) return undefined;
+
+    let active = true;
+    let timer = null;
+    const chatId = activeChat.id;
+    const refresh = async () => {
+      try {
+        const refreshed = await getChat(chatId);
+        if (!active) return;
+        setActiveChat((chat) => (chat?.id === chatId ? refreshed : chat));
+        const latestAssistant = [...refreshed.messages]
+          .reverse()
+          .find((message) => message.role === 'assistant');
+        if (latestAssistant && !latestAssistant.pending) {
+          const preview = previewText(latestAssistant.text, null);
+          if (preview) {
+            setChats((previous) =>
+              previous.map((chat) =>
+                chat.id === chatId ? { ...chat, preview } : chat
+              )
+            );
+          }
+          const firstUser = refreshed.messages.find((message) => message.role === 'user');
+          if (refreshed.title === 'Nov pogovor' && firstUser && latestAssistant.text.trim()) {
+            try {
+              const source = `Vprašanje: ${firstUser.text}\nOdgovor: ${latestAssistant.text
+                .trim()
+                .slice(0, 300)}`;
+              const generated = await apiGenerateChatTitle(chatId, source);
+              setChats((previous) =>
+                previous.map((chat) =>
+                  chat.id === chatId ? { ...chat, title: generated.title } : chat
+                )
+              );
+              setActiveChat((chat) =>
+                chat?.id === chatId ? { ...chat, title: generated.title } : chat
+              );
+            } catch (err) {
+              console.error('Unable to generate chat title.', err);
+            }
+          }
+          return;
+        }
+      } catch (err) {
+        if (!active) return;
+        if (err.status === 401) {
+          onSignOutRef.current?.();
+          return;
+        }
+        if (!(await handleMissingChat(chatId, err))) {
+          console.error('Unable to refresh pending tutor response.', err);
+        }
+      }
+      if (active) timer = window.setTimeout(refresh, 1000);
+    };
+    timer = window.setTimeout(refresh, 500);
+    return () => {
+      active = false;
+      if (timer != null) window.clearTimeout(timer);
+    };
+  }, [activeChat?.id, pendingAssistantMessage?.id, sendingChatId]);
 
   useEffect(() => {
     if (!historyLoaded || activeChat || openingChatId || historyLoading || loadingMore) {
@@ -307,12 +381,21 @@ export function TutorPage({
   }, [query, historyLoading, activeChat, loadingMore, hasMore]);
 
   // Samodejno večanje polja za vnos.
+  // Ko je stran skrita, je scrollHeight 0, zato višine takrat ne smemo nastaviti.
   useEffect(() => {
     const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [text]);
+    if (!el) return undefined;
+    const resize = () => {
+      if (el.offsetParent === null) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    };
+    resize();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(resize);
+    observer.observe(el.parentElement || el);
+    return () => observer.disconnect();
+  }, [text, activeChat?.id]);
 
   useEffect(() => {
     if (editingMessageId) textareaRef.current?.focus();
@@ -472,7 +555,7 @@ export function TutorPage({
       : editMessageId
         ? { ...previousMessages[editIndex], text: outgoing, image: outgoingImage || null }
         : { id: makeId('t'), role: 'user', text: outgoing, image: outgoingImage || null };
-    const assistantMsg = { id: makeId('t'), role: 'assistant', text: '' };
+    const assistantMsg = { id: makeId('t'), role: 'assistant', text: '', pending: true };
     const messagesBeforeAssistant = regenerateMessageId
       ? previousMessages.slice(0, targetIndex)
       : editMessageId
@@ -498,19 +581,20 @@ export function TutorPage({
       setText('');
       setImage(null);
     }
-    setSending(true);
+    setSendingChatId(chatId);
     setSearching(false);
     setDeckActionThinking(false);
     // Pošiljanje je uporabnikovo namerno dejanje — pogled skoči na novo sporočilo.
     stickToBottomRef.current = true;
 
-    const applyDelta = (messageId, field, delta) => {
+    let assistantMessageId = assistantMsg.id;
+    const applyDelta = (field, delta) => {
       setActiveChat((c) =>
-        c
+        c?.id === chatId
           ? {
               ...c,
               messages: c.messages.map((m) =>
-                m.id === messageId ? { ...m, [field]: (m[field] || '') + delta } : m
+                m.id === assistantMessageId ? { ...m, [field]: (m[field] || '') + delta } : m
               ),
             }
           : c
@@ -524,12 +608,12 @@ export function TutorPage({
       if (buffer.reasoning) {
         const delta = buffer.reasoning;
         buffer.reasoning = '';
-        applyDelta(assistantMsg.id, 'reasoning', delta);
+        applyDelta('reasoning', delta);
       }
       if (buffer.text) {
         const delta = buffer.text;
         buffer.text = '';
-        applyDelta(assistantMsg.id, 'text', delta);
+        applyDelta('text', delta);
       }
     };
     const onDelta = (field, delta) => {
@@ -558,6 +642,25 @@ export function TutorPage({
         },
         onDelta,
         (event) => {
+          if (
+            event.assistantMessageId &&
+            event.assistantMessageId !== assistantMessageId
+          ) {
+            const temporaryId = assistantMessageId;
+            assistantMessageId = event.assistantMessageId;
+            setActiveChat((c) =>
+              c?.id === chatId
+                ? {
+                    ...c,
+                    messages: c.messages.map((message) =>
+                      message.id === temporaryId
+                        ? { ...message, id: assistantMessageId, pending: true }
+                        : message
+                    ),
+                  }
+                : c
+            );
+          }
           if (event.userMessage) {
             setActiveChat((c) =>
               c?.id === chatId
@@ -579,7 +682,7 @@ export function TutorPage({
                 ? {
                     ...c,
                     messages: c.messages.map((message) =>
-                      message.id === assistantMsg.id
+                      message.id === assistantMessageId
                         ? { ...message, citations: event.citations }
                         : message
                     ),
@@ -594,7 +697,7 @@ export function TutorPage({
                 ? {
                     ...c,
                     messages: c.messages.map((message) =>
-                      message.id === assistantMsg.id
+                      message.id === assistantMessageId
                         ? { ...message, deckAction: event.action }
                         : message
                     ),
@@ -616,7 +719,7 @@ export function TutorPage({
                   ? {
                       ...c,
                       messages: c.messages.map((message) =>
-                        message.id === assistantMsg.id ? { ...message, suggestions } : message
+                        message.id === assistantMessageId ? { ...message, suggestions } : message
                       ),
                     }
                   : c
@@ -634,7 +737,7 @@ export function TutorPage({
                 ? {
                     ...c,
                     messages: c.messages.map((message) =>
-                      message.id === assistantMsg.id
+                      message.id === assistantMessageId
                         ? { ...message, text: '', reasoning: '' }
                         : message
                     ),
@@ -666,10 +769,11 @@ export function TutorPage({
             ? {
                 ...c,
                 messages: c.messages.map((message) =>
-                  message.id === assistantMsg.id
+                  message.id === assistantMessageId
                     ? {
                         ...message,
                         id: result.assistantMessageId,
+                        pending: false,
                         ...(result.deckAction ? { deckAction: result.deckAction } : {}),
                       }
                     : message
@@ -680,7 +784,7 @@ export function TutorPage({
       }
       // The answer stream is complete. Do not keep the suggestions hidden while
       // the separate, optional title-generation request is still in progress.
-      setSending(false);
+      setSendingChatId(null);
       setDeckActionThinking(false);
       setSearching(false);
       if (isFirstQuestion && responseText.trim()) {
@@ -712,7 +816,7 @@ export function TutorPage({
           onToast?.(friendlyError(err));
         }
       } else if (!(await handleMissingChat(chatId, err))) {
-        applyDelta(assistantMsg.id, 'text', `\n\n*${friendlyError(err)}*`);
+        applyDelta('text', `\n\n*${friendlyError(err)}*`);
       }
     } finally {
       if (timer != null) clearTimeout(timer);
@@ -725,7 +829,7 @@ export function TutorPage({
           prev.map((c) => (c.id === chatId ? { ...c, preview: assistantPreview } : c))
         );
       }
-      setSending(false);
+      setSendingChatId(null);
     }
   };
 
@@ -952,7 +1056,6 @@ export function TutorPage({
     }
   };
   const backToList = () => {
-    if (sending) return;
     if (editingMessageId) {
       setEditingMessageId(null);
       editDraftRef.current = null;
@@ -964,7 +1067,7 @@ export function TutorPage({
   };
 
   const onSwipeTouchStart = (event) => {
-    if (!activeChat || sending || event.touches.length !== 1) {
+    if (!activeChat || event.touches.length !== 1) {
       swipeStartRef.current = null;
       return;
     }
@@ -980,7 +1083,7 @@ export function TutorPage({
   const onSwipeTouchEnd = (event) => {
     const start = swipeStartRef.current;
     swipeStartRef.current = null;
-    if (!activeChat || sending || !start) return;
+    if (!activeChat || !start) return;
 
     const touch = event.changedTouches[0];
     if (!touch) return;
@@ -1017,7 +1120,10 @@ export function TutorPage({
         {activeChat ? (
           <TutorConversation
             chat={activeChat}
-            sending={sending}
+            sending={
+              sendingChatId === activeChat.id ||
+              Boolean(pendingAssistantMessage)
+            }
             deckActionThinking={deckActionThinking}
             searching={searching}
             applyingMessageId={applyingMessageId}

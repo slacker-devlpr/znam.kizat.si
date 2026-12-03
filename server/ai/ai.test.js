@@ -51,6 +51,7 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
     { type: 'search_result', annotations, serverToolCalls: toolCalls },
   ]);
   assert.deepEqual(requests[0].tools, [{ type: 'deepseek_web_search' }]);
+  assert.equal(requests[0].max_tokens, 16384);
   assert.deepEqual(requests[0].thinking, { type: 'enabled' });
   const history = buildAiInput([{ role: 'assistant', text: 'Odgovor', serverToolCalls: toolCalls }]);
   assert.deepEqual(toApiMessages(history)[0].server_tool_calls, toolCalls);
@@ -74,10 +75,30 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
     choice({}, { finish_reason: 'stop' }),
   ];
   assert.ok((await collect()).some((chunk) => chunk.type === 'search_error'));
+  chunks = [
+    choice({}, { finish_reason: 'tool_calls' }),
+    choice({ content: 'Nadaljevanje iskanja' }),
+    choice({}, { finish_reason: 'stop' }),
+  ];
+  assert.ok((await collect()).some((chunk) => (
+    chunk.type === 'text' && chunk.delta === 'Nadaljevanje iskanja'
+  )));
+  chunks = [choice(undefined, { finish_reason: 'stop' })];
+  assert.deepEqual(await collect(), [
+    { type: 'search_result', annotations: [], serverToolCalls: null },
+  ]);
   chunks = [choice({ content: 'Delni odgovor' })];
   await assert.rejects(collect(), /prekinjen/);
-  chunks = [choice({}, { finish_reason: 'length' })];
-  await assert.rejects(collect(), /ni bil dokončan/);
+  chunks = [
+    choice({ content: 'Delni odgovor' }),
+    choice({}, { finish_reason: 'length' }),
+  ];
+  const truncated = await collect();
+  assert.deepEqual(truncated, [
+    { type: 'text', delta: 'Delni odgovor' },
+    { type: 'search_truncated' },
+    { type: 'search_result', annotations: [], serverToolCalls: null },
+  ]);
 });
 
 test('citations only contain unique, safe web links', () => {
@@ -160,7 +181,17 @@ test('tutor prompt documents graph, quiz and flowchart blocks with their limits'
   for (const language of ['graph', 'quiz', 'flowchart']) assert.match(prompt, new RegExp(`fenced blok(?:om)? \`${language}\``));
   assert.match(prompt, /indeks pravilne možnosti, ki se šteje od 0/);
   assert.match(prompt, /vsako poševnico v LaTeXu podvoji/);
-  assert.match(prompt, /2–20 vozlišč in največ 40 povezav/);
+  assert.match(prompt, /2–20 vozlišč in 1–40 povezav/);
+  assert.match(prompt, /nikoli ne podvajaj istega izraza/);
+  assert.match(prompt, /Vsak par dolarskih oklepajev mora biti popoln/);
+  assert.match(prompt, /vsak \\frac pa ima natanko dva polna argumenta/);
+  assert.match(prompt, /Nikoli ne uporabljaj XML\/HTML-style oznak <graph>/);
+  assert.match(prompt, /1–6 nizov, vsak z 1–500 točkami/);
+  assert.match(prompt, /razen pri krožnici/);
+  assert.match(prompt, /samo ASCII črke A–Z\/a–z/);
+  assert.match(prompt, /"from" in "to" morata biti id-ja obstoječih vozlišč/);
+  assert.match(prompt, /1–40 povezav/);
+  assert.match(prompt, /tremi povratnimi narekovaji/);
 });
 
 test('forwards search status and citations alongside ordinary stream events', async () => {

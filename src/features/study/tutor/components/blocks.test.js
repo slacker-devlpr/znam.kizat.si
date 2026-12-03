@@ -99,6 +99,44 @@ test('structured blocks render with validation, streaming placeholders and fallb
     const plain = render('```js\nconst a = 1;\n```');
     assert.match(plain, /<pre><code class="language-js">/);
 
+    const taggedQuiz = render(
+      `<quiz>${JSON.stringify(quizSource)}</quiz>`
+    );
+    assert.match(taggedQuiz, /class="tutor-quiz"/);
+    assert.doesNotMatch(taggedQuiz, /<quiz>|questions|correct/);
+
+    const partialTaggedQuiz = render(
+      '<quiz>{"title":"Kviz","questions":[{"question":"Del',
+      { streaming: true }
+    );
+    assert.match(partialTaggedQuiz, /Pripravljam kviz/);
+    assert.doesNotMatch(partialTaggedQuiz, /&lt;quiz&gt;|questions/);
+
+    const brokenMath = [
+      'Pomembno je:',
+      '',
+      '- 1 dag=10 g=0,01 kg=10−2 kg1 dag=10 g=0,01 kg=10−2 kg',
+      '- 1 km3=(103 m)3=109 m31 km3=(103 m)3=109 m3',
+      '',
+      'Zato velja:',
+      '',
+      '=6{,}1\\\\cdot \\\\frac{10^{-2}}{10^9}\\\\ \\\\frac{\\\\mathrm{kg}}{\\\\mathrm{m}^3} =6{,}1\\\\cdot 10^{-11}\\\\ \\\\frac{\\\\mathrm{kg}}{\\\\mathrm{m}^3}$$ Torej je pravilen rezultat: $$6{,}1\\\\cdot 10^{-11}\\\\ \\\\frac{\\\\mathrm{kg}}{\\\\mathrm{m}^3}$$ Če je na koncu res $10^{-11}$, je odlično.',
+    ].join('\n');
+    const repairedMath = render(brokenMath);
+    assert.doesNotMatch(repairedMath, /katex-error/);
+    assert.doesNotMatch(repairedMath, /\$\$/);
+    assert.doesNotMatch(repairedMath, /kg1 dag|m31 km3/);
+    assert.match(repairedMath, /class="katex"/);
+
+    const invalidMath = render(
+      '$$=6{,}1\\\\cdot\\\\frac{10^{-2}\\\\,\\\\mathrm{kg}}{10^9\\\\,\\\\mathrm{m}^3}}$$\n\nŠe naprej pravilno besedilo.'
+    );
+    assert.doesNotMatch(invalidMath, /katex-error/);
+    assert.doesNotMatch(invalidMath, /style="color:#cc0000"/);
+    assert.match(invalidMath, /6,1 ·/);
+    assert.match(invalidMath, /10\^-2 kg/);
+    assert.match(invalidMath, /Še naprej pravilno besedilo/);
+
     const data = normalizeQuiz(quizSource);
     const view = (state) => renderToStaticMarkup(createElement(QuizView, { quiz: data, state, dispatch: () => {} }));
     let state = initialQuizState(data);

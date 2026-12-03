@@ -41,6 +41,7 @@ test('stores and reloads assistant recommended replies', async (t) => {
           suggestions: ['Explain more?', 'Give an example?'],
           citations: [{ url: 'https://example.org/', title: 'Source' }],
           server_tool_calls: [{ index: 0, calls: [] }],
+          pending: true,
         },
       ],
     };
@@ -65,6 +66,7 @@ test('stores and reloads assistant recommended replies', async (t) => {
   assert.deepEqual(saved.citations, message.citations);
   assert.deepEqual(reloaded.citations, message.citations);
   assert.deepEqual(reloaded.serverToolCalls, message.serverToolCalls);
+  assert.equal(reloaded.pending, true);
 });
 
 test('generated chat titles do not overwrite a title changed while generation was running', async (t) => {

@@ -71,3 +71,26 @@ test('converts legacy math delimiters outside inline and fenced code', () => {
     ].join('\n')
   );
 });
+
+test('repairs a closing-only display formula and removes an adjacent exact repetition', () => {
+  const source = [
+    'Pomembno je:',
+    '',
+    '- 1 dag=10 g=0,01 kg=10−2 kg1 dag=10 g=0,01 kg=10−2 kg',
+    '- 1 km3=(103 m)3=109 m31 km3=(103 m)3=109 m3',
+    '',
+    'Zato velja:',
+    '',
+    '=6{,}1\\\\cdot \\\\frac{10^{-2}}{10^9}\\\\ \\\\frac{\\\\mathrm{kg}}{\\\\mathrm{m}^3} =6{,}1\\\\cdot 10^{-11}\\\\ \\\\frac{\\\\mathrm{kg}}{\\\\mathrm{m}^3}$$ Torej je pravilen rezultat: $$6{,}1\\\\cdot 10^{-11}\\\\ \\\\frac{\\\\mathrm{kg}}{\\\\mathrm{m}^3}$$ Če je na koncu res $10^{-11}$, je odlično.',
+  ].join('\n');
+
+  const repaired = fixMathDelimiters(source);
+
+  assert.match(repaired, /- 1 dag=10 g=0,01 kg=10−2 kg\n/);
+  assert.doesNotMatch(repaired, /kg1 dag/);
+  assert.match(repaired, /- 1 km3=\(103 m\)3=109 m3\n/);
+  assert.doesNotMatch(repaired, /m31 km3/);
+  assert.match(repaired, /\$\$=6\{,\}1\\\\cdot/);
+  assert.match(repaired, /\\\\mathrm\{m\}\^3\}\$\$ Torej je pravilen rezultat:/);
+  assert.match(repaired, /\$\$6\{,\}1\\\\cdot 10\^\{-11\}/);
+});

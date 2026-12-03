@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import katex from 'katex';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -13,6 +14,135 @@ import { CLOZE_TOKEN } from '../../shared/lib/richText.js';
 // Narejena je kot inline koda, da jo Markdown parser ohrani nedotaknjeno tudi
 // znotraj poudarjanja, seznamov in drugih elementov.
 export { CLOZE_TOKEN };
+
+function readLatexGroup(source, start) {
+  if (source[start] !== '{') return null;
+  let depth = 0;
+  for (let index = start; index < source.length; index += 1) {
+    if (source[index] === '\\' && source[index + 1]) {
+      index += 1;
+      continue;
+    }
+    if (source[index] === '{') depth += 1;
+    if (source[index] === '}' && --depth === 0) {
+      return { value: source.slice(start + 1, index), end: index + 1 };
+    }
+  }
+  return null;
+}
+
+const LATEX_TEXT_REPLACEMENTS = {
+  cdot: ' · ',
+  times: ' × ',
+  pm: ' ± ',
+  neq: ' ≠ ',
+  leq: ' ≤ ',
+  geq: ' ≥ ',
+  approx: ' ≈ ',
+  infty: '∞',
+  alpha: 'α',
+  beta: 'β',
+  gamma: 'γ',
+  delta: 'δ',
+  pi: 'π',
+  sigma: 'σ',
+  theta: 'θ',
+  omega: 'ω',
+};
+
+function readableLatex(source) {
+  let result = '';
+  for (let index = 0; index < source.length;) {
+    if (source[index] === '\\') {
+      const slashRun = source.slice(index).match(/^\\+/);
+      const commandStart = index + slashRun[0].length - 1;
+      const command = source.slice(commandStart).match(/^\\([A-Za-z]+|.)/);
+      if (command) {
+        const name = command[1];
+        const afterCommand = commandStart + command[0].length;
+        if (name === 'frac' || name === 'dfrac' || name === 'tfrac') {
+          const numeratorStart = source.slice(afterCommand).search(/\S/) + afterCommand;
+          const numerator = readLatexGroup(source, numeratorStart);
+          if (numerator) {
+            const denominatorStart = source.slice(numerator.end).search(/\S/) + numerator.end;
+            const denominator = readLatexGroup(source, denominatorStart);
+            if (denominator) {
+              result += `(${readableLatex(numerator.value)})/(${readableLatex(denominator.value)})`;
+              index = denominator.end;
+              continue;
+            }
+          }
+        }
+        if (['mathrm', 'mathbf', 'text', 'textrm', 'operatorname'].includes(name)) {
+          const groupStart = source.slice(afterCommand).search(/\S/) + afterCommand;
+          const group = readLatexGroup(source, groupStart);
+          if (group) {
+            result += readableLatex(group.value);
+            index = group.end;
+            continue;
+          }
+        }
+        if (name === 'left' || name === 'right' || name === 'quad' || name === 'qquad') {
+          index = afterCommand;
+          continue;
+        }
+        if (name === ' ' || name === ',' || name === ';' || name === '!' || name === '\\') {
+          result += ' ';
+          index = afterCommand;
+          continue;
+        }
+        if (LATEX_TEXT_REPLACEMENTS[name]) {
+          result += LATEX_TEXT_REPLACEMENTS[name];
+        } else if (/^[A-Za-z]+$/.test(name)) {
+          result += name;
+        } else {
+          result += name;
+        }
+        index = afterCommand;
+        continue;
+      }
+      result += ' ';
+      index += slashRun[0].length;
+      continue;
+    }
+    if (source[index] !== '{' && source[index] !== '}') {
+      result += source[index] === '~' || source[index] === '&' ? ' ' : source[index];
+    }
+    index += 1;
+  }
+  return result.replace(/\s+/g, ' ').trim();
+}
+
+function remarkMathFallback() {
+  return (tree) => {
+    const visit = (parent) => {
+      if (!Array.isArray(parent.children)) return;
+      const children = [];
+      for (const child of parent.children) {
+        if (child.type === 'inlineMath' || child.type === 'math') {
+          try {
+            katex.renderToString(child.value, {
+              displayMode: child.type === 'math',
+              throwOnError: true,
+            });
+          } catch {
+            const text = { type: 'text', value: readableLatex(child.value) };
+            children.push(
+              child.type === 'math'
+                ? { type: 'paragraph', children: [text] }
+                : text
+            );
+            continue;
+          }
+        }
+        visit(child);
+        children.push(child);
+      }
+      parent.children = children;
+    };
+    visit(tree);
+  };
+}
 
 function ExternalLink({ node, ...props }) {
   return <a {...props} target="_blank" rel="noreferrer" />;
@@ -153,7 +283,9 @@ function makeInlineComponents(cloze) {
 // elementi: privzeto za pogovor s tutorjem, `card` za kartice in `inline` za
 // strnjene vrstice seznamov.
 export function Markdown({ children, variant = 'default', className = '', cloze = null, streaming = false }) {
-  const source = typeof children === 'string' ? fixMathDelimiters(children) : children;
+  const source = typeof children === 'string'
+    ? fixMathDelimiters(children, { streaming })
+    : children;
   const isInline = variant === 'inline';
   const Tag = isInline ? 'span' : 'div';
   const classes = [
@@ -171,7 +303,7 @@ export function Markdown({ children, variant = 'default', className = '', cloze 
     <Tag className={classes}>
       <StreamingContext.Provider value={streaming}>
         <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkMath]}
+          remarkPlugins={[remarkGfm, remarkMath, remarkMathFallback]}
           rehypePlugins={[rehypeKatex]}
           components={components}
         >

@@ -1,6 +1,6 @@
 import {
   listMessages,
-  addMessage,
+  completeAssistantMessage,
 } from '../database/db.js';
 import {
   rateLimit,
@@ -26,6 +26,8 @@ const DECK_ACTION_FAILED_MESSAGE =
   'Pri pripravi flashcardov je prišlo do napake. Poskusi znova.';
 const SEARCH_FAILED_MESSAGE =
   'Nekaterih spletnih virov ni bilo mogoče pridobiti. Preveri pomembne informacije.';
+const SEARCH_TRUNCATED_MESSAGE =
+  'Odgovor je bil odrezan zaradi omejitve dolžine. Poskusi z krajšim vprašanjem.';
 
 export function extractCitations(annotations) {
   const citations = [];
@@ -102,7 +104,7 @@ export async function handleChatMessage(req, res, user, chatId) {
     return sendApiError(res, err);
   }
   if (!charged) return sendError(res, 404, 'Pogovor ne obstaja.');
-  const { message: userMsg } = charged;
+  const { message: userMsg, assistantMessage: pendingAssistant } = charged;
   let remaining = charged.remaining;
 
   const history = await listMessages(user.id, chatId);
@@ -123,7 +125,12 @@ export async function handleChatMessage(req, res, user, chatId) {
     }
   };
 
-  write({ type: 'tokens', tokens: remaining, userMessage: userMsg });
+  write({
+    type: 'tokens',
+    tokens: remaining,
+    userMessage: userMsg,
+    assistantMessageId: pendingAssistant.id,
+  });
 
   let assistantText = '';
   let reasoning = '';
@@ -145,6 +152,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       citations: [],
       serverToolCalls: null,
       searchFailed: false,
+      truncated: false,
     };
     activeAttempt = attempt;
     const actionParser = createDeckActionStreamParser();
@@ -176,6 +184,10 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
       if (chunk.type === 'search_error') {
         attempt.searchFailed = true;
+        continue;
+      }
+      if (chunk.type === 'search_truncated') {
+        attempt.truncated = true;
         continue;
       }
       if (chunk.type === 'search_result') {
@@ -215,6 +227,7 @@ export async function handleChatMessage(req, res, user, chatId) {
     let citations = first.citations;
     let serverToolCalls = first.serverToolCalls;
     let searchFailed = first.searchFailed;
+    let truncated = first.truncated;
 
     if (first.error) {
       // Predlog kartic je bil neveljaven: počistimo prikazani odgovor in model
@@ -227,6 +240,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       reasoning = retry.reasoning;
       deckAction = retry.action;
       suggestions = retry.suggestions;
+      truncated = truncated || retry.truncated;
       if (retry.citations.length) citations = retry.citations;
       if (retry.serverToolCalls) serverToolCalls = retry.serverToolCalls;
       searchFailed = retry.searchFailed;
@@ -237,6 +251,11 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
     }
 
+    if (truncated) {
+      const warning = `\n\n*${SEARCH_TRUNCATED_MESSAGE}*`;
+      assistantText += warning;
+      write({ type: 'text', delta: warning });
+    }
     if (searchFailed) {
       const warning = `\n\n*${SEARCH_FAILED_MESSAGE}*`;
       assistantText += warning;
@@ -245,15 +264,21 @@ export async function handleChatMessage(req, res, user, chatId) {
     if (deckAction) write({ type: 'deck_action', action: deckAction });
     if (citations.length) write({ type: 'citations', citations });
     const savedSuggestions = suggestionsEnabled && !deckAction && remaining > 0 ? suggestions : [];
-    const assistantMsg = await addMessage(user.id, chatId, {
-      role: 'assistant',
-      text: assistantText,
-      reasoning,
-      deckAction,
-      suggestions: savedSuggestions,
-      citations,
-      serverToolCalls,
-    });
+    const assistantMsg = await completeAssistantMessage(
+      user.id,
+      chatId,
+      pendingAssistant.id,
+      {
+        role: 'assistant',
+        text: assistantText,
+        reasoning,
+        deckAction,
+        suggestions: savedSuggestions,
+        citations,
+        serverToolCalls,
+      }
+    );
+    if (!assistantMsg) throw new Error('Odgovora ni bilo mogoče shraniti. Poskusi znova.');
 
     // Predlogi so že del tega odgovora; ob predlogu kartic jih izpustimo, ker
     // uporabnik najprej potrdi ali zavrne predlog. Brez kreditov bi bila gumba
@@ -272,15 +297,20 @@ export async function handleChatMessage(req, res, user, chatId) {
   } catch (err) {
     assistantText = activeAttempt ? activeAttempt.text : assistantText;
     reasoning = activeAttempt ? activeAttempt.reasoning : reasoning;
+    const errorMessage = friendlyAiError(err);
+    assistantText += `${assistantText ? '\n\n' : ''}*${errorMessage}*`;
 
-    if (assistantText) {
-      await addMessage(user.id, chatId, {
+    await completeAssistantMessage(
+      user.id,
+      chatId,
+      pendingAssistant.id,
+      {
         role: 'assistant',
         text: assistantText,
         reasoning,
-      }).catch(() => {});
-    }
-    write({ type: 'error', message: friendlyAiError(err), tokens: remaining });
+      }
+    ).catch(() => {});
+    write({ type: 'error', message: errorMessage, tokens: remaining });
   }
   res.end();
 }
