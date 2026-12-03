@@ -528,6 +528,13 @@ export function TutorPage({
       return;
     }
 
+    const restoreDraft = () => {
+      if (!regenerateMessageId && text) {
+        setText((current) => current ? `${text}\n\n${current}` : text);
+      }
+    };
+    if (!regenerateMessageId) setText('');
+
     sendInProgressRef.current = true;
     setSendingChatId('creating');
     playUiSound('send');
@@ -541,6 +548,7 @@ export function TutorPage({
         setActiveChat(chat);
         setChatAnim('enter');
       } catch (err) {
+        restoreDraft();
         sendInProgressRef.current = false;
         setSendingChatId(null);
         onToast?.(friendlyError(err));
@@ -554,6 +562,7 @@ export function TutorPage({
       ? previousMessages.findIndex((message) => message.id === editMessageId)
       : -1;
     if (editMessageId && editIndex < 0) {
+      restoreDraft();
       sendInProgressRef.current = false;
       setSendingChatId(null);
       onToast?.('Sporočila ni več mogoče urediti.');
@@ -758,10 +767,8 @@ export function TutorPage({
           if (editMessageId) {
             setEditingMessageId(null);
             editDraftRef.current = null;
-            setText((current) => current === text ? '' : current);
             setImage((current) => current === image ? null : current);
           } else if (!regenerateMessageId) {
-            setText((current) => current === text ? '' : current);
             setImage((current) => current === image ? null : current);
           }
         }
@@ -793,6 +800,7 @@ export function TutorPage({
       }
       completed = true;
     } catch (err) {
+      if (!requestAccepted) restoreDraft();
       if (!requestAccepted && err.status) {
         if (!(await handleMissingChat(chatId, err))) {
           setActiveChat((c) =>
