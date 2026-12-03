@@ -126,7 +126,10 @@ export function buildAiInput(messages) {
     const imageLen = m.image ? m.image.length : 0;
     if (kept.length > 0 && (total + len > MAX_AI_INPUT_CHARS || imageTotal + imageLen > MAX_IMAGE_CHARS)) break;
     if (citations.length) {
-      const sources = `\n\nViri tega odgovora (naslovi in povezave, ne vsebina strani): ${JSON.stringify(citations)}`;
+      const description = citations.some((citation) => citation.cited === false)
+        ? 'Rezultati spletnega iskanja (niso nujno uporabljeni v odgovoru; ne vsebujejo vsebine strani)'
+        : 'Viri tega odgovora (naslovi in povezave, ne vsebina strani)';
+      const sources = `\n\n${description}: ${JSON.stringify(citations)}`;
       const omitted = '\n\nViri tega odgovora so izpuščeni zaradi omejitve konteksta.';
       const available = MAX_AI_INPUT_CHARS - total - len;
       if (sources.length <= available) m.text += sources;

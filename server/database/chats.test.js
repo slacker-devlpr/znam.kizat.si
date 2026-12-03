@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addMessage, listMessages, renameChatIfUnchanged } from './chats.js';
+import { addMessage, completeAssistantMessage, getChat, listMessages, renameChatIfUnchanged } from './chats.js';
 import { getPool } from './core.js';
 
 test('stores and reloads assistant recommended replies', async (t) => {
@@ -97,4 +97,30 @@ test('generated chat titles do not overwrite a title changed while generation wa
   assert.equal(chat.title, 'User title');
   assert.match(queries[0].sql, /AND title = \$4/);
   assert.deepEqual(queries[0].params, ['chat', 'user', 'Generated title', 'Nov pogovor']);
+});
+
+test('recovers abandoned pending responses and does not overwrite recovered responses', async (t) => {
+  const previousUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = 'postgresql://localhost/znam_test';
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousUrl;
+  });
+  const queries = [];
+  t.mock.method(getPool(), 'query', async (sql, params = []) => {
+    queries.push({ sql, params });
+    if (sql.startsWith('SELECT id, title')) return { rows: [{ id: 'chat', title: 'T', created_at: 1, updated_at: 2 }] };
+    if (sql.includes('FROM messages m JOIN chats')) return { rows: [] };
+    return { rows: [] };
+  });
+  const before = Date.now();
+  await getChat('user', 'chat');
+  const recovery = queries.find(({ sql }) => sql.startsWith('UPDATE messages SET pending'));
+  assert.match(recovery.sql, /pending = TRUE/);
+  assert.equal(recovery.params[0], 'chat');
+  assert.ok(recovery.params[1] >= before - 120000 && recovery.params[1] <= Date.now() - 120000);
+  assert.match(recovery.params[2], /prekinjen/);
+
+  assert.equal(await completeAssistantMessage('user', 'chat', 'answer', { text: 'Late' }), null);
+  assert.match(queries.at(-1).sql, /m\.pending = TRUE/);
 });

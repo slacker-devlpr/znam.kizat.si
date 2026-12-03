@@ -23,10 +23,17 @@ import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 // Trajanje izhodne animacije povečane slike (ujemati se mora s CSS).
 const IMAGE_CLOSE_MS = 200;
 
+function messageHasSources(message) {
+  return (Array.isArray(message.citations) && message.citations.length > 0) ||
+    message.searched || (Array.isArray(message.serverToolCalls) && message.serverToolCalls.some(
+      (step) => Array.isArray(step?.calls) && step.calls.some((call) => call?.status === 'completed')
+    ));
+}
+
 function MessageFooter({ message, showActions, onCopyMessage, onFeedback, onRegenerate, regenerateDisabled, onSpeak, speaking }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const citations = Array.isArray(message.citations) ? message.citations : [];
-  const hasSources = citations.length > 0;
+  const hasSources = messageHasSources(message);
   const feedbackDisabled = String(message.id).startsWith('t-');
   const toggleFeedback = (value) => onFeedback?.(message, message.feedback === value ? null : value);
 
@@ -99,15 +106,22 @@ function MessageFooter({ message, showActions, onCopyMessage, onFeedback, onRege
         )}
       </div>
       {hasSources && sourcesOpen && (
-        <ul className="msg__sources-list">
-          {citations.map((citation) => (
-            <li key={citation.url}>
-              <a href={citation.url} target="_blank" rel="noopener noreferrer">
-                {citation.title}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <>
+          {citations.some((citation) => citation.cited === false) && (
+            <p>Rezultati iskanja niso nujno uporabljeni v odgovoru.</p>
+          )}
+          {citations.length ? (
+            <ul className="msg__sources-list">
+              {citations.map((citation) => (
+                <li key={citation.url}>
+                  <a href={citation.url} target="_blank" rel="noopener noreferrer">
+                    {citation.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : <p>Iskanje ni vrnilo virov za prikaz.</p>}
+        </>
       )}
     </>
   );
@@ -342,7 +356,7 @@ export function TutorConversation({
             !sending &&
             Array.isArray(message.suggestions) &&
             message.suggestions.length > 0;
-          const hasSources = Array.isArray(message.citations) && message.citations.length > 0;
+          const hasSources = messageHasSources(message);
           const showActions = Boolean(message.text || message.deckAction || hasSources) && !(isLast && sending);
 
           return (

@@ -41,6 +41,7 @@ export function TutorDeckActionSheet({ message, decks, error, busy = false, onCo
   );
 
   const handleClose = () => {
+    if (busy) return;
     if (skipCloseRef.current) {
       skipCloseRef.current = false;
       return;
@@ -77,7 +78,7 @@ export function TutorDeckActionSheet({ message, decks, error, busy = false, onCo
         title="Predlog tutorja"
         onClose={handleClose}
         dismissable={false}
-        dragToClose
+        dragToClose={!busy}
         closeOnBackdrop={false}
         dataDeckColor={deckColor}
         footer={

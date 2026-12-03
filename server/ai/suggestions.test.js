@@ -146,6 +146,57 @@ test('separates a card proposal from suggestions in the same reply', () => {
   assert.equal(result.error, null);
 });
 
+test('extracts trailing fenced question arrays without leaking them during streaming', () => {
+  for (const language of ['', 'json']) {
+    const result = streamThroughBoth(
+      `Razlaga.\n\n\`\`\`${language}\n["Kakšna je bila volilna udeležba?", "Kdo je novi podžupan?"]\n\`\`\``
+    );
+    assert.equal(result.visible, 'Razlaga.\n\n');
+    assert.deepEqual(result.suggestions, ['Kakšna je bila volilna udeležba?', 'Kdo je novi podžupan?']);
+  }
+});
+
+test('preserves ordinary code examples and fenced arrays followed by more text', () => {
+  for (const input of [
+    'Primer:\n```json\n["a", "b"]\n```',
+    'Primer:\n```json\n["A?", "B?"]\n```\n\nNadaljevanje.',
+    '```json\n["A?", "B?"]\n```',
+    'Razlaga:\n```graph\n{"series":[]}\n```',
+  ]) {
+    const result = streamThroughBoth(input);
+    assert.equal(result.visible, input);
+    assert.deepEqual(result.suggestions, []);
+  }
+});
+
+test('extracts a suggestions tag wrapped in a fence', () => {
+  const result = streamThroughBoth(
+    'Razlaga.\n```json\n<suggestions>{"suggestions":["Primer?","Še več?"]}</suggestions>\n```'
+  );
+  assert.equal(result.visible, 'Razlaga.\n');
+  assert.deepEqual(result.suggestions, ['Primer?', 'Še več?']);
+});
+
+test('closes oversized suggestions blocks without swallowing following text', () => {
+  const result = streamThroughBoth(
+    `Razlaga.<suggestions>${'x'.repeat(5000)}</suggestions> Naprej.`
+  );
+  assert.equal(result.visible, 'Razlaga. Naprej.');
+  assert.deepEqual(result.suggestions, []);
+});
+
+test('reports incomplete or malformed streams and reads a final line without a newline', async () => {
+  const deltas = [];
+  const result = await readNdjsonStream(
+    new Response('{"type":"text","delta":"č"}\n{"type":"done","tokens":4}'),
+    (_field, delta) => deltas.push(delta)
+  );
+  assert.deepEqual(deltas, ['č']);
+  assert.equal(result.tokens, 4);
+  await assert.rejects(() => readNdjsonStream(new Response('{"type":"text","delta":"del"}\n'), () => {}), /prekinjen/);
+  await assert.rejects(() => readNdjsonStream(new Response('not json\n'), () => {}), /prebrati/);
+});
+
 test('forwards suggested replies from the tutor stream', async () => {
   const body =
     [

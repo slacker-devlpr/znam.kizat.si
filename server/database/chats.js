@@ -8,6 +8,9 @@ import { getPool } from './core.js';
 // in ob drsenju proti dnu zahteva naslednjo.
 export { CHATS_PAGE_SIZE };
 const CHAT_UNDO_TTL_MS = 60 * 1000;
+// The deployed tutor request has a 60-second limit. Allow extra time for
+// completion before recovering a placeholder left by a terminated request.
+const PENDING_TUTOR_TTL_MS = 120 * 1000;
 
 export async function listChats(userId, { limit = CHATS_PAGE_SIZE, offset = 0 } = {}) {
   const pool = getPool();
@@ -52,6 +55,12 @@ export async function getChat(userId, id) {
     [id, userId]
   );
   if (rows.length === 0) return null;
+  await getPool().query(
+    `UPDATE messages SET pending = FALSE, text = $3
+      WHERE chat_id = $1 AND role = 'assistant' AND pending = TRUE
+        AND created_at < $2`,
+    [id, Date.now() - PENDING_TUTOR_TTL_MS, '*Odgovor je bil prekinjen. Poskusi ga ponovno ustvariti.*']
+  );
   const messages = await listMessages(userId, id);
   return {
     id: rows[0].id,
@@ -182,6 +191,7 @@ export async function completeAssistantMessage(userId, chatId, id, message) {
        FROM chats c
       WHERE m.id = $1 AND m.chat_id = $2 AND c.id = m.chat_id
         AND c.user_id = $3 AND c.deleted_at IS NULL AND m.role = 'assistant'
+        AND m.pending = TRUE
       RETURNING m.id, m.role, m.text, m.reasoning, m.deck_action,
                 m.suggestions, m.citations, m.server_tool_calls, m.pending`,
     [

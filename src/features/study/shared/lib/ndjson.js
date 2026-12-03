@@ -14,13 +14,10 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
   let tokens = null;
   let deckAction = null;
   let assistantMessageId = null;
+  let assistantMessage = null;
+  let completed = false;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
+  const processLines = (lines) => {
     for (const line of lines) {
       const s = line.trim();
       if (!s) continue;
@@ -28,7 +25,7 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
       try {
         evt = JSON.parse(s);
       } catch {
-        continue;
+        throw new Error('Odgovora strežnika ni bilo mogoče prebrati. Poskusi znova.');
       }
       if (evt.type === 'reasoning') onDelta('reasoning', evt.delta);
       else if (evt.type === 'text') onDelta('text', evt.delta);
@@ -39,10 +36,15 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
       else if (evt.type === 'retry') onEvent(evt);
       else if (evt.type === 'suggestions') onEvent(evt);
       else if (evt.type === 'search_status' || evt.type === 'citations') onEvent(evt);
-      else if (evt.type === 'deck_action') deckAction = evt.action;
+      else if (evt.type === 'deck_action') {
+        deckAction = evt.action;
+        onEvent(evt);
+      }
       else if (evt.type === 'done') {
+        completed = true;
         tokens = typeof evt.tokens === 'number' ? evt.tokens : null;
         assistantMessageId = evt.assistantMessageId || null;
+        assistantMessage = evt.assistantMessage || null;
         deckAction = evt.deckAction || deckAction;
       } else if (evt.type === 'error') {
         if (typeof evt.tokens === 'number') {
@@ -54,7 +56,25 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
         throw error;
       }
     }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      processLines(lines);
+    }
+    buffer += decoder.decode();
+    processLines([buffer]);
+    if (!completed) {
+      throw new Error('Odgovor je bil prekinjen. Preveri pogovor in poskusi znova.');
+    }
+  } finally {
+    reader.releaseLock();
   }
 
-  return { tokens, deckAction, assistantMessageId };
+  return { tokens, deckAction, assistantMessageId, ...(assistantMessage ? { assistantMessage } : {}) };
 }

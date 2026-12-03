@@ -48,7 +48,7 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
     { type: 'search_status', active: true },
     { type: 'search_status', active: false },
     { type: 'text', delta: 'Odgovor' },
-    { type: 'search_result', annotations, serverToolCalls: toolCalls },
+    { type: 'search_result', annotations, serverToolCalls: toolCalls, searchResults: [], searched: true },
   ]);
   assert.deepEqual(requests[0].tools, [{ type: 'deepseek_web_search' }]);
   assert.equal(requests[0].max_tokens, 16384);
@@ -59,7 +59,7 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
   chunks = [choice({ content: 'Običajen odgovor' }), choice({}, { finish_reason: 'stop' })];
   assert.deepEqual(await collect(), [
     { type: 'text', delta: 'Običajen odgovor' },
-    { type: 'search_result', annotations: [], serverToolCalls: null },
+    { type: 'search_result', annotations: [], serverToolCalls: null, searchResults: [], searched: false },
   ]);
   assert.deepEqual(requests[1].tools, [{ type: 'deepseek_web_search' }]);
   const cardOutput = [];
@@ -85,7 +85,7 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
   )));
   chunks = [choice(undefined, { finish_reason: 'stop' })];
   assert.deepEqual(await collect(), [
-    { type: 'search_result', annotations: [], serverToolCalls: null },
+    { type: 'search_result', annotations: [], serverToolCalls: null, searchResults: [], searched: false },
   ]);
   chunks = [choice({ content: 'Delni odgovor' })];
   await assert.rejects(collect(), /prekinjen/);
@@ -97,8 +97,16 @@ test('tutor search is automatic and preserves streaming, citations and card tuto
   assert.deepEqual(truncated, [
     { type: 'text', delta: 'Delni odgovor' },
     { type: 'search_truncated' },
-    { type: 'search_result', annotations: [], serverToolCalls: null },
+    { type: 'search_result', annotations: [], serverToolCalls: null, searchResults: [], searched: false },
   ]);
+
+  chunks = [choice({ content: 'Nepopoln namig' })];
+  await assert.rejects(async () => {
+    for await (const _chunk of streamCardTutor(
+      { front: 'A', back: 'B', visibleSide: 'front', revealed: false },
+      [{ role: 'user', text: 'Namig?' }]
+    )) { /* consume */ }
+  }, /prekinjen/);
 });
 
 test('citations only contain unique, safe web links', () => {
@@ -133,6 +141,12 @@ test('adds saved sources to their assistant answer in model history', () => {
   assert.equal(original[0].text, 'Razlaga.');
   assert.equal(apiMessages[1].content[0].text, 'Od kod to veš?');
   assert.equal(buildAiInput([{ role: 'assistant', text: 'Brez virov.' }])[0].text, 'Brez virov.');
+  const searchResults = buildAiInput([{
+    role: 'assistant',
+    text: 'Razlaga.',
+    citations: [{ ...citations[0], cited: false }],
+  }])[0].text;
+  assert.match(searchResults, /Rezultati spletnega iskanja \(niso nujno uporabljeni/);
 
   const longHistory = buildAiInput([
     { role: 'assistant', text: 'a'.repeat(MAX_AI_INPUT_CHARS - 85), citations },

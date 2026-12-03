@@ -55,7 +55,17 @@ export function extractCitations(annotations) {
   return citations;
 }
 
+function extractSearchResults(results) {
+  return extractCitations(results.map((result) => ({
+    type: 'url_citation',
+    url_citation: result,
+  }))).map((result) => ({ ...result, cited: false }));
+}
+
 export async function handleChatMessage(req, res, user, chatId) {
+  // Leave time to persist an interrupted answer before the deployment's
+  // 60-second request limit terminates the function.
+  const signal = AbortSignal.timeout(50_000);
   await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
   await rateLimit(`ai:tutor:ip:${clientIp(req)}`, RATE.tutorIp);
   const body = await readJson(req);
@@ -107,9 +117,6 @@ export async function handleChatMessage(req, res, user, chatId) {
   const { message: userMsg, assistantMessage: pendingAssistant } = charged;
   let remaining = charged.remaining;
 
-  const history = await listMessages(user.id, chatId);
-  const aiMessages = buildAiInput(history);
-
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
   applySecurityHeaders(res);
@@ -151,6 +158,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       suggestions: [],
       citations: [],
       serverToolCalls: null,
+      searched: false,
       searchFailed: false,
       truncated: false,
     };
@@ -172,7 +180,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
     };
 
-    for await (const chunk of streamTutor(attemptMessages, { suggestionsEnabled })) {
+    for await (const chunk of streamTutor(attemptMessages, { suggestionsEnabled, signal })) {
       if (chunk.type === 'reasoning') {
         attempt.reasoning += chunk.delta;
         write({ type: 'reasoning', delta: chunk.delta });
@@ -192,6 +200,10 @@ export async function handleChatMessage(req, res, user, chatId) {
       }
       if (chunk.type === 'search_result') {
         attempt.citations = extractCitations(chunk.annotations);
+        if (!attempt.citations.length) {
+          attempt.citations = extractSearchResults(chunk.searchResults);
+        }
+        attempt.searched = chunk.searched;
         attempt.serverToolCalls = Array.isArray(chunk.serverToolCalls) ? chunk.serverToolCalls : null;
         continue;
       }
@@ -219,6 +231,8 @@ export async function handleChatMessage(req, res, user, chatId) {
   };
 
   try {
+    const history = await listMessages(user.id, chatId);
+    const aiMessages = buildAiInput(history);
     const first = await runAttempt(aiMessages);
     assistantText = first.text;
     reasoning = first.reasoning;
@@ -226,6 +240,7 @@ export async function handleChatMessage(req, res, user, chatId) {
     let suggestions = first.suggestions;
     let citations = first.citations;
     let serverToolCalls = first.serverToolCalls;
+    let searched = first.searched;
     let searchFailed = first.searchFailed;
     let truncated = first.truncated;
 
@@ -241,8 +256,9 @@ export async function handleChatMessage(req, res, user, chatId) {
       deckAction = retry.action;
       suggestions = retry.suggestions;
       truncated = truncated || retry.truncated;
-      if (retry.citations.length) citations = retry.citations;
-      if (retry.serverToolCalls) serverToolCalls = retry.serverToolCalls;
+      citations = retry.citations;
+      serverToolCalls = retry.serverToolCalls;
+      searched = retry.searched;
       searchFailed = retry.searchFailed;
       if (!retry.action) {
         const failure = `\n\n${DECK_ACTION_FAILED_MESSAGE}`;
@@ -262,7 +278,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       write({ type: 'text', delta: warning });
     }
     if (deckAction) write({ type: 'deck_action', action: deckAction });
-    if (citations.length) write({ type: 'citations', citations });
+    if (citations.length || searched) write({ type: 'citations', citations, searched });
     const savedSuggestions = suggestionsEnabled && !deckAction && remaining > 0 ? suggestions : [];
     const assistantMsg = await completeAssistantMessage(
       user.id,
@@ -292,12 +308,15 @@ export async function handleChatMessage(req, res, user, chatId) {
       tokens: remaining,
       userMessage: userMsg,
       assistantMessageId: assistantMsg.id,
+      assistantMessage: assistantMsg,
       deckAction,
     });
   } catch (err) {
     assistantText = activeAttempt ? activeAttempt.text : assistantText;
     reasoning = activeAttempt ? activeAttempt.reasoning : reasoning;
-    const errorMessage = friendlyAiError(err);
+    const errorMessage = signal.aborted
+      ? 'Odgovor je trajal predolgo in je bil prekinjen. Poskusi znova.'
+      : friendlyAiError(err);
     assistantText += `${assistantText ? '\n\n' : ''}*${errorMessage}*`;
 
     await completeAssistantMessage(
@@ -309,7 +328,7 @@ export async function handleChatMessage(req, res, user, chatId) {
         text: assistantText,
         reasoning,
       }
-    ).catch(() => {});
+    ).catch((saveError) => console.error('Unable to save failed tutor response.', saveError));
     write({ type: 'error', message: errorMessage, tokens: remaining });
   }
   res.end();

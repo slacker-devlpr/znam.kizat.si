@@ -66,7 +66,8 @@ async function* streamCompletion(
   apiMessages,
   thinking,
   webSearch = false,
-  maxTokens = 8192
+  maxTokens = 8192,
+  signal
 ) {
   const client = getClient();
   const stream = await client.chat.completions.create({
@@ -76,16 +77,18 @@ async function* streamCompletion(
     stream: true,
     thinking: { type: thinking },
     ...(webSearch ? { tools: [{ type: 'deepseek_web_search' }] } : {}),
-  });
+  }, { signal });
 
   let finished = false;
   const pendingCalls = new Set();
   // Viri lahko pridejo v katerem koli bloku toka, ne nujno v zadnjem.
   const annotations = [];
+  const searchResults = [];
+  let searched = false;
   let serverToolCalls = null;
   for await (const chunk of stream) {
-    if (webSearch && chunk.error) {
-      throw new Error('Iskanje ali ustvarjanje odgovora ni uspelo. Poskusi znova.');
+    if (chunk.error) {
+      throw new Error('Ustvarjanje odgovora ni uspelo. Poskusi znova.');
     }
     const choice = chunk.choices?.[0];
     const event = choice?.server_tool_event;
@@ -95,6 +98,11 @@ async function* streamCompletion(
     } else if (webSearch && event?.type === 'call_completed') {
       pendingCalls.delete(`${event.step}:${event.call?.index}`);
       if (event.call?.status === 'failed') yield { type: 'search_error' };
+      if (event.call?.status === 'completed') {
+        searched = true;
+        if (Array.isArray(event.call.sources)) searchResults.push(...event.call.sources);
+        if (event.call.page) searchResults.push(event.call.page);
+      }
       yield { type: 'search_status', active: pendingCalls.size > 0 };
     }
     const delta = choice?.delta;
@@ -104,24 +112,33 @@ async function* streamCompletion(
       if (webSearch && Array.isArray(delta.annotations)) annotations.push(...delta.annotations);
       if (webSearch && delta.server_tool_calls) serverToolCalls = delta.server_tool_calls;
     }
-    if (webSearch && choice.finish_reason) {
+    if (choice?.finish_reason) {
       if (choice.finish_reason === 'stop') {
         finished = true;
       } else if (choice.finish_reason === 'length') {
         finished = true;
-        yield { type: 'search_truncated' };
+        if (webSearch) yield { type: 'search_truncated' };
+        else throw new Error('Odgovor je bil odrezan zaradi omejitve dolžine. Poskusi znova.');
       } else if (choice.finish_reason === 'content_filter') {
-        throw new Error('Odgovor z iskanjem je bil ustavljen zaradi varnostnega filtra. Poskusi znova.');
+        throw new Error('Odgovor je bil ustavljen zaradi varnostnega filtra. Poskusi znova.');
       } else if (choice.finish_reason !== 'tool_calls') {
-        throw new Error('Odgovor z iskanjem ni bil dokončan. Poskusi znova.');
+        throw new Error('Odgovor ni bil dokončan. Poskusi znova.');
       }
     }
   }
-  if (webSearch && !finished) {
-    throw new Error('Odgovor z iskanjem je bil prekinjen. Poskusi znova.');
+  if (!finished) {
+    throw new Error('Odgovor je bil prekinjen. Poskusi znova.');
   }
   if (webSearch) {
-    yield { type: 'search_result', annotations, serverToolCalls };
+    for (const step of Array.isArray(serverToolCalls) ? serverToolCalls : []) {
+      for (const call of Array.isArray(step?.calls) ? step.calls : []) {
+        if (call?.status !== 'completed') continue;
+        searched = true;
+        if (Array.isArray(call.sources)) searchResults.push(...call.sources);
+        if (call.page) searchResults.push(call.page);
+      }
+    }
+    yield { type: 'search_result', annotations, serverToolCalls, searchResults, searched };
   }
 }
 
@@ -136,7 +153,7 @@ export function buildTutorSystemPrompt(date = new Date(), { suggestionsEnabled =
 }
 
 // Asinhroni generator: oddaja { type: 'reasoning'|'text', delta }.
-export async function* streamTutor(messages, { suggestionsEnabled = true } = {}) {
+export async function* streamTutor(messages, { suggestionsEnabled = true, signal } = {}) {
   yield* streamCompletion(
     [
       {
@@ -147,7 +164,8 @@ export async function* streamTutor(messages, { suggestionsEnabled = true } = {})
     ],
     'enabled',
     true,
-    TUTOR_MAX_TOKENS
+    TUTOR_MAX_TOKENS,
+    signal
   );
 }
 

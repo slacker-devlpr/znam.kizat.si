@@ -20,10 +20,12 @@ export function CardTutorSheet({
   onTokensChange,
   messages,
   onMessagesChange,
+  sending,
+  onSendingChange,
   onClose,
 }) {
   const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const logRef = useRef(null);
   const textareaRef = useRef(null);
 
@@ -47,8 +49,9 @@ export function CardTutorSheet({
 
   const send = async (raw) => {
     const content = (raw ?? text).trim();
-    if (!content || sending || outOfTokens) return;
+    if (!content || sending || sendingRef.current || outOfTokens) return;
 
+    sendingRef.current = true;
     playUiSound('send');
     const userMsg = { id: makeId('ct'), role: 'user', text: content };
     const assistantMsg = { id: makeId('ct'), role: 'assistant', text: '' };
@@ -56,7 +59,7 @@ export function CardTutorSheet({
 
     onMessagesChange([...history, assistantMsg]);
     setText('');
-    setSending(true);
+    onSendingChange(true);
 
     const buffer = { text: '' };
     let timer = null;
@@ -93,6 +96,11 @@ export function CardTutorSheet({
       );
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
     } catch (err) {
+      if (timer != null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+      flush();
       const message = err?.message || 'Prišlo je do napake. Poskusi znova.';
       onMessagesChange((prev) =>
         prev.map((m) =>
@@ -104,7 +112,8 @@ export function CardTutorSheet({
     } finally {
       if (timer != null) window.clearTimeout(timer);
       flush();
-      setSending(false);
+      sendingRef.current = false;
+      onSendingChange(false);
     }
   };
 

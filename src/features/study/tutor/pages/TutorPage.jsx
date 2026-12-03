@@ -83,6 +83,7 @@ export function TutorPage({
   const [skeletonGroups] = useState(() => readSkeletonGroups(skeletonChatCount));
   const [query, setQuery] = useState('');
   const loadingMoreRef = useRef(false);
+  const sendInProgressRef = useRef(false);
   const chatsRef = useRef([]);
   const historyRefreshRevisionRef = useRef(0);
   const chatTitleRevisionRef = useRef(new Map());
@@ -126,8 +127,8 @@ export function TutorPage({
     setChats((previous) => previous.filter((chat) => chat.id !== id));
     if (activeChat?.id === id) {
       setChatAnim('enter-back');
-      setActiveChat(null);
     }
+    setActiveChat((chat) => chat?.id === id ? null : chat);
 
     try {
       if (await refreshHistory()) {
@@ -518,6 +519,8 @@ export function TutorPage({
     if (
       (!outgoing && !outgoingImage) ||
       sending ||
+      sendInProgressRef.current ||
+      pendingAssistantMessage ||
       decisionPending ||
       pendingDeckActionMessage ||
       outOfTokens
@@ -525,6 +528,8 @@ export function TutorPage({
       return;
     }
 
+    sendInProgressRef.current = true;
+    setSendingChatId('creating');
     playUiSound('send');
     let chat = activeChat;
     const isFirstQuestion = !chat;
@@ -536,6 +541,8 @@ export function TutorPage({
         setActiveChat(chat);
         setChatAnim('enter');
       } catch (err) {
+        sendInProgressRef.current = false;
+        setSendingChatId(null);
         onToast?.(friendlyError(err));
         return;
       }
@@ -547,6 +554,8 @@ export function TutorPage({
       ? previousMessages.findIndex((message) => message.id === editMessageId)
       : -1;
     if (editMessageId && editIndex < 0) {
+      sendInProgressRef.current = false;
+      setSendingChatId(null);
       onToast?.('Sporočila ni več mogoče urediti.');
       return;
     }
@@ -576,11 +585,7 @@ export function TutorPage({
     );
     if (!regenerateMessageId) updateUserPreview();
 
-    let requestAccepted = !editMessageId && !regenerateMessageId;
-    if (!editMessageId && !regenerateMessageId) {
-      setText('');
-      setImage(null);
-    }
+    let requestAccepted = false;
     setSendingChatId(chatId);
     setSearching(false);
     setDeckActionThinking(false);
@@ -603,6 +608,7 @@ export function TutorPage({
 
     const buffer = { reasoning: '', text: '' };
     let responseText = '';
+    let completed = false;
     let timer = null;
     const flush = () => {
       if (buffer.reasoning) {
@@ -683,7 +689,7 @@ export function TutorPage({
                     ...c,
                     messages: c.messages.map((message) =>
                       message.id === assistantMessageId
-                        ? { ...message, citations: event.citations }
+                        ? { ...message, citations: event.citations, searched: event.searched === true }
                         : message
                     ),
                   }
@@ -738,7 +744,7 @@ export function TutorPage({
                     ...c,
                     messages: c.messages.map((message) =>
                       message.id === assistantMessageId
-                        ? { ...message, text: '', reasoning: '' }
+                        ? { ...message, text: '', reasoning: '', deckAction: null, citations: [], searched: false }
                         : message
                     ),
                   }
@@ -752,8 +758,11 @@ export function TutorPage({
           if (editMessageId) {
             setEditingMessageId(null);
             editDraftRef.current = null;
-            setText('');
-            setImage(null);
+            setText((current) => current === text ? '' : current);
+            setImage((current) => current === image ? null : current);
+          } else if (!regenerateMessageId) {
+            setText((current) => current === text ? '' : current);
+            setImage((current) => current === image ? null : current);
           }
         }
       );
@@ -770,7 +779,7 @@ export function TutorPage({
                 ...c,
                 messages: c.messages.map((message) =>
                   message.id === assistantMessageId
-                    ? {
+                    ? result.assistantMessage ? { ...message, ...result.assistantMessage } : {
                         ...message,
                         id: result.assistantMessageId,
                         pending: false,
@@ -782,33 +791,9 @@ export function TutorPage({
             : c
         );
       }
-      // The answer stream is complete. Do not keep the suggestions hidden while
-      // the separate, optional title-generation request is still in progress.
-      setSendingChatId(null);
-      setDeckActionThinking(false);
-      setSearching(false);
-      if (isFirstQuestion && responseText.trim()) {
-        try {
-          const answerExcerpt = responseText.trim().slice(0, 300);
-          const titleSource = `Vprašanje: ${outgoing}\nOdgovor: ${answerExcerpt}`;
-          const titleRevision = chatTitleRevisionRef.current.get(chatId) || 0;
-          const generated = await apiGenerateChatTitle(chatId, titleSource);
-          if ((chatTitleRevisionRef.current.get(chatId) || 0) === titleRevision) {
-            setChats((prev) =>
-              prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
-            );
-            setActiveChat((c) =>
-              c?.id === chatId ? { ...c, title: generated.title } : c
-            );
-          }
-        } catch (err) {
-          if (!(await handleMissingChat(chatId, err))) {
-            onToast?.(friendlyError(err));
-          }
-        }
-      }
+      completed = true;
     } catch (err) {
-      if ((editMessageId || regenerateMessageId) && !requestAccepted) {
+      if (!requestAccepted && err.status) {
         if (!(await handleMissingChat(chatId, err))) {
           setActiveChat((c) =>
             c?.id === chatId ? { ...c, messages: previousMessages } : c
@@ -816,7 +801,20 @@ export function TutorPage({
           onToast?.(friendlyError(err));
         }
       } else if (!(await handleMissingChat(chatId, err))) {
-        applyDelta('text', `\n\n*${friendlyError(err)}*`);
+        onToast?.(friendlyError(err));
+        if (timer != null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        flush();
+        try {
+          const refreshed = await getChat(chatId);
+          setActiveChat((c) => c?.id === chatId ? refreshed : c);
+        } catch (refreshError) {
+          if (!(await handleMissingChat(chatId, refreshError))) {
+            console.error('Unable to recover tutor conversation.', refreshError);
+          }
+        }
       }
     } finally {
       if (timer != null) clearTimeout(timer);
@@ -829,7 +827,28 @@ export function TutorPage({
           prev.map((c) => (c.id === chatId ? { ...c, preview: assistantPreview } : c))
         );
       }
+      sendInProgressRef.current = false;
       setSendingChatId(null);
+    }
+    if (completed && isFirstQuestion && responseText.trim()) {
+      try {
+        const answerExcerpt = responseText.trim().slice(0, 300);
+        const titleSource = `Vprašanje: ${outgoing}\nOdgovor: ${answerExcerpt}`;
+        const titleRevision = chatTitleRevisionRef.current.get(chatId) || 0;
+        const generated = await apiGenerateChatTitle(chatId, titleSource);
+        if ((chatTitleRevisionRef.current.get(chatId) || 0) === titleRevision) {
+          setChats((prev) =>
+            prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
+          );
+          setActiveChat((c) =>
+            c?.id === chatId ? { ...c, title: generated.title } : c
+          );
+        }
+      } catch (err) {
+        if (!(await handleMissingChat(chatId, err))) {
+          onToast?.(friendlyError(err));
+        }
+      }
     }
   };
 
@@ -1243,7 +1262,7 @@ export function TutorPage({
       </div>
 
       <p className="tutor__disclaimer">
-        Tutor lahko išče po spletu in se zmoti. Preverite pomembne informacije.
+        Tutor se lahko zmoti. Preverite pomembne informacije.
       </p>
 
       {regenerateTarget && (
@@ -1298,13 +1317,13 @@ export function TutorPage({
           onClose={() => setRenaming(null)}
         />
       )}
-      {pendingDeckActionMessage && activeChat && (
+      {pendingDeckActionMessage && !pendingDeckActionMessage.pending && activeChat && (
         <TutorDeckActionSheet
           key={`${pendingDeckActionMessage.id}-${deckActionDialogAttempt}`}
           message={{ ...pendingDeckActionMessage, chatId: activeChat.id }}
           decks={decks}
           error={deckActionDialogError}
-          busy={decisionPending || String(pendingDeckActionMessage.id).startsWith('t-')}
+          busy={decisionPending || pendingDeckActionMessage.pending || String(pendingDeckActionMessage.id).startsWith('t-')}
           onConfirm={acceptDeckAction}
           onCancel={rejectDeckAction}
         />

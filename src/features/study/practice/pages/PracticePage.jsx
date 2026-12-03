@@ -281,16 +281,21 @@ function PracticeSession({
   const openTutor = () => {
     if (leaving || endingEarly || !current) return;
     setTutorSession((prev) =>
-      prev && prev.key === tutorKey ? prev : { key: tutorKey, messages: [] }
+      prev && prev.key === tutorKey ? prev : { key: tutorKey, messages: [], sending: false }
     );
     setTutorOpen(true);
   };
 
   // Sporočila pogovora hranimo zunaj plošče, da pogovor preživi zaprtje plošče.
   const updateTutorMessages = (next) => {
+    const key = tutorSession?.key;
     setTutorSession((prev) =>
-      prev ? { ...prev, messages: typeof next === 'function' ? next(prev.messages) : next } : prev
+      prev?.key === key ? { ...prev, messages: typeof next === 'function' ? next(prev.messages) : next } : prev
     );
+  };
+  const updateTutorSending = (sending) => {
+    const key = tutorSession?.key;
+    setTutorSession((prev) => prev?.key === key ? { ...prev, sending } : prev);
   };
 
   const finish = (nextScores, shouldPersist = true, mode = 'early') => {
@@ -712,6 +717,8 @@ function PracticeSession({
           onTokensChange={onTokensChange}
           messages={tutorSession.messages}
           onMessagesChange={updateTutorMessages}
+          sending={tutorSession.sending}
+          onSendingChange={updateTutorSending}
           onClose={() => setTutorOpen(false)}
         />
       )}

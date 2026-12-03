@@ -99,6 +99,38 @@ test('structured blocks render with validation, streaming placeholders and fallb
     const plain = render('```js\nconst a = 1;\n```');
     assert.match(plain, /<pre><code class="language-js">/);
 
+    const { TutorConversation } = await server.ssrLoadModule('/src/features/study/tutor/components/TutorConversation.jsx');
+    const conversation = renderToStaticMarkup(createElement(TutorConversation, {
+      chat: {
+        id: 'chat',
+        title: 'Pogovor',
+        messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', suggestions: ['Primer?', 'Zakaj?'], citations: [{ url: 'https://example.org/', title: 'Vir', cited: false }] }],
+      },
+      sending: false,
+    }));
+    assert.match(conversation, /msg__sources-toggle/);
+    assert.match(conversation, /msg__suggestion/);
+    assert.match(conversation, /Primer\?/);
+
+    const emptySearch = renderToStaticMarkup(createElement(TutorConversation, {
+      chat: {
+        id: 'chat',
+        title: 'Pogovor',
+        messages: [{ id: 'answer', role: 'assistant', text: 'Razlaga.', serverToolCalls: [{ calls: [{ status: 'completed' }] }] }],
+      },
+      sending: false,
+    }));
+    assert.match(emptySearch, /msg__sources-toggle/);
+
+    const { CardTutorSheet } = await server.ssrLoadModule('/src/features/study/practice/components/CardTutorSheet.jsx');
+    const cardConversation = renderToStaticMarkup(createElement(CardTutorSheet, {
+      card: { front: 'A', back: 'B' },
+      tokens: 10,
+      sending: true,
+      messages: [{ id: 'answer', role: 'assistant', text: '' }],
+    }));
+    assert.match(cardConversation, /aria-label="Tutor piše"/);
+
     const taggedQuiz = render(
       `<quiz>${JSON.stringify(quizSource)}</quiz>`
     );

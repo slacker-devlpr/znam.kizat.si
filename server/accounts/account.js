@@ -94,6 +94,14 @@ export async function spendTokensForTutorMessage(
       return null;
     }
 
+    const pending = await client.query(
+      "SELECT 1 FROM messages WHERE chat_id = $1 AND role = 'assistant' AND pending = TRUE LIMIT 1",
+      [chatId]
+    );
+    if (pending.rows.length) {
+      throw new ApiError(409, 'Odgovor se še pripravlja. Počakaj, da se zaključi.');
+    }
+
     const { rows } = await client.query(
       'SELECT tokens, tokens_updated_at FROM users WHERE id = $1 FOR UPDATE',
       [userId]

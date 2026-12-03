@@ -202,7 +202,7 @@ test('reads deck action status and proposal events from the tutor stream', async
   const events = [];
   const result = await readNdjsonStream(response, () => {}, (event) => events.push(event));
 
-  assert.deepEqual(events.map((event) => event.type), ['deck_action_start']);
+  assert.deepEqual(events.map((event) => event.type), ['deck_action_start', 'deck_action']);
   assert.deepEqual(result, {
     tokens: 12,
     deckAction: {
@@ -220,6 +220,7 @@ test('signals a retry and exposes out-of-tokens stream errors', async () => {
       { type: 'tokens', tokens: 0 },
       { type: 'deck_action_start' },
       { type: 'text', delta: 'Nov predlog.' },
+      { type: 'done' },
     ]
       .map((event) => JSON.stringify(event))
       .join('\n') + '\n';

@@ -51,18 +51,25 @@ export function parseSuggestionsJson(raw, max = MAX_SUGGESTED_REPLIES) {
 // Pretočni parser, ki sproti odstranjuje blok <suggestions> iz besedila.
 // Delne značke na robu koščka zadrži, da se blok ne izpiše niti takrat, ko je
 // razdeljen med več pretočnih koščkov.
-export function createSuggestionsStreamParser() {
+function createTaggedSuggestionsParser() {
   let mode = 'text';
   let textBuffer = '';
   let payload = '';
 
   const consumeBlock = (chunk) => {
-    payload = (payload + chunk).slice(0, MAX_BLOCK_CHARS);
-    const end = payload.indexOf(SUGGESTIONS_END);
-    if (end === -1) return '';
-    const json = payload.slice(0, end);
-    const trailing = payload.slice(end + SUGGESTIONS_END.length);
-    payload = json;
+    const combined = payload + chunk;
+    const end = combined.indexOf(SUGGESTIONS_END);
+    if (end === -1) {
+      // Keep enough of the suffix to recognize an end tag even after an
+      // oversized payload, without retaining unbounded model output.
+      payload = combined.length <= MAX_BLOCK_CHARS
+        ? combined
+        : combined.slice(0, MAX_BLOCK_CHARS) + combined.slice(-SUGGESTIONS_END.length);
+      return '';
+    }
+    const json = combined.slice(0, end);
+    const trailing = combined.slice(end + SUGGESTIONS_END.length);
+    payload = json.length <= MAX_BLOCK_CHARS ? json : '';
     mode = 'done';
     return trailing;
   };
@@ -109,6 +116,106 @@ export function createSuggestionsStreamParser() {
         return { text: '', suggestions: [] };
       }
       return { text: '', suggestions: parseSuggestionsJson(payload) };
+    },
+  };
+}
+
+// Hold only possible JSON fences; normal prose and other code blocks still
+// stream immediately. A bare array is treated as suggestions only at the end
+// of an explanation and only when it contains two short questions.
+export function createSuggestionsStreamParser() {
+  const tagged = createTaggedSuggestionsParser();
+  let mode = 'line';
+  let probe = '';
+  let candidate = '';
+  let otherFence = false;
+  let hasVisibleText = false;
+
+  const emit = (text) => {
+    if (text.trim()) hasVisibleText = true;
+    return tagged.push(text).text;
+  };
+  const openingPrefix = (text) => /^ {0,3}`{0,3}(?:[a-zA-Z]*[ \t]*\r?)?$/.test(text);
+  const closeFence = (text) => /(?:^|\n) {0,3}`{3}[ \t]*\r?\n$/.test(text);
+
+  return {
+    push(delta) {
+      let output = '';
+      for (const char of delta) {
+        if (mode === 'candidate' || mode === 'closed') {
+          if (mode === 'closed' && !/\s/.test(char)) {
+            output += emit(candidate);
+            candidate = '';
+            mode = 'line';
+          } else {
+            candidate += char;
+            if (mode === 'candidate' && closeFence(candidate)) mode = 'closed';
+            if (candidate.length > MAX_BLOCK_CHARS) {
+              output += emit(candidate);
+              candidate = '';
+              otherFence = mode === 'candidate';
+              mode = 'line';
+            }
+            continue;
+          }
+        }
+
+        if (mode === 'ordinary') {
+          output += emit(char);
+          if (char === '\n') mode = 'line';
+          continue;
+        }
+
+        probe += char;
+        if (char === '\n') {
+          const fence = /^ {0,3}`{3}([^`\r\n]*)\r?\n$/.exec(probe);
+          if (fence && otherFence && !fence[1].trim()) {
+            otherFence = false;
+            output += emit(probe);
+          } else if (fence && !otherFence) {
+            if (/^(?:json)?[ \t]*$/i.test(fence[1])) {
+              candidate = probe;
+              mode = 'candidate';
+            } else {
+              otherFence = true;
+              output += emit(probe);
+            }
+          } else {
+            output += emit(probe);
+          }
+          probe = '';
+        } else if (!openingPrefix(probe)) {
+          output += emit(probe);
+          probe = '';
+          mode = 'ordinary';
+        }
+      }
+      return { text: output };
+    },
+    finish() {
+      let text = '';
+      let suggestions = [];
+      if (candidate) {
+        const match = /^ {0,3}`{3}(?:json)?[ \t]*\r?\n([\s\S]*?)\n {0,3}`{3}[ \t]*(?:\r?\n)?\s*$/i.exec(candidate);
+        const body = match?.[1].trim();
+        const taggedBlock = body?.match(/^<suggestions>\s*([\s\S]*?)\s*<\/suggestions>$/);
+        if (taggedBlock) {
+          suggestions = parseSuggestionsJson(taggedBlock[1]);
+        } else if (hasVisibleText && body?.startsWith('[')) {
+          try {
+            const list = JSON.parse(body);
+            if (Array.isArray(list) && list.length === 2 && list.every(
+              (item) => typeof item === 'string' && item.trim().length <= MAX_SUGGESTION_CHARS && item.trim().endsWith('?')
+            )) suggestions = parseSuggestionsJson(body);
+          } catch {
+            // It is ordinary code, not a valid suggestions array.
+          }
+        }
+        if (!suggestions.length && !taggedBlock) text += emit(candidate);
+      }
+      if (probe) text += emit(probe);
+      const result = tagged.finish();
+      return { text: text + result.text, suggestions: result.suggestions.length ? result.suggestions : suggestions };
     },
   };
 }

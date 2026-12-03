@@ -3,7 +3,7 @@ import test from 'node:test';
 import { getPool } from '../database/core.js';
 import { spendTokensForTutorMessage } from './account.js';
 
-function mockAccountPool(t, { editPosition = 3, editExists = true, regenerateTarget = null, tokens = 10 } = {}) {
+function mockAccountPool(t, { editPosition = 3, editExists = true, regenerateTarget = null, tokens = 10, pending = false } = {}) {
   const previousUrl = process.env.DATABASE_URL;
   process.env.DATABASE_URL = 'postgresql://localhost/znam_test';
   t.after(() => {
@@ -17,6 +17,7 @@ function mockAccountPool(t, { editPosition = 3, editExists = true, regenerateTar
     async query(sql, params = []) {
       queries.push({ sql, params });
       if (sql.startsWith('SELECT 1 FROM chats')) return { rows: [{}] };
+      if (sql.startsWith('SELECT 1 FROM messages')) return { rows: pending ? [{}] : [] };
       if (sql.startsWith('SELECT tokens')) {
         return { rows: [{ tokens, tokens_updated_at: Date.now() }] };
       }
@@ -33,6 +34,16 @@ function mockAccountPool(t, { editPosition = 3, editExists = true, regenerateTar
   t.mock.method(pool, 'connect', async () => client);
   return queries;
 }
+
+test('does not charge or alter a chat while another response is pending', async (t) => {
+  const queries = mockAccountPool(t, { pending: true });
+  await assert.rejects(
+    spendTokensForTutorMessage('user', 'chat', { role: 'user', text: 'Question' }),
+    (error) => error.status === 409
+  );
+  assert.ok(queries.some(({ sql }) => sql === 'ROLLBACK'));
+  assert.ok(!queries.some(({ sql }) => sql.startsWith('UPDATE users') || sql.startsWith('INSERT INTO messages')));
+});
 
 test('editing a tutor message replaces it and removes all later progress atomically', async (t) => {
   const queries = mockAccountPool(t);

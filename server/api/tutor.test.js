@@ -220,4 +220,38 @@ test('search preserves card-action retries, suggestions, credits and persisted c
     { role: 'user', content: [{ type: 'image_url', image_url: { url: image } }] },
   ]);
   assert.ok(imageEvents.some((event) => event.type === 'done'));
+
+  const searchCall = {
+    index: 0,
+    type: 'deepseek_web_search',
+    status: 'completed',
+    action: { type: 'search', queries: ['Novice'] },
+    sources: [
+      { url: 'https://news.example/article', title: 'Novice' },
+      { url: 'javascript:alert(1)', title: 'Unsafe' },
+    ],
+  };
+  responses.push([
+    call({}, { server_tool_event: { type: 'call_completed', step: 0, call: searchCall } }),
+    call({ content: 'Novice.<suggestions>["Kaj je novo?","Kdaj je bilo?"]</suggestions>' }),
+    call({ server_tool_calls: [{ index: 0, calls: [searchCall] }] }, { finish_reason: 'stop' }),
+  ]);
+  const fallbackEvents = await send();
+  assert.deepEqual(fallbackEvents.find((event) => event.type === 'citations'), {
+    type: 'citations',
+    citations: [{ url: 'https://news.example/article', title: 'Novice', cited: false }],
+    searched: true,
+  });
+  assert.deepEqual(JSON.parse(saved.at(-1)[7]), fallbackEvents.find((event) => event.type === 'citations').citations);
+  assert.equal(fallbackEvents.find((event) => event.type === 'done').assistantMessage.pending, false);
+
+  responses.push([call({ content: 'Shranjeno kljub prekinitvi.' }), call({}, { finish_reason: 'stop' })]);
+  const disconnected = Readable.from([JSON.stringify({ text: 'Vprašanje' })]);
+  disconnected.headers = {};
+  await handleChatMessage(disconnected, {
+    setHeader() {},
+    write() { throw new Error('connection closed'); },
+    end() {},
+  }, { id: 'user' }, 'chat');
+  assert.equal(saved.at(-1)[3], 'Shranjeno kljub prekinitvi.');
 });
