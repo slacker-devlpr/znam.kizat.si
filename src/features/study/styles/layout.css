@@ -299,6 +299,7 @@
 
 .deck-hero__options,
 .practice__exit,
+.auth-card__close,
 .tutor-composer__attach {
   --hover-size: 38px;
 }

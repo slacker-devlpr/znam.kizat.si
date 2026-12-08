@@ -320,7 +320,7 @@
 
 @media (hover: hover) {
   .flashcard:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-color: var(--deck-accent, var(--accent));
     box-shadow: var(--soft-shadow);
   }
 }
@@ -345,7 +345,7 @@
 }
 
 .flashcard__preview-trigger:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--deck-accent, var(--accent));
   outline-offset: 3px;
   border-radius: var(--radius-input);
 }

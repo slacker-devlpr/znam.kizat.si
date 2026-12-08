@@ -452,19 +452,19 @@
 
 @media (hover: hover) {
   .level-tile--poor:not(.level-tile--selected):hover {
-    border-color: color-mix(in srgb, var(--error) 45%, var(--border));
+    border-color: var(--error);
   }
 
   .level-tile--ok:not(.level-tile--selected):hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-color: var(--accent);
   }
 
   .level-tile--well:not(.level-tile--selected):hover {
-    border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+    border-color: var(--success);
   }
 
   .type-tile:not(.type-tile--selected):hover {
-    border-color: color-mix(in srgb, var(--deck-accent, var(--accent)) 45%, var(--border));
+    border-color: var(--deck-accent, var(--accent));
   }
 
   .chooser-deck__all:not(:disabled):not(.chooser-deck__all--active):hover {

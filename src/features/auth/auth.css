@@ -38,34 +38,10 @@
   }
 }
 
-/* X se obnaša enako kot drugi ikonski gumbi v aplikaciji (glej .icon-btn):
-   ob prehodu z miško se poveča, ob kliku se rahlo pomanjša. */
 .auth-card__close {
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background-color 120ms ease-out, transform 120ms ease-out;
-}
-
-@media (hover: hover) {
-  .auth-card__close:hover {
-    background-color: transparent;
-    transform: scale(1.08);
-  }
-}
-
-.auth-card__close:active {
-  transform: scale(0.96);
 }
 
 .auth-card__title {

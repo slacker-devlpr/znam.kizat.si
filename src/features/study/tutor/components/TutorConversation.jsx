@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Markdown } from './Markdown.jsx';
 import { TutorThinking } from './TutorThinking.jsx';
+import { ScrollBottomButton } from '../../shared/components/ScrollTopButton.jsx';
 import { getSpeechText, splitSpeechText } from '../lib/speech.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
@@ -167,6 +168,7 @@ export function TutorConversation({
   const imageViewerRef = useRef(null);
   const speechRef = useRef(null);
   const [speakingMessageId, setSpeakingMessageId] = useState(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
   useModalFocus(imageViewerRef, Boolean(expandedImage));
 
   const stopSpeech = () => {
@@ -286,7 +288,16 @@ export function TutorConversation({
         <h1 className="tutor__title">{chat.title}</h1>
       </header>
 
-      <div className="chat" ref={scrollRef}>
+      <div
+        className="chat"
+        ref={scrollRef}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          setShowScrollBottom(
+            element.scrollHeight - element.scrollTop - element.clientHeight > 200
+          );
+        }}
+      >
         {chat.messages.map((message, index) => {
           if (message.role === 'user') {
             return (
@@ -424,6 +435,11 @@ export function TutorConversation({
         })}
       </div>
       <div className="tutor__fade" aria-hidden="true" />
+      <ScrollBottomButton
+        visible={showScrollBottom}
+        scrollRef={scrollRef}
+        className="tutor-scroll-bottom"
+      />
       {expandedImage && (
         <div
           className={`msg-image-overlay${closing ? ' msg-image-overlay--closing' : ''}`}

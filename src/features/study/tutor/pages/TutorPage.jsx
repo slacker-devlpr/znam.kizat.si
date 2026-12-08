@@ -538,8 +538,18 @@ export function TutorPage({
       if (!regenerateMessageId && text) {
         setText((current) => current ? `${text}\n\n${current}` : text);
       }
+      if (!regenerateMessageId && image) {
+        setImage((current) => current || image);
+      }
+      if (!regenerateMessageId && editMessageId) {
+        setEditingMessageId(editMessageId);
+      }
     };
-    if (!regenerateMessageId) setText('');
+    if (!regenerateMessageId) {
+      setText('');
+      setImage(null);
+      if (editMessageId) setEditingMessageId(null);
+    }
 
     sendInProgressRef.current = true;
     setSendingChatId('creating');
@@ -771,11 +781,7 @@ export function TutorPage({
           requestAccepted = true;
           if (regenerateMessageId) updateUserPreview();
           if (editMessageId) {
-            setEditingMessageId(null);
             editDraftRef.current = null;
-            setImage((current) => current === image ? null : current);
-          } else if (!regenerateMessageId) {
-            setImage((current) => current === image ? null : current);
           }
         }
       );

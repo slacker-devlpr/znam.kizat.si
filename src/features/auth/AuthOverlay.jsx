@@ -262,7 +262,7 @@ export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllo
       >
         <button
           type="button"
-          className="auth-card__close"
+          className="icon-btn auth-card__close"
           onClick={() => requestClose()}
           aria-label="Zapri"
         >

@@ -69,7 +69,8 @@
 }
 
 /* Zgodovina pogovorov — razdeljena po dnevih z lepljivimi naslovi. */
-.tutor-scroll-top {
+.tutor-scroll-top,
+.tutor-scroll-bottom {
   position: absolute;
   right: 0;
   bottom: var(--space-3);
