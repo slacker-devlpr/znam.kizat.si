@@ -73,10 +73,6 @@
   font-size: var(--fs-note);
 }
 
-.cardform .form-actions {
-  padding-bottom: var(--space-4);
-}
-
 .cloze-preview {
   margin: 0 0 var(--space-4);
   padding: var(--space-4);
