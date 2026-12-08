@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bot, MoreVertical, Search } from 'lucide-react';
+import { Bot, MoreVertical, Search, X } from 'lucide-react';
 import { Spinner } from '../../shared/components/Spinner.jsx';
 import { ScrollTopButton } from '../../shared/components/ScrollTopButton.jsx';
 import { formatTime } from '../lib/history.js';
@@ -116,6 +116,19 @@ export function TutorHistory({
               aria-label="Išči pogovore"
               enterKeyHint="search"
             />
+            {query && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--small searchfield__clear"
+                onClick={(event) => {
+                  onQueryChange('');
+                  event.currentTarget.previousElementSibling?.focus();
+                }}
+                aria-label="Počisti iskanje pogovorov"
+              >
+                <X size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
 

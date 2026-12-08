@@ -264,6 +264,19 @@ export function DeckDetailPage({
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Išči flashcarde"
               />
+              {query && (
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--small searchfield__clear"
+                  onClick={(event) => {
+                    setQuery('');
+                    event.currentTarget.previousElementSibling?.focus();
+                  }}
+                  aria-label="Počisti iskanje flashcardov"
+                >
+                  <X size={18} strokeWidth={2} aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             <div className="deckfilter-shell">

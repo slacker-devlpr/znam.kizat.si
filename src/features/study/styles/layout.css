@@ -27,13 +27,17 @@
     transition: height 280ms ease;
   }
 
+  html[data-visual-keyboard-open] .tutor {
+    transition: none;
+  }
+
   .app--chat-open .app__main {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 
   .app--chat-open .tutor {
     height: calc(
-      100dvh - var(--topbar-height) - 24px - env(safe-area-inset-top) -
+      var(--app-viewport-height) - var(--topbar-height) - 24px - env(safe-area-inset-top) -
         env(safe-area-inset-bottom)
     );
   }
