@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { SiteLink } from './SiteLink.jsx';
 import { normalizePath } from './routes.js';
 import { content } from './content.js';
 
 export function SiteHeader({ pathname, user, onLogin, onSignup }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() => (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'dark'
+      ? 'dark'
+      : 'light'
+  ));
   const buttonRef = useRef(null);
   const headerRef = useRef(null);
   const current = normalizePath(pathname);
@@ -49,6 +56,17 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
     </SiteLink>
   ));
 
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('theme', next);
+    } catch (error) {
+      console.warn('Unable to save theme preference.', error);
+    }
+    setTheme(next);
+  };
+
   return (
     <header className="landing-topbar" ref={headerRef}>
       <div className="landing-topbar__inner">
@@ -79,6 +97,21 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
             </>
           )}
         </div>
+
+        <button
+          type="button"
+          className="site-theme-toggle"
+          aria-label={theme === 'dark' ? 'Preklopi na svetli način' : 'Preklopi na temni način'}
+          aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Svetli način' : 'Temni način'}
+          onClick={toggleTheme}
+        >
+          {theme === 'dark' ? (
+            <Sun size={20} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Moon size={20} strokeWidth={2} aria-hidden="true" />
+          )}
+        </button>
 
         <button
           type="button"

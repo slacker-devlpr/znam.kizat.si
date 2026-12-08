@@ -41,6 +41,9 @@ test('public page skeletons match each page hero for visitors and signed-in user
           prerenderRoute: route,
           user: hasSession ? { email: 'user@example.test' } : null,
         }));
+        assert.match(page, /class="site-theme-toggle"/);
+        assert.match(page, /aria-label="Preklopi na temni način"/);
+        assert.match(skeleton, /class="site-theme-toggle"/);
         assert.equal(heroText(skeleton), heroText(page), `${route.id}, signed in: ${hasSession}`);
       }
     }

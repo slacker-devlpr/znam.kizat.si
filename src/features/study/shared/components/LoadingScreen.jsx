@@ -5,7 +5,7 @@ import { readSkeletonCount } from '../lib/utils.js';
 import { nav } from '../content.js';
 import { content as landingContent } from '../../../landing/content.js';
 import { matchRoute } from '../../../landing/routes.js';
-import { Bot, Check, GraduationCap, Layers, Menu, Plus, Settings, Sparkles } from 'lucide-react';
+import { Bot, Check, GraduationCap, Layers, Menu, Moon, Plus, Settings, Sparkles } from 'lucide-react';
 import { DeckCard } from '../../decks/components/DeckCard.jsx';
 
 const navIcons = {
@@ -117,6 +117,9 @@ function SkeletonHeader({ hasSession = false }) {
             </>
           )}
         </div>
+        <span className="site-theme-toggle" aria-hidden="true">
+          <Moon className="skeleton-icon" size={20} strokeWidth={2} />
+        </span>
         <span className="site-menu-btn" aria-hidden="true">
           <Menu className="skeleton-icon" size={24} strokeWidth={1.75} />
         </span>
