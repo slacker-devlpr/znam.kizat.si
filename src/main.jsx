@@ -7,10 +7,8 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import './styles/index.css';
 import App from './App.jsx';
 import { trackFocusInput } from './shared/lib/useModalFocus.js';
-import { trackVisualViewport } from './shared/lib/visualViewport.js';
 
 trackFocusInput();
-trackVisualViewport();
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

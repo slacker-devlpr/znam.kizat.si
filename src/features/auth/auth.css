@@ -2,11 +2,7 @@
 
 .auth-overlay {
   position: fixed;
-  top: var(--app-viewport-top);
-  right: 0;
-  bottom: auto;
-  left: 0;
-  height: var(--app-viewport-height);
+  inset: 0;
   z-index: 300;
   background-color: rgba(0, 0, 0, 0.4);
   display: flex;
@@ -26,7 +22,7 @@
   position: relative;
   width: 100%;
   max-width: 420px;
-  max-height: min(90dvh, calc(var(--app-viewport-height) - var(--gutter) - var(--gutter)));
+  max-height: 90dvh;
   overflow-y: auto;
   background-color: var(--surface);
   border-radius: var(--radius-panel);

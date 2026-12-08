@@ -160,11 +160,7 @@
 
 .dialog-overlay {
   position: fixed;
-  top: var(--app-viewport-top);
-  right: 0;
-  bottom: auto;
-  left: 0;
-  height: var(--app-viewport-height);
+  inset: 0;
   z-index: 210;
   background-color: rgba(0, 0, 0, 0.4);
   display: flex;

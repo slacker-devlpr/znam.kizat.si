@@ -96,7 +96,7 @@
 
   .tutor {
     height: calc(
-      var(--app-viewport-height) - var(--topbar-height) - var(--space-8) - env(safe-area-inset-top) -
+      100dvh - var(--topbar-height) - var(--space-8) - env(safe-area-inset-top) -
         env(safe-area-inset-bottom)
     );
   }
