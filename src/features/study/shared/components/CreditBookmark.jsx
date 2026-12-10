@@ -2,13 +2,26 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Clock, MessageCircle, ScanLine, Sparkles } from 'lucide-react';
 import { hoursLabel } from '../lib/utils.js';
 import { creditStats, creditWord } from '../lib/creditStats.js';
+import { hasMeaningfulScroll } from '../lib/bookmarkVisibility.js';
 import { EXTRACT_COST, TOKEN_DAILY, TUTOR_COST } from '../content.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { isTopmostModal, useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
-function hasScrolled(el, position = el?.scrollTop ?? 0) {
-  if (!(el instanceof Element)) return false;
-  return el.scrollHeight - el.clientHeight > 8 && position > 8;
+const DRAWER_CLOSE_MS = 320;
+
+function shouldShowBookmark(chatOpen) {
+  const root = document.scrollingElement || document.documentElement;
+  const knownScroller = document.querySelector(
+    chatOpen ? '.app--chat-open .chat' : '.tutor__history',
+  );
+  return (
+    hasMeaningfulScroll(root, window.scrollY) ||
+    (
+      knownScroller instanceof Element &&
+      !knownScroller.closest('[hidden]') &&
+      hasMeaningfulScroll(knownScroller)
+    )
+  );
 }
 
 export function CreditBookmark({
@@ -71,8 +84,15 @@ export function CreditBookmark({
     setOpen(false);
     if (!chatOpen) {
       setChatEntranceComplete(false);
-      setVisible(window.scrollY > 8);
-      return undefined;
+      if (!wasOpen) {
+        updateVisible(shouldShowBookmark(false));
+        return undefined;
+      }
+      const closeTimer = window.setTimeout(
+        () => updateVisible(shouldShowBookmark(false)),
+        DRAWER_CLOSE_MS,
+      );
+      return () => window.clearTimeout(closeTimer);
     }
 
     setChatEntranceComplete(false);
@@ -80,34 +100,59 @@ export function CreditBookmark({
     const chatView = document.querySelector('.app--chat-open .tutor-view--enter');
     let timeoutId = 0;
     let frameId = 0;
-    let revealed = false;
-    const reveal = () => {
-      if (revealed || !chatOpenRef.current) return;
-      revealed = true;
+    let closeTimerId = 0;
+    let entranceDone = false;
+    let closeDone = !wasOpen;
+    let finalized = false;
+    const finalize = () => {
+      if (
+        finalized ||
+        !chatOpenRef.current ||
+        !entranceDone ||
+        !closeDone
+      ) return;
+      finalized = true;
       window.clearTimeout(timeoutId);
+      window.clearTimeout(closeTimerId);
       frameId = requestAnimationFrame(() => {
         setChatEntranceComplete(true);
-        setVisible(true);
+        updateVisible(shouldShowBookmark(true));
       });
     };
+    const finishEntrance = () => {
+      if (entranceDone) return;
+      entranceDone = true;
+      finalize();
+    };
     const onAnimationEnd = (event) => {
-      if (event.target === chatView && event.animationName === 'tutor-enter') reveal();
+      if (event.target === chatView) finishEntrance();
     };
 
     if (!chatView || getComputedStyle(chatView).animationName === 'none') {
-      reveal();
+      finishEntrance();
     } else {
       chatView.addEventListener('animationend', onAnimationEnd);
       const style = getComputedStyle(chatView);
       const duration = Number.parseFloat(style.animationDuration) || 0;
       const delay = Number.parseFloat(style.animationDelay) || 0;
-      timeoutId = window.setTimeout(reveal, (duration + delay) * 1000 + 100);
+      timeoutId = window.setTimeout(
+        finishEntrance,
+        (duration + delay) * 1000 + 100,
+      );
+    }
+
+    if (!closeDone) {
+      closeTimerId = window.setTimeout(() => {
+        closeDone = true;
+        finalize();
+      }, DRAWER_CLOSE_MS);
     }
 
     return () => {
-      revealed = true;
+      finalized = true;
       cancelAnimationFrame(frameId);
       window.clearTimeout(timeoutId);
+      window.clearTimeout(closeTimerId);
       chatView?.removeEventListener('animationend', onAnimationEnd);
     };
   }, [chatOpen, viewKey]);
@@ -121,21 +166,12 @@ export function CreditBookmark({
 
       const target = event?.target;
       if (target instanceof Element && wrapRef.current?.contains(target)) return;
-      const chatScroller =
-        chatOpenRef.current && document.querySelector('.app--chat-open .chat');
-      const scroller = chatScroller || (target instanceof Element ? target : null);
-      const root = document.scrollingElement || document.documentElement;
-      updateVisible(hasScrolled(root, window.scrollY) || hasScrolled(scroller));
+      updateVisible(shouldShowBookmark(chatOpenRef.current));
     };
 
     const onResize = () => {
       if (openRef.current) return;
-      const chatScroller =
-        chatOpenRef.current && document.querySelector('.app--chat-open .chat');
-      const root = document.scrollingElement || document.documentElement;
-      updateVisible(
-        hasScrolled(root, window.scrollY) || hasScrolled(chatScroller),
-      );
+      updateVisible(shouldShowBookmark(chatOpenRef.current));
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
