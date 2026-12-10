@@ -94,13 +94,12 @@ export function CreditBookmark({
 
   useLayoutEffect(() => {
     const wasOpen = openRef.current;
-    const leavingOpenChat =
-      previousChatOpenRef.current && !chatOpen && wasOpen;
+    const leavingChat = previousChatOpenRef.current && !chatOpen;
     previousChatOpenRef.current = chatOpen;
     setOpen(false);
     if (!chatOpen) {
       setChatEntranceComplete(false);
-      if (leavingOpenChat) {
+      if (leavingChat) {
         restoringHistoryRef.current = true;
         setInstantHide(true);
         setVisible(false);
