@@ -142,7 +142,7 @@ export function TutorPage({
   };
 
   const chatOpen = Boolean(activeChat);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onChatOpenChange?.(chatOpen);
     return () => onChatOpenChange?.(false);
   }, [chatOpen, onChatOpenChange]);
@@ -406,16 +406,48 @@ export function TutorPage({
   const lastMessage = activeChat?.messages[activeChat.messages.length - 1];
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (el && activeChat) {
-      stickToBottomRef.current = true;
-      // Defer scroll until interactive elements (quiz, graph, flowchart) have been laid out.
-      let raf = requestAnimationFrame(() => {
-        raf = requestAnimationFrame(() => {
-          el.scrollTop = el.scrollHeight;
-        });
+    if (!el || !activeChat) return undefined;
+
+    stickToBottomRef.current = true;
+    const startedAt = performance.now();
+    let raf = 0;
+    const pinToBottom = () => {
+      if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+      if (performance.now() - startedAt < 400) {
+        raf = requestAnimationFrame(pinToBottom);
+      }
+    };
+    raf = requestAnimationFrame(pinToBottom);
+    return () => cancelAnimationFrame(raf);
+  }, [activeChat?.id]);
+
+  // Višina pogovora se ob odprtju animira; ob vsaki spremembi ostani na dnu.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !activeChat || typeof ResizeObserver === 'undefined') return undefined;
+    let frame = 0;
+    const pinAfterLayout = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
       });
-      return () => cancelAnimationFrame(raf);
-    }
+    };
+    const observer = new ResizeObserver(pinAfterLayout);
+    observer.observe(el);
+    const observeMessages = () => {
+      for (const child of el.children) observer.observe(child);
+    };
+    observeMessages();
+    const mutations = new MutationObserver(() => {
+      observeMessages();
+      pinAfterLayout();
+    });
+    mutations.observe(el, { childList: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      mutations.disconnect();
+      observer.disconnect();
+    };
   }, [activeChat?.id]);
 
   // Uporabnikova gesta navzgor ustavi sledenje; vrnitev na dno ga spet vklopi.

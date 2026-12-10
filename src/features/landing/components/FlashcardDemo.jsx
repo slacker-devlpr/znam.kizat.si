@@ -25,8 +25,7 @@ export function FlashcardDemo() {
   };
 
   return (
-    <div className="demo" onPointerMove={onPointerMove} onPointerLeave={resetTilt}>
-      <span className="demo__sphere demo__sphere--a" aria-hidden="true" />
+    <div className="demo" data-reveal onPointerMove={onPointerMove} onPointerLeave={resetTilt}>
       <span className="demo__sphere demo__sphere--b" aria-hidden="true" />
       <span className="demo__cube" aria-hidden="true">
         <span className="demo__cube-face demo__cube-face--front" />

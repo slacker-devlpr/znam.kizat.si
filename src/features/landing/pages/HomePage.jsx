@@ -71,7 +71,7 @@ function Hero() {
   return (
     <section className="hero">
       <div className="hero__inner">
-        <div className="hero__copy">
+        <div className="hero__copy" data-reveal>
           <span className="hero__badge">
             <GraduationCap size={18} strokeWidth={1.75} aria-hidden="true" />
             {content.hero.badge}

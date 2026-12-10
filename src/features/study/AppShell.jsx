@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { AppTopBar } from './shared/components/AppTopBar.jsx';
+import { CreditBookmark } from './shared/components/CreditBookmark.jsx';
 import { BottomPillNav } from './shared/components/BottomPillNav.jsx';
 import { Toast } from './shared/components/Toast.jsx';
 import { PracticeChooser } from './practice/components/PracticeChooser.jsx';
@@ -337,11 +337,12 @@ export function AppShell({ user, onSignOut, initialDecksRequest }) {
 
   return (
     <div className={`app${chatOpen && page === 'tutor' ? ' app--chat-open' : ''}`}>
-      <AppTopBar
-        title="znam.kizat.si"
+      <CreditBookmark
         remaining={tokens}
         total={TOKEN_CAP}
         nextTopUpHours={nextTopUpHours}
+        viewKey={`${page}:${activeDeck?.id ?? ''}`}
+        chatOpen={chatOpen && page === 'tutor'}
       />
       <main className="app__main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {page !== 'tutor' && (

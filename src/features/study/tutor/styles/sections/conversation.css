@@ -6,6 +6,8 @@
 }
 
 .tutor__header {
+  position: relative;
+  z-index: 90;
   display: flex;
   align-items: center;
   gap: var(--space-2);

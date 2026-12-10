@@ -7,13 +7,7 @@ import { api } from '../../shared/lib/api.js';
 import { hoursLabel } from '../../shared/lib/utils.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { useModalFocus } from '../../../../shared/lib/useModalFocus.js';
-import {
-  TOKEN_CAP,
-  TOKEN_START,
-  TOKEN_DAILY,
-  TUTOR_COST,
-  EXTRACT_COST,
-} from '../../shared/content.js';
+import { TOKEN_CAP } from '../../shared/content.js';
 
 const MODAL_CLOSE_MS = 200;
 
@@ -350,16 +344,6 @@ export function SettingsPage({
             <span className="settings-row__title">Naslednjih +6 kreditov</span>
             <span className="settings-row__value">{hoursLabel(nextTopUpHours)}</span>
           </div>
-        </div>
-        <div className="settings-note">
-          <p>
-            Vsak nov račun dobi {TOKEN_START} kreditov. Vsak dan prejmeš {TOKEN_DAILY}{' '}
-            kreditov, skupaj pa jih imaš lahko največ {TOKEN_CAP}.
-          </p>
-          <p>
-            Sporočilo tutorju porabi {TUTOR_COST} kredit, ne glede na to, ali med odgovorom
-            ustvari flashcarde. Pretvorba datoteke v flashcarde porabi {EXTRACT_COST} kredita.
-          </p>
         </div>
       </section>
 

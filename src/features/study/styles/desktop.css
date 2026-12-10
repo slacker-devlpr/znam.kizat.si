@@ -4,9 +4,8 @@
    ========================================================================== */
 
 @media (min-width: 960px) {
-  /* Vsebina in zgornja vrstica izkoristita širino zaslona. */
-  .app__main,
-  .apptopbar__inner {
+  /* Vsebina izkoristi širino zaslona. */
+  .app__main {
     max-width: var(--max-width-desktop);
   }
 
@@ -96,7 +95,7 @@
 
   .tutor {
     height: calc(
-      100dvh - var(--topbar-height) - var(--space-8) - env(safe-area-inset-top) -
+      100dvh - var(--space-8) - env(safe-area-inset-top) -
         env(safe-area-inset-bottom)
     );
   }

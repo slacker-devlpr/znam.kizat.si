@@ -18,22 +18,12 @@ function AppSkeleton() {
   const count = readSkeletonCount('znam_deck_count', 4);
   return (
     <div className="app app-loading" role="status" aria-label="Nalagam">
-      <header className="apptopbar">
-        <div className="apptopbar__inner">
-          <div className="apptopbar__left">
-            <span className="landing-logo">
-              <span className="landing-logo__mark" aria-hidden="true">
-                <img className="landing-logo__img" src="/favicon.png" alt="" />
-              </span>
-              <span className="skeleton--text" aria-hidden="true">znam.kizat.si</span>
-            </span>
-          </div>
-          <span className="token-badge app-loading__tokens" aria-hidden="true">
-            <Sparkles className="skeleton-icon" size={16} strokeWidth={1.75} />
-            <span className="skeleton--text">40/40</span>
-          </span>
+      <div className="credit-bookmark app-loading__credits" aria-hidden="true">
+        <div className="credit-bookmark__handle">
+          <Sparkles className="skeleton-icon" size={18} strokeWidth={1.75} />
+          <strong className="credit-bookmark__count skeleton--text">40/40</strong>
         </div>
-      </header>
+      </div>
       <main className="app__main">
         <div className="page">
           <div className="page-head">

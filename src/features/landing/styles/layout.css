@@ -5,7 +5,11 @@
 .landing {
   --landing-max: 1120px;
   --landing-gutter: 20px;
-  padding-top: calc(56px + env(safe-area-inset-top));
+  --topbar-height: 56px;
+  --topbar-float: var(--space-3);
+  --landing-header-space: calc(
+    var(--topbar-height) + var(--topbar-float) + var(--space-4) + env(safe-area-inset-top)
+  );
   background-color: var(--bg);
   color: var(--text);
 }
@@ -13,30 +17,60 @@
 @media (min-width: 640px) {
   .landing {
     --landing-gutter: 32px;
-    padding-top: calc(80px + env(safe-area-inset-top));
+    --topbar-height: 68px;
+    --topbar-float: var(--space-4);
+    --landing-header-space: calc(
+      var(--topbar-height) + var(--topbar-float) + var(--space-6) + env(safe-area-inset-top)
+    );
   }
 }
 
-/* Zgornja vrstica */
+/* Zgornja vrstica — plava kot kapsula nad vsebino, enako kot spodnja
+   kapsula navigacije v aplikaciji (glej .tabbar v study/styles/nav.css). */
 .landing-topbar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 40;
-  background-color: var(--bg);
-  border-bottom: 1px solid var(--border);
-  padding-top: env(safe-area-inset-top);
+  padding: calc(var(--topbar-float) + env(safe-area-inset-top)) var(--landing-gutter) 0;
+  pointer-events: none;
 }
 
 .landing-topbar__inner {
+  position: relative;
+  pointer-events: auto;
   max-width: var(--landing-max);
   margin: 0 auto;
-  height: 56px;
-  padding: 0 var(--landing-gutter);
+  height: var(--topbar-height);
+  padding: 0 var(--space-2) 0 var(--space-4);
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow 220ms ease-out, background-color 220ms ease-out;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .landing-topbar__inner {
+    background-color: color-mix(in srgb, var(--surface) 72%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+
+/* Ob drsenju navzdol kapsula "vzleti" — rahlo močnejša senca in bolj
+   neprosojna podlaga, da je jasno ločena od vsebine pod njo. */
+.landing-topbar--scrolled .landing-topbar__inner {
+  box-shadow: var(--shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .landing-topbar--scrolled .landing-topbar__inner {
+    background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  }
 }
 
 .landing-topbar__actions {
@@ -46,10 +80,6 @@
 }
 
 @media (min-width: 640px) {
-  .landing-topbar__inner {
-    height: 80px;
-  }
-
   .landing-topbar__actions {
     display: flex;
   }
@@ -88,10 +118,28 @@
   overflow: hidden;
 }
 
+.hero::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--landing-header-space) + var(--space-1));
+  right: 24px;
+  z-index: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  box-shadow: inset -6px -6px 0 rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  animation: float 7s ease-in-out infinite;
+}
+
 .hero__inner {
+  position: relative;
+  z-index: 1;
   max-width: var(--landing-max);
   margin: 0 auto;
-  padding: var(--space-12) var(--landing-gutter);
+  padding: calc(var(--landing-header-space) + var(--space-12)) var(--landing-gutter)
+    var(--space-12);
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
@@ -161,16 +209,6 @@
   position: absolute;
   border-radius: 50%;
   z-index: 1;
-}
-
-.demo__sphere--a {
-  top: 2%;
-  right: 2%;
-  width: 64px;
-  height: 64px;
-  background-color: var(--accent);
-  box-shadow: inset -9px -9px 0 rgba(0, 0, 0, 0.12);
-  animation: float 7s ease-in-out infinite;
 }
 
 .demo__sphere--b {

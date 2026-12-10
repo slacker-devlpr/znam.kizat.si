@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { SiteLink } from './SiteLink.jsx';
 import { normalizePath } from './routes.js';
 import { content } from './content.js';
 
 export function SiteHeader({ pathname, user, onLogin, onSignup }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuState, setMenuState] = useState('closed');
+  const [scrolled, setScrolled] = useState(false);
+  const [indicator, setIndicator] = useState({ x: 0, width: 0, opacity: 0 });
   const [theme, setTheme] = useState(() => (
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-theme') === 'dark'
@@ -14,26 +16,29 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
   ));
   const buttonRef = useRef(null);
   const headerRef = useRef(null);
+  const navRef = useRef(null);
   const current = normalizePath(pathname);
 
   useEffect(() => {
-    setMenuOpen(false);
+    setMenuState((state) => state === 'open' ? 'closing' : state);
   }, [pathname]);
 
   useEffect(() => {
-    if (!menuOpen) return undefined;
+    if (menuState !== 'open') return undefined;
     const onKey = (event) => {
       if (event.key === 'Escape') {
-        setMenuOpen(false);
+        setMenuState('closing');
         buttonRef.current?.focus();
       }
     };
     const onPointer = (event) => {
-      if (headerRef.current && !headerRef.current.contains(event.target)) setMenuOpen(false);
+      if (headerRef.current && !headerRef.current.contains(event.target)) {
+        setMenuState('closing');
+      }
     };
     // Ob povečanju okna se meni skrije, zato ga ne puščamo odprtega v ozadju.
     const onResize = () => {
-      if (window.innerWidth >= 900) setMenuOpen(false);
+      if (window.innerWidth >= 900) setMenuState('closed');
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer);
@@ -43,7 +48,46 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
       document.removeEventListener('pointerdown', onPointer);
       window.removeEventListener('resize', onResize);
     };
-  }, [menuOpen]);
+  }, [menuState]);
+
+  // Kapsula dobi ob drsenju navzdol rahlo močnejšo senco, da "vzleti" nad vsebino.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Mehka označba trenutne povezave v navigaciji: izmeri položaj povezave in
+  // premakne kazalec nanjo. Ob lebdenju/fokusu kazalec sledi, sicer prikazuje
+  // trenutno stran (podobno kazalcu na spodnji kapsuli .tabbar v aplikaciji).
+  const moveIndicatorTo = (el) => {
+    if (!el) return;
+    setIndicator({ x: el.offsetLeft, width: el.offsetWidth, opacity: 1 });
+  };
+
+  const resetIndicatorToActive = () => {
+    const active = navRef.current?.querySelector('[aria-current="page"]');
+    if (active) moveIndicatorTo(active);
+    else setIndicator((prev) => ({ ...prev, opacity: 0 }));
+  };
+
+  useLayoutEffect(() => {
+    resetIndicatorToActive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current]);
+
+  useEffect(() => {
+    window.addEventListener('resize', resetIndicatorToActive);
+    // Pisave se lahko naložijo pozneje in rahlo spremenijo širino povezav.
+    document.fonts?.ready?.then(resetIndicatorToActive).catch(() => {});
+    return () => window.removeEventListener('resize', resetIndicatorToActive);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current]);
+
+  const handleNavBlur = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) resetIndicatorToActive();
+  };
 
   const navLinks = content.nav.map((item) => (
     <SiteLink
@@ -51,6 +95,8 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
       to={item.to}
       className="site-nav__link"
       aria-current={current === item.to ? 'page' : undefined}
+      onMouseEnter={(event) => moveIndicatorTo(event.currentTarget)}
+      onFocus={(event) => moveIndicatorTo(event.currentTarget)}
     >
       {item.label}
     </SiteLink>
@@ -67,8 +113,21 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
     setTheme(next);
   };
 
+  const toggleMenu = () => {
+    setMenuState((state) => state === 'open' ? 'closing' : 'open');
+  };
+
+  const handleMenuAnimationEnd = (event) => {
+    if (event.target === event.currentTarget && menuState === 'closing') {
+      setMenuState('closed');
+    }
+  };
+
   return (
-    <header className="landing-topbar" ref={headerRef}>
+    <header
+      className={`landing-topbar${scrolled ? ' landing-topbar--scrolled' : ''}`}
+      ref={headerRef}
+    >
       <div className="landing-topbar__inner">
         <SiteLink to="/" className="landing-logo" aria-label={`${content.logo} – domov`}>
           <span className="landing-logo__mark" aria-hidden="true">
@@ -77,7 +136,22 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
           {content.logo}
         </SiteLink>
 
-        <nav className="site-nav" aria-label="Glavna navigacija">
+        <nav
+          className="site-nav"
+          aria-label="Glavna navigacija"
+          ref={navRef}
+          onMouseLeave={resetIndicatorToActive}
+          onBlur={handleNavBlur}
+        >
+          <span
+            className="site-nav__indicator"
+            aria-hidden="true"
+            style={{
+              transform: `translateX(${indicator.x}px)`,
+              width: `${indicator.width}px`,
+              opacity: indicator.opacity,
+            }}
+          />
           {navLinks}
         </nav>
 
@@ -117,12 +191,15 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
           type="button"
           className="site-menu-btn"
           ref={buttonRef}
-          aria-expanded={menuOpen}
+          aria-expanded={menuState === 'open'}
           aria-controls="site-menu"
-          aria-label={menuOpen ? 'Zapri meni' : 'Odpri meni'}
-          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuState === 'open' ? 'Zapri meni' : 'Odpri meni'}
+          onClick={toggleMenu}
         >
-          <span className={`site-menu-icon${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
+          <span
+            className={`site-menu-icon${menuState === 'open' ? ' is-open' : ''}`}
+            aria-hidden="true"
+          >
             <span />
             <span />
             <span />
@@ -130,14 +207,20 @@ export function SiteHeader({ pathname, user, onLogin, onSignup }) {
         </button>
       </div>
 
-      {menuOpen && (
-        <nav className="site-menu" id="site-menu" aria-label="Meni">
+      {menuState !== 'closed' && (
+        <nav
+          className={`site-menu${menuState === 'closing' ? ' is-closing' : ''}`}
+          id="site-menu"
+          aria-label="Meni"
+          onAnimationEnd={handleMenuAnimationEnd}
+        >
           {content.nav.map((item) => (
             <SiteLink
               key={item.to}
               to={item.to}
               className="site-menu__link"
               aria-current={current === item.to ? 'page' : undefined}
+              onClick={() => setMenuState('closing')}
             >
               {item.label}
             </SiteLink>

@@ -8,6 +8,7 @@
   z-index: 100;
   background-color: var(--surface);
   border-top: 1px solid var(--border);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
 }
 

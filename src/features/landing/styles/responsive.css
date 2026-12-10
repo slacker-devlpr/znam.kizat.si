@@ -38,11 +38,19 @@
 
 /* Večji zasloni */
 @media (min-width: 800px) {
+  .hero::before {
+    top: calc(var(--landing-header-space) + var(--space-1));
+    right: 8%;
+    width: 64px;
+    height: 64px;
+    box-shadow: inset -9px -9px 0 rgba(0, 0, 0, 0.12);
+  }
+
   .hero__inner {
     flex-direction: row;
     align-items: center;
     gap: var(--space-12);
-    padding-top: var(--space-12);
+    padding-top: calc(var(--landing-header-space) + var(--space-12));
     padding-bottom: var(--space-12);
   }
 
