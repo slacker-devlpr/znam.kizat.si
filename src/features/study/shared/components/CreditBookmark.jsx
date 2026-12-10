@@ -8,6 +8,16 @@ import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { isTopmostModal, useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
 const DRAWER_CLOSE_MS = 320;
+const HISTORY_REENTER_DELAY_MS = 32;
+
+function isNonTouchClick(event) {
+  const pointerType = event.nativeEvent?.pointerType;
+  if (pointerType) return pointerType !== 'touch';
+  return (
+    event.detail === 0 ||
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
+}
 
 function shouldShowBookmark(chatOpen) {
   const root = document.scrollingElement || document.documentElement;
@@ -34,10 +44,13 @@ export function CreditBookmark({
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const [chatEntranceComplete, setChatEntranceComplete] = useState(false);
+  const [instantHide, setInstantHide] = useState(false);
   const wrapRef = useRef(null);
   const chatOpenRef = useRef(chatOpen);
+  const previousChatOpenRef = useRef(chatOpen);
   const chatEntranceCompleteRef = useRef(chatEntranceComplete);
   const openRef = useRef(open);
+  const restoringHistoryRef = useRef(false);
   chatOpenRef.current = chatOpen;
   chatEntranceCompleteRef.current = chatEntranceComplete;
   openRef.current = open;
@@ -81,9 +94,77 @@ export function CreditBookmark({
 
   useLayoutEffect(() => {
     const wasOpen = openRef.current;
+    const leavingOpenChat =
+      previousChatOpenRef.current && !chatOpen && wasOpen;
+    previousChatOpenRef.current = chatOpen;
     setOpen(false);
     if (!chatOpen) {
       setChatEntranceComplete(false);
+      if (leavingOpenChat) {
+        restoringHistoryRef.current = true;
+        setInstantHide(true);
+        setVisible(false);
+        let transitionStarted = false;
+        let hideFrame = 0;
+        let transitionTimer = 0;
+        let revealTimer = 0;
+        const historyView = document.querySelector('.tutor-view--enter-back');
+
+        function startHistoryReentry() {
+          if (transitionStarted) return;
+          transitionStarted = true;
+          window.clearTimeout(transitionTimer);
+          cancelAnimationFrame(hideFrame);
+          historyView?.removeEventListener(
+            'animationend',
+            onHistoryAnimationEnd,
+          );
+          setInstantHide(false);
+          revealTimer = window.setTimeout(() => {
+            if (!chatOpenRef.current) {
+              restoringHistoryRef.current = false;
+              updateVisible(shouldShowBookmark(false));
+            }
+          }, HISTORY_REENTER_DELAY_MS);
+        }
+
+        function onHistoryAnimationEnd(event) {
+          if (event.target === historyView) startHistoryReentry();
+        }
+
+        if (
+          historyView &&
+          getComputedStyle(historyView).animationName !== 'none'
+        ) {
+          historyView.addEventListener('animationend', onHistoryAnimationEnd);
+          const style = getComputedStyle(historyView);
+          const duration = Number.parseFloat(style.animationDuration) || 0;
+          const delay = Number.parseFloat(style.animationDelay) || 0;
+          transitionTimer = window.setTimeout(
+            startHistoryReentry,
+            (duration + delay) * 1000 + 100,
+          );
+        } else {
+          transitionTimer = window.setTimeout(
+            startHistoryReentry,
+            HISTORY_REENTER_DELAY_MS,
+          );
+          hideFrame = requestAnimationFrame(startHistoryReentry);
+        }
+
+        return () => {
+          cancelAnimationFrame(hideFrame);
+          window.clearTimeout(transitionTimer);
+          window.clearTimeout(revealTimer);
+          historyView?.removeEventListener(
+            'animationend',
+            onHistoryAnimationEnd,
+          );
+          restoringHistoryRef.current = false;
+        };
+      }
+      restoringHistoryRef.current = false;
+      setInstantHide(false);
       if (!wasOpen) {
         updateVisible(shouldShowBookmark(false));
         return undefined;
@@ -95,6 +176,8 @@ export function CreditBookmark({
       return () => window.clearTimeout(closeTimer);
     }
 
+    setInstantHide(false);
+    restoringHistoryRef.current = false;
     setChatEntranceComplete(false);
     if (!wasOpen) setVisible(false);
     const chatView = document.querySelector('.app--chat-open .tutor-view--enter');
@@ -161,6 +244,7 @@ export function CreditBookmark({
     const onScroll = (event) => {
       if (
         openRef.current ||
+        restoringHistoryRef.current ||
         (chatOpenRef.current && !chatEntranceCompleteRef.current)
       ) return;
 
@@ -170,7 +254,7 @@ export function CreditBookmark({
     };
 
     const onResize = () => {
-      if (openRef.current) return;
+      if (openRef.current || restoringHistoryRef.current) return;
       updateVisible(shouldShowBookmark(chatOpenRef.current));
     };
 
@@ -303,17 +387,20 @@ export function CreditBookmark({
   return (
     <>
       <div
-        className={`credit-bookmark__backdrop${open ? ' credit-bookmark__backdrop--open' : ''}`}
+        className={`credit-bookmark__backdrop${open ? ' credit-bookmark__backdrop--open' : ''}${instantHide ? ' credit-bookmark__backdrop--instant' : ''}`}
         aria-hidden="true"
         onClick={() => setOpen(false)}
       />
       <div
-        className={`credit-bookmark${visible ? ' credit-bookmark--visible' : ''}${open ? ' credit-bookmark--open' : ''}${chatOpen && !chatEntranceComplete && !open && !visible ? ' credit-bookmark--awaiting-chat' : ''}${empty ? ' credit-bookmark--empty' : ''}`}
+        className={`credit-bookmark${visible ? ' credit-bookmark--visible' : ''}${open ? ' credit-bookmark--open' : ''}${instantHide ? ' credit-bookmark--instant' : ''}${chatOpen && !chatEntranceComplete && !open && !visible ? ' credit-bookmark--awaiting-chat' : ''}${empty ? ' credit-bookmark--empty' : ''}`}
         ref={wrapRef}
         role={open ? 'dialog' : undefined}
         aria-modal={open ? 'true' : undefined}
         aria-label={open ? 'AI krediti' : undefined}
         aria-hidden={!visible}
+        onClick={(event) => {
+          if (open && isNonTouchClick(event)) setOpen(false);
+        }}
       >
         <div className="credit-bookmark__drawer">
           <div
@@ -413,7 +500,8 @@ export function CreditBookmark({
             tabIndex={visible ? 0 : -1}
             onClick={(event) => {
               event.stopPropagation();
-              if (!open) setOpen(true);
+              if (open && isNonTouchClick(event)) setOpen(false);
+              else if (!open) setOpen(true);
             }}
           >
             <Sparkles size={18} strokeWidth={1.75} aria-hidden="true" />

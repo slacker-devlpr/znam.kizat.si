@@ -107,6 +107,10 @@
     visibility 0s linear;
 }
 
+.credit-bookmark__backdrop--instant {
+  transition: none;
+}
+
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .credit-bookmark__backdrop {
     backdrop-filter: blur(4px);
@@ -174,6 +178,8 @@
 }
 
 .credit-bookmark--awaiting-chat,
+.credit-bookmark--instant,
+.credit-bookmark--instant .credit-bookmark__drawer,
 .credit-bookmark--awaiting-chat .credit-bookmark__drawer {
   transition: none;
 }
