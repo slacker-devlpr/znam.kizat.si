@@ -6,6 +6,11 @@ import { EXTRACT_COST, TOKEN_DAILY, TUTOR_COST } from '../content.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
 import { isTopmostModal, useModalFocus } from '../../../../shared/lib/useModalFocus.js';
 
+function hasScrolled(el, position = el?.scrollTop ?? 0) {
+  if (!(el instanceof Element)) return false;
+  return el.scrollHeight - el.clientHeight > 8 && position > 8;
+}
+
 export function CreditBookmark({
   remaining,
   total,
@@ -62,6 +67,7 @@ export function CreditBookmark({
   }
 
   useLayoutEffect(() => {
+    const wasOpen = openRef.current;
     setOpen(false);
     if (!chatOpen) {
       setChatEntranceComplete(false);
@@ -70,7 +76,7 @@ export function CreditBookmark({
     }
 
     setChatEntranceComplete(false);
-    setVisible(false);
+    if (!wasOpen) setVisible(false);
     const chatView = document.querySelector('.app--chat-open .tutor-view--enter');
     let timeoutId = 0;
     let frameId = 0;
@@ -118,15 +124,18 @@ export function CreditBookmark({
       const chatScroller =
         chatOpenRef.current && document.querySelector('.app--chat-open .chat');
       const scroller = chatScroller || (target instanceof Element ? target : null);
-      const scrollerMoved = (scroller?.scrollTop ?? 0) > 8;
-      updateVisible(window.scrollY > 8 || scrollerMoved);
+      const root = document.scrollingElement || document.documentElement;
+      updateVisible(hasScrolled(root, window.scrollY) || hasScrolled(scroller));
     };
 
     const onResize = () => {
       if (openRef.current) return;
       const chatScroller =
         chatOpenRef.current && document.querySelector('.app--chat-open .chat');
-      updateVisible(window.scrollY > 8 || (chatScroller?.scrollTop ?? 0) > 8);
+      const root = document.scrollingElement || document.documentElement;
+      updateVisible(
+        hasScrolled(root, window.scrollY) || hasScrolled(chatScroller),
+      );
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -263,7 +272,7 @@ export function CreditBookmark({
         onClick={() => setOpen(false)}
       />
       <div
-        className={`credit-bookmark${visible ? ' credit-bookmark--visible' : ''}${open ? ' credit-bookmark--open' : ''}${chatOpen && !chatEntranceComplete ? ' credit-bookmark--awaiting-chat' : ''}${empty ? ' credit-bookmark--empty' : ''}`}
+        className={`credit-bookmark${visible ? ' credit-bookmark--visible' : ''}${open ? ' credit-bookmark--open' : ''}${chatOpen && !chatEntranceComplete && !open && !visible ? ' credit-bookmark--awaiting-chat' : ''}${empty ? ' credit-bookmark--empty' : ''}`}
         ref={wrapRef}
         role={open ? 'dialog' : undefined}
         aria-modal={open ? 'true' : undefined}
