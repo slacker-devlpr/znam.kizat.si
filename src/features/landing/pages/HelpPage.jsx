@@ -98,7 +98,7 @@ export function HelpPage({ prerender = false }) {
           aria-labelledby={`${group.id}-title`}
         >
           <div className="sec__inner sec__inner--narrow">
-            <h2 className="helpgroup__title" id={`${group.id}-title`}>
+            <h2 className="helpgroup__title" id={`${group.id}-title`} data-reveal>
               {group.title}
             </h2>
             <Accordion items={group.items} open={open} onToggle={toggle} forceOpen={prerender || Boolean(visibleIds)} />

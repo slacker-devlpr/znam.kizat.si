@@ -52,6 +52,13 @@ test('FAQ entries have unique ids and plain-text answers without link markup', (
   }
 });
 
+test('landing accordions opt into the page reveal animation', () => {
+  const accordion = readFileSync(join(root, 'components/Accordion.jsx'), 'utf8');
+  const helpPage = readFileSync(join(root, PAGE_FILES['/pomoc']), 'utf8');
+  assert.match(accordion, /<div className="acc" data-reveal>/);
+  assert.match(helpPage, /<h2 className="helpgroup__title"[^>]*data-reveal>/);
+});
+
 test('internal links on public pages point to existing pages and anchors', () => {
   const faqIds = new Set(faqGroups.flatMap((group) => [group.id, ...group.items.map((i) => i.id)]));
   const anchorsOf = (path) => {

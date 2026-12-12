@@ -22,7 +22,7 @@ export function useOpenSet(initial = []) {
 // Dostopna harmonika: gumb z aria-expanded, ki nadzoruje območje z odgovorom.
 export function Accordion({ items, open, onToggle, forceOpen = false }) {
   return (
-    <div className="acc">
+    <div className="acc" data-reveal>
       {items.map((item) => {
         const isOpen = forceOpen || open.has(item.id);
         return (
