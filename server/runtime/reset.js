@@ -35,6 +35,7 @@ const DROP_ORDER = [
   'sessions',
   'verification_codes',
   'blacklisted_emails',
+  'unsupported_emails',
   'password_reset_tokens',
   'rate_limits',
   'users',

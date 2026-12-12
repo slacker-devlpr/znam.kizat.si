@@ -15,12 +15,14 @@ import {
   makeCode,
   makeToken,
   normalizeEmail,
+  recordUnsupportedEmail,
 } from './core.js';
 import { validatePassword } from './passwords.js';
 
 export async function ensureEmailAvailable(email) {
   const normalized = normalizeEmail(email);
   if (!isValidSchoolEmail(normalized)) {
+    await recordUnsupportedEmail(normalized);
     throw new ApiError(
       400,
       'Ta e-poštni naslov ni iz podprte šole.',

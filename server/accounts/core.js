@@ -1,5 +1,6 @@
 // Uporabniki, prijave, potrditvene kode in AI krediti.
 import crypto from 'node:crypto';
+import { getPool } from '../database/core.js';
 import {
   TOKEN_START,
   TOKEN_CAP,
@@ -69,6 +70,23 @@ export function getAllowedEmailDomains() {
 export function isValidSchoolEmail(email) {
   const normalized = normalizeEmail(email);
   return getAllowedEmailDomains().some((domain) => normalized.endsWith(domain));
+}
+
+export async function recordUnsupportedEmail(email) {
+  const normalized = normalizeEmail(email);
+  if (!normalized || isValidSchoolEmail(normalized)) return false;
+
+  const now = Date.now();
+  await getPool().query(
+    `INSERT INTO unsupported_emails
+       (email, first_attempt_at, last_attempt_at, attempt_count)
+     VALUES ($1, $2, $2, 1)
+     ON CONFLICT (email) DO UPDATE SET
+       last_attempt_at = EXCLUDED.last_attempt_at,
+       attempt_count = unsupported_emails.attempt_count + 1`,
+    [normalized, now]
+  );
+  return true;
 }
 
 // scrypt je pomnilniško zahtevna KDF, ki jo priporoča OWASP (enak varnostni

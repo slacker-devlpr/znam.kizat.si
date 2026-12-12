@@ -174,6 +174,10 @@ export function AuthOverlay({ mode, resetToken, onClose, onAuth, onSchoolNotAllo
       const result = await post('/auth/login', { email: email.trim(), password });
       requestClose(() => onAuth(result));
     } catch (err) {
+      if (err.code === 'school_not_allowed') {
+        requestClose(() => onSchoolNotAllowed?.());
+        return;
+      }
       setError(err.message);
     } finally {
       setBusy(false);

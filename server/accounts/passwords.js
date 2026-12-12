@@ -12,6 +12,8 @@ import {
   hoursUntilNextTopUp,
   makeToken,
   normalizeEmail,
+  isValidSchoolEmail,
+  recordUnsupportedEmail,
   verifyPassword,
 } from './core.js';
 import { createSession } from './sessions.js';
@@ -27,6 +29,14 @@ export function validatePassword(password) {
 
 export async function login(email, password) {
   const normalized = normalizeEmail(email);
+  if (!isValidSchoolEmail(normalized)) {
+    await recordUnsupportedEmail(normalized);
+    throw new ApiError(
+      400,
+      'Ta e-poštni naslov ni iz podprte šole.',
+      'school_not_allowed'
+    );
+  }
   const { rows } = await getPool().query(
     'SELECT id, email, password_hash, password_salt, tokens, tokens_updated_at FROM users WHERE email = $1',
     [normalized]

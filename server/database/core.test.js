@@ -23,7 +23,7 @@ test('initialization shares work, retries failures, and limits database round tr
   const second = initDb();
   assert.equal(first, second);
   await Promise.all([first, second]);
-  assert.equal(query.mock.callCount(), 19);
+  assert.equal(query.mock.callCount(), 20);
   await initDb();
-  assert.equal(query.mock.callCount(), 19);
+  assert.equal(query.mock.callCount(), 20);
 });

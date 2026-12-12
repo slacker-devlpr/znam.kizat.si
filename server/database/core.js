@@ -151,6 +151,17 @@ export function initDb() {
         )
       `);
       await p.query(`
+        CREATE TABLE IF NOT EXISTS unsupported_emails (
+          email TEXT PRIMARY KEY,
+          first_attempt_at BIGINT NOT NULL,
+          last_attempt_at BIGINT NOT NULL,
+          attempt_count INTEGER NOT NULL DEFAULT 1
+        );
+        ALTER TABLE unsupported_emails ADD COLUMN IF NOT EXISTS first_attempt_at BIGINT;
+        ALTER TABLE unsupported_emails ADD COLUMN IF NOT EXISTS last_attempt_at BIGINT;
+        ALTER TABLE unsupported_emails ADD COLUMN IF NOT EXISTS attempt_count INTEGER NOT NULL DEFAULT 1
+      `);
+      await p.query(`
         CREATE TABLE IF NOT EXISTS rate_limits (
           key TEXT PRIMARY KEY,
           window_start BIGINT NOT NULL,
