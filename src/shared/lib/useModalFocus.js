@@ -21,16 +21,17 @@ export function trackFocusInput(doc = document) {
     doc.documentElement.setAttribute('data-keyboard-focus', '');
   };
 
-  doc.addEventListener('pointerdown', onPointer, true);
-  doc.addEventListener('mousedown', onPointer, true);
-  doc.addEventListener('touchstart', onPointer, true);
-  doc.addEventListener('keydown', onKeyDown, true);
+  const capture = { capture: true };
+  doc.addEventListener('pointerdown', onPointer, capture);
+  doc.addEventListener('mousedown', onPointer, capture);
+  doc.addEventListener('touchstart', onPointer, capture);
+  doc.addEventListener('keydown', onKeyDown, capture);
 
   return () => {
-    doc.removeEventListener('pointerdown', onPointer, true);
-    doc.removeEventListener('mousedown', onPointer, true);
-    doc.removeEventListener('touchstart', onPointer, true);
-    doc.removeEventListener('keydown', onKeyDown, true);
+    doc.removeEventListener('pointerdown', onPointer, capture);
+    doc.removeEventListener('mousedown', onPointer, capture);
+    doc.removeEventListener('touchstart', onPointer, capture);
+    doc.removeEventListener('keydown', onKeyDown, capture);
   };
 }
 

@@ -1,7 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sendApiError } from './http.js';
+import { sendApiError, assertSameOrigin, appBaseUrl } from './http.js';
 import { ApiError } from '../accounts/users.js';
+
+test('state changes require the exact origin, including scheme and port', () => {
+  const headers = { host: 'znam.kizat.si', 'x-forwarded-proto': 'https' };
+  assert.doesNotThrow(() => assertSameOrigin({ headers: { ...headers, origin: 'https://znam.kizat.si' } }));
+  for (const origin of ['https://evil.kizat.si', 'http://znam.kizat.si', 'https://znam.kizat.si:444', 'null', '']) {
+    assert.throws(() => assertSameOrigin({ headers: { ...headers, origin } }), { status: 403 });
+  }
+  assert.doesNotThrow(() => assertSameOrigin({ headers: { ...headers, referer: 'https://znam.kizat.si/nastavitve' } }));
+});
+
+test('production password reset URLs do not trust request host', () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalUrl = process.env.APP_URL;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.APP_URL;
+    assert.equal(appBaseUrl({ headers: { host: 'evil.example', 'x-forwarded-proto': 'https' } }), 'https://znam.kizat.si');
+  } finally {
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalNodeEnv;
+    if (originalUrl === undefined) delete process.env.APP_URL; else process.env.APP_URL = originalUrl;
+  }
+});
 
 function makeResponse() {
   return {

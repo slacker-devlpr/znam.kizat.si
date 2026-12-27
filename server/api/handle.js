@@ -1,6 +1,6 @@
 // Shared API entrypoint for the local server and Vercel.
 import { initDb } from '../database/db.js';
-import { getAuthUser, sendApiError, sendError } from './http.js';
+import { getAuthUser, sendApiError, sendError, assertSameOrigin } from './http.js';
 import { parseApiRequest } from './route-request.js';
 import { handlePublicAuthRoutes, handleAccountRoutes } from './auth-routes.js';
 import { handleAiRoutes } from './ai-routes.js';
@@ -27,6 +27,7 @@ export async function handleApi(req, res) {
   const { url, segments: seg, method } = parseApiRequest(req);
 
   try {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) assertSameOrigin(req);
     const publicContext = { req, res, seg, method };
     if (await handlePublicAuthRoutes(publicContext)) return;
 

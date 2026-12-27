@@ -69,7 +69,14 @@ export function getAllowedEmailDomains() {
 
 export function isValidSchoolEmail(email) {
   const normalized = normalizeEmail(email);
-  return getAllowedEmailDomains().some((domain) => normalized.endsWith(domain));
+  if (normalized.length > 254) return false;
+  const parts = normalized.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return false;
+  return getAllowedEmailDomains().includes(`@${domain}`);
 }
 
 export async function recordUnsupportedEmail(email) {

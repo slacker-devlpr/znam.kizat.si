@@ -183,6 +183,10 @@ export function appBaseUrl(req) {
   const configured = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
   if (configured) return configured;
 
+  if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+    return 'https://znam.kizat.si';
+  }
+
   const secure = requestIsSecure(req);
   if (!secure) {
     const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
@@ -191,6 +195,18 @@ export function appBaseUrl(req) {
 
   const host = req.headers['x-forwarded-host'] || req.headers.host || '';
   return `${secure ? 'https' : 'http'}://${host}`;
+}
+
+export function assertSameOrigin(req) {
+  const source = req.headers.origin || req.headers.referer;
+  if (!source || !req.headers.host) throw new ApiError(403, 'Neveljaven izvor zahtevka.');
+  try {
+    const url = new URL(source);
+    const protocol = requestIsSecure(req) ? 'https:' : 'http:';
+    if (url.protocol !== protocol || url.host !== req.headers.host) throw new Error('origin mismatch');
+  } catch {
+    throw new ApiError(403, 'Neveljaven izvor zahtevka.');
+  }
 }
 
 export function setSessionCookie(req, res, token) {
