@@ -1,5 +1,6 @@
 import { createShareRequest, listPendingShares, resolveShareRequest } from '../database/db.js';
-import { getUserByEmail } from '../accounts/users.js';
+import { getUserByEmail, rateLimit } from '../accounts/users.js';
+import { RATE } from './rate-limits.js';
 import { readJson, sendJson, sendError } from './http.js';
 import { cleanId } from './validation.js';
 
@@ -21,6 +22,7 @@ export async function handleShareRoutes({ req, res, seg, method, user }) {
       sendError(res, 401, 'Prijavi se.');
       return true;
     }
+    await rateLimit(`share:user:${user.id}`, RATE.shareUser);
     const body = await readJson(req);
     const deckId = cleanId(body.deckId);
     const email = String(body.email || '').trim().toLowerCase();
@@ -29,20 +31,10 @@ export async function handleShareRoutes({ req, res, seg, method, user }) {
       return true;
     }
     const target = await getUserByEmail(email);
-    if (!target) {
-      sendError(res, 404, 'Uporabnika s tem e-poštnim naslovom še ni v Znam.');
-      return true;
+    if (target && target.id !== user.id) {
+      await createShareRequest(user.id, deckId, target.id);
     }
-    if (target.id === user.id) {
-      sendError(res, 400, 'Kompleta ne moreš deliti s samim seboj.');
-      return true;
-    }
-    const result = await createShareRequest(user.id, deckId, target.id);
-    if (!result) {
-      sendError(res, 404, 'Komplet ne obstaja.');
-      return true;
-    }
-    sendJson(res, 201, result);
+    sendJson(res, 202, { ok: true });
     return true;
   }
 

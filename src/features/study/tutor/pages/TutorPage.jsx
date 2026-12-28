@@ -19,7 +19,6 @@ import {
   recordDeckActionDecision as apiRecordDeckActionDecision,
   recordMessageFeedback as apiRecordMessageFeedback,
   compressImage,
-  generateChatTitle as apiGenerateChatTitle,
   CHATS_PAGE_SIZE,
 } from '../lib/tutor.js';
 import {
@@ -86,7 +85,6 @@ export function TutorPage({
   const sendInProgressRef = useRef(false);
   const chatsRef = useRef([]);
   const historyRefreshRevisionRef = useRef(0);
-  const chatTitleRevisionRef = useRef(new Map());
   const onSignOutRef = useRef(onSignOut);
   onSignOutRef.current = onSignOut;
   const setChats = (nextChats) => {
@@ -256,25 +254,6 @@ export function TutorPage({
                 chat.id === chatId ? { ...chat, preview } : chat
               )
             );
-          }
-          const firstUser = refreshed.messages.find((message) => message.role === 'user');
-          if (refreshed.title === 'Nov pogovor' && firstUser && latestAssistant.text.trim()) {
-            try {
-              const source = `Vprašanje: ${firstUser.text}\nOdgovor: ${latestAssistant.text
-                .trim()
-                .slice(0, 300)}`;
-              const generated = await apiGenerateChatTitle(chatId, source);
-              setChats((previous) =>
-                previous.map((chat) =>
-                  chat.id === chatId ? { ...chat, title: generated.title } : chat
-                )
-              );
-              setActiveChat((chat) =>
-                chat?.id === chatId ? { ...chat, title: generated.title } : chat
-              );
-            } catch (err) {
-              console.error('Unable to generate chat title.', err);
-            }
           }
           return;
         }
@@ -587,7 +566,6 @@ export function TutorPage({
     setSendingChatId('creating');
     playUiSound('send');
     let chat = activeChat;
-    const isFirstQuestion = !chat;
     if (!chat) {
       try {
         const created = await createChat('Nov pogovor');
@@ -665,7 +643,6 @@ export function TutorPage({
 
     const buffer = { reasoning: '', text: '' };
     let responseText = '';
-    let completed = false;
     let timer = null;
     const flush = () => {
       if (buffer.reasoning) {
@@ -823,6 +800,10 @@ export function TutorPage({
       }
       flush();
       if (result && typeof result.tokens === 'number') onTokensChange?.(result.tokens);
+      if (result?.title) {
+        setChats((prev) => prev.map((c) => c.id === chatId ? { ...c, title: result.title } : c));
+        setActiveChat((c) => c?.id === chatId ? { ...c, title: result.title } : c);
+      }
       if (result?.assistantMessageId) {
         setActiveChat((c) =>
           c?.id === chatId
@@ -842,7 +823,6 @@ export function TutorPage({
             : c
         );
       }
-      completed = true;
     } catch (err) {
       if (!requestAccepted) restoreDraft();
       if (!requestAccepted && err.status) {
@@ -881,26 +861,6 @@ export function TutorPage({
       }
       sendInProgressRef.current = false;
       setSendingChatId(null);
-    }
-    if (completed && isFirstQuestion && responseText.trim()) {
-      try {
-        const answerExcerpt = responseText.trim().slice(0, 300);
-        const titleSource = `Vprašanje: ${outgoing}\nOdgovor: ${answerExcerpt}`;
-        const titleRevision = chatTitleRevisionRef.current.get(chatId) || 0;
-        const generated = await apiGenerateChatTitle(chatId, titleSource);
-        if ((chatTitleRevisionRef.current.get(chatId) || 0) === titleRevision) {
-          setChats((prev) =>
-            prev.map((c) => (c.id === chatId ? { ...c, title: generated.title } : c))
-          );
-          setActiveChat((c) =>
-            c?.id === chatId ? { ...c, title: generated.title } : c
-          );
-        }
-      } catch (err) {
-        if (!(await handleMissingChat(chatId, err))) {
-          onToast?.(friendlyError(err));
-        }
-      }
     }
   };
 
@@ -1095,10 +1055,6 @@ export function TutorPage({
   };
 
   const renameChat = async (id, name) => {
-    chatTitleRevisionRef.current.set(
-      id,
-      (chatTitleRevisionRef.current.get(id) || 0) + 1
-    );
     setChats((prev) => prev.map((c) => (c.id === id ? { ...c, title: name } : c)));
     if (activeChat?.id === id) setActiveChat((c) => (c ? { ...c, title: name } : c));
     try {

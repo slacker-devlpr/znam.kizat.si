@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, KeyRound, LogOut, Sparkles, Trash2 } from 'lucide-react';
 import { Sheet, SheetCloseButton, useSheetClose } from '../../shared/components/Sheet.jsx';
 import { Field } from '../../shared/components/Field.jsx';
-import { Dialog } from '../../shared/components/Dialog.jsx';
 import { api } from '../../shared/lib/api.js';
 import { hoursLabel } from '../../shared/lib/utils.js';
 import { lockScroll, unlockScroll } from '../../../../shared/lib/scrollLock.js';
@@ -245,16 +244,18 @@ export function SettingsPage({
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
 
   const confirmDelete = async () => {
     setDeleting(true);
     try {
-      await api('POST', '/auth/delete');
+      await api('POST', '/auth/delete', { password: deletePassword });
       setDeleteOpen(false);
       onSignOut();
     } catch (err) {
       setDeleting(false);
-      onToast(err.message || 'Računa ni bilo mogoče izbrisati.');
+      setDeleteError(err.message || 'Računa ni bilo mogoče izbrisati.');
     }
   };
 
@@ -369,7 +370,11 @@ export function SettingsPage({
 
       <section className="settings-section">
         <h2 className="settings-section__title">Nevarno območje</h2>
-        <button type="button" className="btn btn--danger btn--full" onClick={() => setDeleteOpen(true)}>
+        <button type="button" className="btn btn--danger btn--full" onClick={() => {
+          setDeletePassword('');
+          setDeleteError('');
+          setDeleteOpen(true);
+        }}>
           <Trash2 size={20} strokeWidth={2} aria-hidden="true" />
           Izbriši račun
         </button>
@@ -380,15 +385,18 @@ export function SettingsPage({
       {privacyOpen && <PrivacyModal onClose={() => setPrivacyOpen(false)} />}
 
       {deleteOpen && (
-        <Dialog
-          title="Izbriši račun?"
-          description="To bo trajno izbrisalo tvoj račun. Pozor: s tem e-poštnim naslovom ne boš mogel več ustvariti novega računa."
-          confirmLabel={deleting ? 'Brišem …' : 'Izbriši račun'}
-          cancelLabel="Prekliči"
-          danger
-          onConfirm={confirmDelete}
-          onCancel={() => setDeleteOpen(false)}
-        />
+        <Sheet title="Izbriši račun?" onClose={() => { if (!deleting) setDeleteOpen(false); }}>
+          <form className="pwsheet" onSubmit={(event) => { event.preventDefault(); if (!deleting) confirmDelete(); }}>
+            <p>To bo trajno izbrisalo tvoj račun. S tem e-poštnim naslovom ne boš mogel več ustvariti računa.</p>
+            <Field id="delete-password" label="Trenutno geslo" type="password"
+              autoComplete="current-password" value={deletePassword}
+              onChange={(event) => setDeletePassword(event.target.value)} />
+            {deleteError && <p className="pwsheet__error" role="alert">{deleteError}</p>}
+            <button type="submit" className="btn btn--danger" disabled={!deletePassword || deleting}>
+              {deleting ? 'Brišem …' : 'Trajno izbriši račun'}
+            </button>
+          </form>
+        </Sheet>
       )}
     </div>
   );

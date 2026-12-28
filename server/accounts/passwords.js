@@ -8,6 +8,7 @@ import {
   TOKEN_START,
   dailyTopUp,
   hashPassword,
+  hashPasswordAsync,
   hashToken,
   hoursUntilNextTopUp,
   makeToken,
@@ -15,10 +16,14 @@ import {
   isValidSchoolEmail,
   recordUnsupportedEmail,
   verifyPassword,
+  verifyPasswordAsync,
 } from './core.js';
-import { createSession } from './sessions.js';
+import { createSession, getUserWithTokens } from './sessions.js';
 
 export function validatePassword(password) {
+  if (typeof password === 'string' && password.length > 4096) {
+    throw new ApiError(400, 'Geslo je predolgo.');
+  }
   if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
     throw new ApiError(
       400,
@@ -46,20 +51,13 @@ export async function login(email, password) {
   }
   const user = rows[0];
   const token = await createSession(user.id);
-  const topped = dailyTopUp(user.tokens, user.tokens_updated_at);
-  if (topped.tokens !== user.tokens || topped.updatedAt !== user.tokens_updated_at) {
-    await getPool().query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3', [
-      topped.tokens,
-      topped.updatedAt,
-      user.id,
-    ]);
-  }
+  const topped = await getUserWithTokens(user.id);
   return {
     token,
     user: {
       email: user.email,
       tokens: topped.tokens,
-      nextTopUpHours: hoursUntilNextTopUp(topped.updatedAt),
+      nextTopUpHours: topped.nextTopUpHours,
     },
   };
 }
@@ -76,11 +74,11 @@ export async function changePassword(userId, currentPassword, newPassword) {
       [userId]
     );
     if (rows.length === 0) throw new ApiError(404, 'Račun ne obstaja.');
-    if (!verifyPassword(currentPassword || '', rows[0].password_salt, rows[0].password_hash)) {
+    if (!await verifyPasswordAsync(currentPassword, rows[0].password_salt, rows[0].password_hash)) {
       throw new ApiError(401, 'Trenutno geslo ni pravilno.');
     }
     const salt = crypto.randomBytes(16).toString('hex');
-    const hash = hashPassword(newPassword, salt);
+    const hash = await hashPasswordAsync(newPassword, salt);
     await client.query('UPDATE users SET password_hash = $1, password_salt = $2 WHERE id = $3', [
       hash,
       salt,
@@ -154,7 +152,7 @@ export async function resetPassword(token, newPassword) {
          FROM password_reset_tokens prt
          JOIN users u ON u.id = prt.user_id
         WHERE prt.token_hash = $1 AND prt.expires_at > $2
-        FOR UPDATE OF prt`,
+        FOR UPDATE OF prt, u`,
       [hashToken(token), now]
     );
     if (rows.length === 0) {
@@ -179,16 +177,15 @@ export async function resetPassword(token, newPassword) {
       'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
       [hashToken(sessionToken), user.user_id, now, now + SESSION_TTL_MS]
     );
-    await client.query('COMMIT');
-
     const topped = dailyTopUp(user.tokens, user.tokens_updated_at);
-    if (topped.tokens !== user.tokens || topped.updatedAt !== user.tokens_updated_at) {
-      await getPool().query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3', [
+    if (topped.tokens !== Number(user.tokens) || topped.updatedAt !== Number(user.tokens_updated_at)) {
+      await client.query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3', [
         topped.tokens,
         topped.updatedAt,
         user.user_id,
       ]);
     }
+    await client.query('COMMIT');
     return {
       token: sessionToken,
       user: {

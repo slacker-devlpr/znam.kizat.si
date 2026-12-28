@@ -1,12 +1,13 @@
 import {
   listMessages,
   completeAssistantMessage,
+  renameChatIfUnchanged,
 } from '../database/db.js';
 import {
   rateLimit,
   spendTokensForTutorMessage,
 } from '../accounts/users.js';
-import { streamTutor, friendlyAiError } from '../ai/ai.js';
+import { streamTutor, friendlyAiError, generateChatTitle } from '../ai/ai.js';
 import {
   buildDeckActionRetryInput,
   createDeckActionStreamParser,
@@ -286,6 +287,20 @@ export async function handleChatMessage(req, res, user, chatId) {
     );
     if (!assistantMsg) throw new Error('Odgovora ni bilo mogoče shraniti. Poskusi znova.');
 
+    let generatedTitle;
+    if (charged.firstMessage && assistantText.trim() && !signal.aborted) {
+      try {
+        const title = await generateChatTitle(
+          `Vprašanje: ${userMsg.text.slice(0, 1500)}\nOdgovor: ${assistantText.slice(0, 300)}`,
+          AbortSignal.any([signal, AbortSignal.timeout(5000)])
+        );
+        const renamed = await renameChatIfUnchanged(user.id, chatId, title, 'Nov pogovor');
+        generatedTitle = renamed?.title;
+      } catch {
+        // The answer remains available if title generation fails.
+      }
+    }
+
     // Predlogi so že del tega odgovora; ob predlogu kartic jih izpustimo, ker
     // uporabnik najprej potrdi ali zavrne predlog. Brez kreditov bi bila gumba
     // neuporabna, zato jih takrat ne prikažemo.
@@ -300,6 +315,7 @@ export async function handleChatMessage(req, res, user, chatId) {
       assistantMessageId: assistantMsg.id,
       assistantMessage: assistantMsg,
       deckAction,
+      title: generatedTitle,
     });
   } catch (err) {
     assistantText = activeAttempt ? activeAttempt.text : assistantText;

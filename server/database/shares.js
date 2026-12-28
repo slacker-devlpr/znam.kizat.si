@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { DEFAULT_DECK_COLOR } from '../../shared/deckColors.js';
 import { getPool } from './core.js';
 import { lockDeckSlot } from './decks.js';
+import { MAX_CARDS_PER_DECK } from '../../shared/deckLimits.js';
+import { ApiError } from '../accounts/core.js';
 
 // --- Deljenje kompletov s sošolci ---
 
@@ -99,9 +101,12 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
     }
     await lockDeckSlot(client, toUserId);
     const cards = await client.query(
-      'SELECT front, back, type FROM cards WHERE deck_id = $1 ORDER BY position, id',
-      [r.deck_id]
+      'SELECT front, back, type FROM cards WHERE deck_id = $1 ORDER BY position, id LIMIT $2',
+      [r.deck_id, MAX_CARDS_PER_DECK + 1]
     );
+    if (cards.rows.length > MAX_CARDS_PER_DECK) {
+      throw new ApiError(409, 'Komplet presega največje dovoljeno število kartic.');
+    }
     const newDeckId = crypto.randomUUID();
     const color = src.rows[0].color || DEFAULT_DECK_COLOR;
     await client.query(

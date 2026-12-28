@@ -1,5 +1,6 @@
 // Uporabniki, prijave, potrditvene kode in AI krediti.
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
 import { getPool } from '../database/core.js';
 import {
   TOKEN_START,
@@ -107,6 +108,20 @@ export function hashPassword(password, salt) {
 
 export function verifyPassword(password, salt, expectedHash) {
   const actual = Buffer.from(hashPassword(password, salt), 'hex');
+  const expected = Buffer.from(expectedHash, 'hex');
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+const scryptAsync = promisify(crypto.scrypt);
+
+export async function hashPasswordAsync(password, salt) {
+  const hash = await scryptAsync(password, salt, 64, { N: 16384, r: 8, p: 1 });
+  return hash.toString('hex');
+}
+
+export async function verifyPasswordAsync(password, salt, expectedHash) {
+  if (typeof password !== 'string' || password.length > 4096) return false;
+  const actual = await scryptAsync(password, salt, 64, { N: 16384, r: 8, p: 1 });
   const expected = Buffer.from(expectedHash, 'hex');
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }

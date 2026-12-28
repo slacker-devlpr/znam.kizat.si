@@ -36,7 +36,17 @@ export async function handlePublicAuthRoutes({ req, res, seg, method }) {
     const normalized = normalizeEmail(body.email);
     await rateLimit(`reg:ip:${ip}`, RATE.registerIp);
     await rateLimit(`reg:em:${normalized}`, RATE.registerEmail);
-    const { email, code } = await createVerificationCode(body.email);
+    let verification;
+    try {
+      verification = await createVerificationCode(body.email);
+    } catch (err) {
+      if (err.status === 409 || err.status === 403 || err.status === 429) {
+        sendJson(res, 200, { ok: true });
+        return true;
+      }
+      throw err;
+    }
+    const { email, code } = verification;
     try {
       await sendVerificationEmail(email, code);
     } catch (err) {
@@ -173,6 +183,8 @@ export async function handleAccountRoutes({ req, res, seg, method, user }) {
       sendError(res, 401, 'Prijavi se.');
       return true;
     }
+    await rateLimit(`password:user:${user.id}`, RATE.passwordAttempt);
+    await rateLimit(`password:ip:${clientIp(req)}`, RATE.passwordIp);
     const body = await readJson(req);
     const result = await changePassword(user.id, body.currentPassword, body.newPassword);
     setSessionCookie(req, res, result.token);
@@ -185,7 +197,10 @@ export async function handleAccountRoutes({ req, res, seg, method, user }) {
       sendError(res, 401, 'Prijavi se.');
       return true;
     }
-    await deleteAccount(user.id);
+    await rateLimit(`password:user:${user.id}`, RATE.passwordAttempt);
+    await rateLimit(`password:ip:${clientIp(req)}`, RATE.passwordIp);
+    const body = await readJson(req);
+    await deleteAccount(user.id, body.password);
     sendJson(res, 200, { ok: true });
     return true;
   }

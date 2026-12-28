@@ -13,6 +13,9 @@ import {
   resetDeckProgress,
 } from '../database/db.js';
 import { readJson, sendJson, sendError } from './http.js';
+import { rateLimit } from '../accounts/users.js';
+import { RATE } from './rate-limits.js';
+import { MAX_CARDS_PER_REQUEST } from '../../shared/deckLimits.js';
 import { normalizeCloze } from '../../shared/cloze.js';
 import {
   cleanText,
@@ -40,7 +43,12 @@ export async function handleDeckRoutes({ req, res, seg, method, user }) {
         sendError(res, 401, 'Prijavi se.');
         return true;
       }
+      await rateLimit(`deck:write:${user.id}`, RATE.deckWrite);
       const body = await readJson(req);
+      if (Array.isArray(body.cards) && body.cards.length > MAX_CARDS_PER_REQUEST) {
+        sendError(res, 400, `Največ ${MAX_CARDS_PER_REQUEST} kartic na zahtevo.`);
+        return true;
+      }
       const name = cleanText(body.name, MAX_DECK_NAME);
       if (!name) {
         sendError(res, 400, 'Komplet potrebuje ime.');
@@ -102,7 +110,12 @@ export async function handleDeckRoutes({ req, res, seg, method, user }) {
         sendError(res, 401, 'Prijavi se.');
         return true;
       }
+      await rateLimit(`deck:write:${user.id}`, RATE.deckWrite);
       const body = await readJson(req);
+      if (Array.isArray(body.cards) && body.cards.length > MAX_CARDS_PER_REQUEST) {
+        sendError(res, 400, `Največ ${MAX_CARDS_PER_REQUEST} kartic na zahtevo.`);
+        return true;
+      }
       const cards = (Array.isArray(body.cards) ? body.cards : []).map(cleanCardInput);
       const created = await addCards(user.id, seg[1], cards);
       if (created === null) {

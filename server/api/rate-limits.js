@@ -1,5 +1,9 @@
 // Per-endpoint rate limits shared by route handlers.
 export const RATE = {
+  passwordAttempt: { windowMs: 15 * 60 * 1000, max: 5 },
+  passwordIp: { windowMs: 15 * 60 * 1000, max: 20 },
+  shareUser: { windowMs: 15 * 60 * 1000, max: 20 },
+  deckWrite: { windowMs: 15 * 60 * 1000, max: 60 },
   registerIp: { windowMs: 15 * 60 * 1000, max: 5 },
   registerEmail: { windowMs: 15 * 60 * 1000, max: 3 },
   verifyIp: { windowMs: 15 * 60 * 1000, max: 10 },

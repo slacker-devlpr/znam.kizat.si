@@ -1,5 +1,5 @@
 import { getPool } from '../database/core.js';
-import { ApiError, TUTOR_COST, dailyTopUp } from './core.js';
+import { ApiError, TUTOR_COST, dailyTopUp, verifyPasswordAsync } from './core.js';
 
 export async function claimInstallPrompt(userId) {
   const { rows } = await getPool().query(
@@ -9,17 +9,22 @@ export async function claimInstallPrompt(userId) {
   return rows.length > 0;
 }
 
-export async function deleteAccount(userId) {
+export async function deleteAccount(userId, password) {
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
-    const { rows } = await client.query('SELECT email FROM users WHERE id = $1', [userId]);
+    const { rows } = await client.query(
+      'SELECT email, password_hash, password_salt FROM users WHERE id = $1 FOR UPDATE', [userId]
+    );
     if (rows.length === 0) {
       await client.query('ROLLBACK');
       throw new ApiError(404, 'Račun ne obstaja.');
     }
     const email = rows[0].email;
+    if (!await verifyPasswordAsync(password, rows[0].password_salt, rows[0].password_hash)) {
+      throw new ApiError(401, 'Geslo ni pravilno.');
+    }
     await client.query(
       'INSERT INTO blacklisted_emails (email, deleted_at) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
       [email, Date.now()]
@@ -117,6 +122,7 @@ export async function spendTokensForTutorMessage(
 
     let id;
     let userPosition;
+    let firstMessage = false;
     if (regenerateMessageId) {
       const { rows: targetRows } = await client.query(
         `SELECT target.position, target.id AS target_id,
@@ -184,6 +190,7 @@ export async function spendTokensForTutorMessage(
       );
       id = message.id || crypto.randomUUID();
       userPosition = posRows[0].next;
+      firstMessage = userPosition === 0;
       await client.query(
         `INSERT INTO messages (id, chat_id, role, text, image, reasoning, position, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -210,6 +217,7 @@ export async function spendTokensForTutorMessage(
     await client.query('COMMIT');
     return {
       remaining,
+      firstMessage,
       message: {
         id,
         role: message.role,

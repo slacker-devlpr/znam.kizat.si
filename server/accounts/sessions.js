@@ -69,28 +69,32 @@ export async function getUserByEmail(email) {
 
 // Uporabnik s svežim stanjem kreditov (dnevno polnjenje se tudi shrani).
 export async function getUserWithTokens(userId) {
-  const p = getPool();
-  const { rows } = await p.query(
-    'SELECT id, email, tokens, tokens_updated_at, created_at FROM users WHERE id = $1',
-    [userId]
-  );
-  if (rows.length === 0) return null;
-  const user = rows[0];
-  const topped = dailyTopUp(user.tokens, user.tokens_updated_at);
-  if (topped.tokens !== user.tokens || topped.updatedAt !== user.tokens_updated_at) {
-    await p.query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3', [
-      topped.tokens,
-      topped.updatedAt,
-      userId,
-    ]);
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      'SELECT id, email, tokens, tokens_updated_at, created_at FROM users WHERE id = $1 FOR UPDATE',
+      [userId]
+    );
+    if (!rows.length) {
+      await client.query('COMMIT');
+      return null;
+    }
+    const user = rows[0];
+    const topped = dailyTopUp(user.tokens, user.tokens_updated_at);
+    if (topped.tokens !== Number(user.tokens) || topped.updatedAt !== Number(user.tokens_updated_at)) {
+      await client.query('UPDATE users SET tokens = $1, tokens_updated_at = $2 WHERE id = $3',
+        [topped.tokens, topped.updatedAt, userId]);
+    }
+    await client.query('COMMIT');
+    return { id: user.id, email: user.email, tokens: topped.tokens,
+      nextTopUpHours: hoursUntilNextTopUp(topped.updatedAt), createdAt: user.created_at };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
   }
-  return {
-    id: user.id,
-    email: user.email,
-    tokens: topped.tokens,
-    nextTopUpHours: hoursUntilNextTopUp(topped.updatedAt),
-    createdAt: user.created_at,
-  };
 }
 
 // Preveri, ali je e-poštni naslov na voljo za nov račun.

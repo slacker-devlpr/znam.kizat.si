@@ -15,6 +15,7 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
   let deckAction = null;
   let assistantMessageId = null;
   let assistantMessage = null;
+  let title = null;
   let completed = false;
 
   const processLines = (lines) => {
@@ -42,6 +43,7 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
       }
       else if (evt.type === 'done') {
         completed = true;
+        title = typeof evt.title === 'string' ? evt.title : null;
         tokens = typeof evt.tokens === 'number' ? evt.tokens : null;
         assistantMessageId = evt.assistantMessageId || null;
         assistantMessage = evt.assistantMessage || null;
@@ -76,5 +78,5 @@ export async function readNdjsonStream(res, onDelta, onEvent = () => {}) {
     reader.releaseLock();
   }
 
-  return { tokens, deckAction, assistantMessageId, ...(assistantMessage ? { assistantMessage } : {}) };
+  return { tokens, deckAction, assistantMessageId, ...(title ? { title } : {}), ...(assistantMessage ? { assistantMessage } : {}) };
 }

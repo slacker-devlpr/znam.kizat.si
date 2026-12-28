@@ -236,7 +236,7 @@ export async function* streamCardTutor(context, messages) {
   );
 }
 
-export async function generateChatTitle(content) {
+export async function generateChatTitle(content, signal) {
   const client = getClient();
   const completion = await client.chat.completions.create({
     model: MODEL,
@@ -249,7 +249,7 @@ export async function generateChatTitle(content) {
       },
       { role: 'user', content },
     ],
-  });
+  }, { signal, maxRetries: 0 });
 
   const title = completion.choices?.[0]?.message?.content?.trim();
   if (!title) throw new Error('Umetna inteligenca ni ustvarila naslova pogovora.');

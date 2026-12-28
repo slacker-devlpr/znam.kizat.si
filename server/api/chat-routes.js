@@ -3,22 +3,15 @@ import {
   getChat,
   createChat,
   renameChat,
-  renameChatIfUnchanged,
   deleteChat,
   restoreChat,
   recordDeckActionDecision,
   recordMessageFeedback,
   CHATS_PAGE_SIZE,
 } from '../database/db.js';
-import {
-  ApiError,
-  rateLimit,
-} from '../accounts/users.js';
-import { generateChatTitle, friendlyAiError } from '../ai/ai.js';
-import { readJson, sendJson, sendError, sendApiError, clientIp } from './http.js';
-import { cleanPageNumber, cleanText, MAX_CHAT_TITLE, MAX_MESSAGE_TEXT } from './validation.js';
+import { readJson, sendJson, sendError } from './http.js';
+import { cleanPageNumber, cleanText, MAX_CHAT_TITLE } from './validation.js';
 import { handleChatMessage } from './tutor.js';
-import { RATE } from './rate-limits.js';
 
 export async function handleChatRoutes({ req, res, url, seg, method, user }) {
   if (seg[0] !== 'chats') return false;
@@ -88,45 +81,6 @@ export async function handleChatRoutes({ req, res, url, seg, method, user }) {
       return true;
     }
     sendJson(res, 200, { chat });
-    return true;
-  }
-
-  if (seg.length === 3 && seg[2] === 'title' && method === 'POST') {
-    if (!user) {
-      sendError(res, 401, 'Prijavi se.');
-      return true;
-    }
-    await rateLimit(`ai:tutor:user:${user.id}`, RATE.tutorUser);
-    await rateLimit(`ai:tutor:ip:${clientIp(req)}`, RATE.tutorIp);
-    const chat = await getChat(user.id, seg[1]);
-    if (!chat) {
-      sendError(res, 404, 'Pogovor ne obstaja.');
-      return true;
-    }
-    const body = await readJson(req);
-    const content = cleanText(body.content, MAX_MESSAGE_TEXT);
-    if (!content.trim()) {
-      sendError(res, 400, 'Vsebina za naslov je prazna.');
-      return true;
-    }
-    let title;
-    try {
-      title = await generateChatTitle(content);
-    } catch (err) {
-      sendApiError(res, new ApiError(502, friendlyAiError(err)));
-      return true;
-    }
-    const renamed = await renameChatIfUnchanged(
-      user.id,
-      seg[1],
-      cleanText(title, MAX_CHAT_TITLE),
-      chat.title
-    );
-    if (!renamed) {
-      sendError(res, 404, 'Pogovor ne obstaja.');
-      return true;
-    }
-    sendJson(res, 200, { chat: renamed });
     return true;
   }
 

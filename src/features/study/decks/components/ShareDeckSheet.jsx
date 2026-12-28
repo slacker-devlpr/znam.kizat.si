@@ -28,12 +28,8 @@ function ShareDeckForm({ deck, onClose, onToast, onSignOut }) {
     setBusy(true);
     setError('');
     try {
-      const data = await api('POST', '/shares', { deckId: deck.id, email: trimmed });
-      onToast?.(
-        data.already
-          ? 'Povabilo za ta komplet je bilo že poslano.'
-          : 'Povabilo poslano.'
-      );
+      await api('POST', '/shares', { deckId: deck.id, email: trimmed });
+      onToast?.('Če račun obstaja, bo sošolec prejel povabilo.');
       if (close) close();
       else onClose();
     } catch (err) {
@@ -54,8 +50,7 @@ function ShareDeckForm({ deck, onClose, onToast, onSignOut }) {
       data-deck-color={deck.color || DEFAULT_DECK_COLOR}
     >
       <p className="auth-card__desc">
-        Vnesi e-poštni naslov sošolca. Ko bo povabilo sprejel, se bo komplet dodal v
-        njegov račun.
+        Vnesi e-poštni naslov sošolca. Če ima račun, bo prejel povabilo za komplet.
       </p>
       <div className="field">
         <label className="field__label" htmlFor="share-email">

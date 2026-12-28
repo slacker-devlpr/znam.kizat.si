@@ -1,8 +1,45 @@
 import crypto from 'node:crypto';
 import { isDeckColor, pickUnusedDeckColor } from '../../shared/deckColors.js';
-import { MAX_DECKS_PER_USER } from '../../shared/deckLimits.js';
+import { MAX_DECKS_PER_USER, MAX_CARDS_PER_DECK, MAX_CARDS_PER_REQUEST } from '../../shared/deckLimits.js';
 import { ApiError } from '../accounts/core.js';
 import { getPool, fetchCards, mapCard, mapDeck, ownedDeck, ownedCard } from './core.js';
+
+function checkCardRequest(cards) {
+  if (cards.length > MAX_CARDS_PER_REQUEST) {
+    throw new ApiError(400, `Naenkrat lahko dodaš največ ${MAX_CARDS_PER_REQUEST} kartic.`);
+  }
+}
+
+async function insertCards(client, deckId, cards, start) {
+  const created = [];
+  for (let offset = 0; offset < cards.length; offset += MAX_CARDS_PER_REQUEST) {
+    const batch = cards.slice(offset, offset + MAX_CARDS_PER_REQUEST);
+    const params = [];
+    const values = batch.map((card, index) => {
+      const id = card.id || crypto.randomUUID();
+      const type = card.type || 'oneway';
+      const score = Math.max(0, Math.min(2, Number(card.score) || 0));
+      const n = index * 7;
+      params.push(id, deckId, card.front, card.back, type, score, start + offset + index);
+      created.push({ id, front: card.front, back: card.back, type, score });
+      return `($${n + 1}, $${n + 2}, $${n + 3}, $${n + 4}, $${n + 5}, $${n + 6}, $${n + 7})`;
+    });
+    await client.query(
+      `INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ${values.join(', ')}`, params
+    );
+  }
+  return created;
+}
+
+async function checkDeckCapacity(client, deckId, additional) {
+  const { rows } = await client.query(
+    'SELECT COUNT(*)::int AS count, COALESCE(MAX(position), -1) AS last FROM cards WHERE deck_id = $1', [deckId]
+  );
+  if (rows[0].count + additional > MAX_CARDS_PER_DECK) {
+    throw new ApiError(409, `Komplet ima lahko največ ${MAX_CARDS_PER_DECK} kartic.`);
+  }
+  return rows[0].last + 1;
+}
 
 export async function lockDeckSlot(client, userId) {
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [userId]);
@@ -45,6 +82,7 @@ export async function getDeck(userId, id) {
 }
 
 export async function createDeck(userId, { id, name, practised = 0, cards = [], color }) {
+  checkCardRequest(cards);
   const p = getPool();
   const client = await p.connect();
   const deckId = id || crypto.randomUUID();
@@ -65,15 +103,7 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [], 
       'INSERT INTO decks (id, user_id, name, practised, color, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)',
       [deckId, userId, name, safePractised, deckColor, now]
     );
-    let position = 0;
-    for (const card of cards) {
-      const cardId = card.id || crypto.randomUUID();
-      const score = Math.max(0, Math.min(2, Number(card.score) || 0));
-      await client.query(
-        'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [cardId, deckId, card.front, card.back, card.type || 'oneway', score, position++]
-      );
-    }
+    await insertCards(client, deckId, cards, 0);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -111,39 +141,21 @@ export async function deleteDeck(userId, id) {
 }
 
 export async function addCards(userId, deckId, cards) {
+  checkCardRequest(cards);
   const p = getPool();
   const client = await p.connect();
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 FOR UPDATE',
       [deckId, userId]
     );
     if (owned.rows.length === 0) {
       await client.query('ROLLBACK');
       return null;
     }
-    const { rows: posRows } = await client.query(
-      'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM cards WHERE deck_id = $1',
-      [deckId]
-    );
-    let position = posRows[0].next;
-    const created = [];
-    for (const card of cards) {
-      const cardId = card.id || crypto.randomUUID();
-      const score = Math.max(0, Math.min(2, Number(card.score) || 0));
-      await client.query(
-        'INSERT INTO cards (id, deck_id, front, back, type, score, position) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [cardId, deckId, card.front, card.back, card.type || 'oneway', score, position++]
-      );
-      created.push({
-        id: cardId,
-        front: card.front,
-        back: card.back,
-        type: card.type || 'oneway',
-        score,
-      });
-    }
+    const position = await checkDeckCapacity(client, deckId, cards.length);
+    const created = await insertCards(client, deckId, cards, position);
     await client.query('UPDATE decks SET updated_at = $2 WHERE id = $1', [deckId, Date.now()]);
     await client.query('COMMIT');
     return created;
@@ -230,20 +242,17 @@ export async function moveCard(userId, id, toDeckId) {
       return null;
     }
     const target = await client.query(
-      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 FOR UPDATE',
       [toDeckId, userId]
     );
     if (target.rows.length === 0) {
       await client.query('ROLLBACK');
       return null;
     }
-    const { rows: posRows } = await client.query(
-      'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM cards WHERE deck_id = $1',
-      [toDeckId]
-    );
+    const position = await checkDeckCapacity(client, toDeckId, owned.rows[0].deck_id === toDeckId ? 0 : 1);
     const { rows } = await client.query(
       'UPDATE cards SET deck_id = $2, position = $3 WHERE id = $1 RETURNING id, front, back, type, score',
-      [id, toDeckId, posRows[0].next]
+      [id, toDeckId, position]
     );
     const now = Date.now();
     await client.query('UPDATE decks SET updated_at = $2 WHERE id IN ($1, $3)', [
