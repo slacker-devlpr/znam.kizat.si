@@ -1,6 +1,7 @@
 // Podatkovna plast: PostgreSQL (pg) za komplete, flashcarde in pogovore.
 import pg from 'pg';
 import { DEFAULT_DECK_COLOR } from '../../shared/deckColors.js';
+import { DECK_UNDO_TTL_MS } from '../../shared/deckLimits.js';
 
 const { Pool } = pg;
 
@@ -76,6 +77,9 @@ export function initDb() {
         ALTER TABLE decks ADD COLUMN IF NOT EXISTS updated_at BIGINT NOT NULL DEFAULT 0;
         ALTER TABLE decks ADD COLUMN IF NOT EXISTS color TEXT;
         ALTER TABLE decks ALTER COLUMN color SET DEFAULT 'blue';
+        ALTER TABLE decks ADD COLUMN IF NOT EXISTS deleted_at BIGINT;
+        CREATE INDEX IF NOT EXISTS idx_decks_deleted_at ON decks(deleted_at) WHERE deleted_at IS NOT NULL;
+        DELETE FROM decks WHERE deleted_at <= (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint - ${DECK_UNDO_TTL_MS};
       `);
       await p.query(`
         UPDATE decks SET color = (ARRAY['blue','teal','green','cyan','purple','rose','coral','amber'])[floor(random() * 8 + 1)::int] WHERE color IS NULL;
@@ -225,7 +229,7 @@ export function mapDeck(row, cards) {
 // Komplet pripada uporabniku; sicer vrne null (prepreči dostop do tujih podatkov).
 export async function ownedDeck(userId, deckId) {
   const { rows } = await getPool().query(
-    'SELECT id, name, practised, color, created_at, updated_at FROM decks WHERE id = $1 AND user_id = $2',
+    'SELECT id, name, practised, color, created_at, updated_at FROM decks WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL',
     [deckId, userId]
   );
   return rows.length ? rows[0] : null;
@@ -236,7 +240,7 @@ export async function ownedCard(userId, cardId) {
   const { rows } = await getPool().query(
     `SELECT c.id, c.deck_id, c.front, c.back, c.type, c.score
        FROM cards c JOIN decks d ON d.id = c.deck_id
-      WHERE c.id = $1 AND d.user_id = $2`,
+      WHERE c.id = $1 AND d.user_id = $2 AND d.deleted_at IS NULL`,
     [cardId, userId]
   );
   return rows.length ? rows[0] : null;

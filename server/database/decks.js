@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { isDeckColor, pickUnusedDeckColor } from '../../shared/deckColors.js';
-import { MAX_DECKS_PER_USER, MAX_CARDS_PER_DECK, MAX_CARDS_PER_REQUEST } from '../../shared/deckLimits.js';
+import { MAX_DECKS_PER_USER, MAX_CARDS_PER_DECK, MAX_CARDS_PER_REQUEST, DECK_UNDO_TTL_MS } from '../../shared/deckLimits.js';
 import { ApiError } from '../accounts/core.js';
 import { getPool, fetchCards, mapCard, mapDeck, ownedDeck, ownedCard } from './core.js';
 
@@ -44,7 +44,7 @@ async function checkDeckCapacity(client, deckId, additional) {
 export async function lockDeckSlot(client, userId) {
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [userId]);
   const { rows } = await client.query(
-    'SELECT COUNT(*)::int AS count FROM decks WHERE user_id = $1',
+    'SELECT COUNT(*)::int AS count FROM decks WHERE user_id = $1 AND deleted_at IS NULL',
     [userId]
   );
   if (rows[0].count >= MAX_DECKS_PER_USER) {
@@ -54,12 +54,15 @@ export async function lockDeckSlot(client, userId) {
 
 export async function listDecks(userId) {
   const { rows } = await getPool().query(
-    `SELECT d.id, d.name, d.practised, d.color, d.created_at, d.updated_at,
+    `WITH expired AS (
+       DELETE FROM decks WHERE user_id = $1 AND deleted_at <= $2
+     )
+     SELECT d.id, d.name, d.practised, d.color, d.created_at, d.updated_at,
             c.id AS card_id, c.front, c.back, c.type, c.score
        FROM decks d LEFT JOIN cards c ON c.deck_id = d.id
-      WHERE d.user_id = $1
+      WHERE d.user_id = $1 AND d.deleted_at IS NULL
       ORDER BY d.updated_at DESC, d.created_at DESC, d.id, c.position, c.id`,
-    [userId]
+    [userId, Date.now() - DECK_UNDO_TTL_MS]
   );
   const decks = [];
   for (const row of rows) {
@@ -94,7 +97,7 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [], 
     await lockDeckSlot(client, userId);
     if (!deckColor) {
       const used = await client.query(
-        'SELECT DISTINCT color FROM decks WHERE user_id = $1',
+        'SELECT DISTINCT color FROM decks WHERE user_id = $1 AND deleted_at IS NULL',
         [userId]
       );
       deckColor = pickUnusedDeckColor(used.rows.map((r) => r.color));
@@ -116,7 +119,7 @@ export async function createDeck(userId, { id, name, practised = 0, cards = [], 
 
 export async function renameDeck(userId, id, name) {
   const { rows } = await getPool().query(
-    'UPDATE decks SET name = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised, color, created_at, updated_at',
+    'UPDATE decks SET name = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING id, name, practised, color, created_at, updated_at',
     [id, userId, name, Date.now()]
   );
   if (rows.length === 0) return null;
@@ -125,7 +128,7 @@ export async function renameDeck(userId, id, name) {
 
 export async function setDeckColor(userId, id, color) {
   const { rows } = await getPool().query(
-    'UPDATE decks SET color = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 RETURNING id, name, practised, color, created_at, updated_at',
+    'UPDATE decks SET color = $3, updated_at = $4 WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING id, name, practised, color, created_at, updated_at',
     [id, userId, color, Date.now()]
   );
   if (rows.length === 0) return null;
@@ -134,10 +137,35 @@ export async function setDeckColor(userId, id, color) {
 
 export async function deleteDeck(userId, id) {
   const { rowCount } = await getPool().query(
-    'DELETE FROM decks WHERE id = $1 AND user_id = $2',
-    [id, userId]
+    'UPDATE decks SET deleted_at = $3 WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL',
+    [id, userId, Date.now()]
   );
   return rowCount > 0;
+}
+
+export async function restoreDeck(userId, id) {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    await lockDeckSlot(client, userId);
+    const now = Date.now();
+    const restored = await client.query(
+      `UPDATE decks SET deleted_at = NULL, updated_at = $3
+        WHERE id = $1 AND user_id = $2 AND deleted_at > $4`,
+      [id, userId, now, now - DECK_UNDO_TTL_MS]
+    );
+    if (!restored.rowCount) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+  return getDeck(userId, id);
 }
 
 export async function addCards(userId, deckId, cards) {
@@ -147,7 +175,7 @@ export async function addCards(userId, deckId, cards) {
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE',
       [deckId, userId]
     );
     if (owned.rows.length === 0) {
@@ -242,7 +270,7 @@ export async function moveCard(userId, id, toDeckId) {
       return null;
     }
     const target = await client.query(
-      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE',
       [toDeckId, userId]
     );
     if (target.rows.length === 0) {
@@ -276,7 +304,7 @@ export async function applyScores(userId, deckId, scores, countPractice = true) 
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL',
       [deckId, userId]
     );
     if (owned.rows.length === 0) {
@@ -312,7 +340,7 @@ export async function resetDeckProgress(userId, deckId) {
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2',
+      'SELECT 1 FROM decks WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL',
       [deckId, userId]
     );
     if (owned.rows.length === 0) {

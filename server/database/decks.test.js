@@ -17,7 +17,8 @@ test('lists decks and ordered cards in one user-scoped query, including empty de
   const query = t.mock.method(pool, 'query', async (sql, params) => {
     assert.match(sql, /WHERE d\.user_id = \$1/);
     assert.match(sql, /ORDER BY d\.updated_at DESC, d\.created_at DESC, d\.id, c\.position, c\.id/);
-    assert.deepEqual(params, ['user']);
+    assert.equal(params[0], 'user');
+    assert.equal(typeof params[1], 'number');
     return { rows: [
       { ...firstDeck, card_id: 'a', front: 'A', back: 'B', type: 'oneway', score: 1 },
       { ...firstDeck, card_id: 'b', front: 'C', back: 'D', type: null, score: 2 },

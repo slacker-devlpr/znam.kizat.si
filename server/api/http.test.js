@@ -25,6 +25,30 @@ test('production password reset URLs do not trust request host', () => {
   }
 });
 
+test('reset URL ignores untrusted headers in development and preview', () => {
+  const previous = Object.fromEntries(['APP_URL', 'NODE_ENV', 'VERCEL', 'VERCEL_ENV'].map((key) => [key, process.env[key]]));
+  try {
+    for (const key of Object.keys(previous)) delete process.env[key];
+    const request = { headers: { origin: 'https://evil.example', host: 'evil.example', 'x-forwarded-host': 'evil.example' } };
+    assert.equal(appBaseUrl(request), 'http://localhost:5173');
+    process.env.VERCEL_ENV = 'preview';
+    assert.equal(appBaseUrl(request), 'https://znam.kizat.si');
+    process.env.APP_URL = 'https://preview.example/';
+    assert.equal(appBaseUrl(request), 'https://preview.example');
+    for (const invalid of ['https://user@evil.example', 'http://example.org', 'https://example.org/path', 'not a URL']) {
+      process.env.APP_URL = invalid;
+      assert.throws(() => appBaseUrl(request), /APP_URL/);
+    }
+    process.env.APP_URL = 'http://localhost:5174';
+    assert.equal(appBaseUrl(request), 'http://localhost:5174');
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 function makeResponse() {
   return {
     statusCode: 0,

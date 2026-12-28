@@ -15,7 +15,6 @@ import {
   normalizeEmail,
   isValidSchoolEmail,
   recordUnsupportedEmail,
-  verifyPassword,
   verifyPasswordAsync,
 } from './core.js';
 import { createSession, getUserWithTokens } from './sessions.js';
@@ -46,12 +45,31 @@ export async function login(email, password) {
     'SELECT id, email, password_hash, password_salt, tokens, tokens_updated_at FROM users WHERE email = $1',
     [normalized]
   );
-  if (rows.length === 0 || !verifyPassword(password || '', rows[0].password_salt, rows[0].password_hash)) {
+  if (rows.length === 0 || !await verifyPasswordAsync(password || '', rows[0].password_salt, rows[0].password_hash)) {
     throw new ApiError(401, 'Napačen e-poštni naslov ali geslo.');
   }
   const user = rows[0];
-  const token = await createSession(user.id);
+  // Serialize session creation with password changes and resets. The password
+  // may have changed while the asynchronous verification was running.
+  const client = await getPool().connect();
+  let token;
+  try {
+    await client.query('BEGIN');
+    const current = await client.query(
+      'SELECT id FROM users WHERE id = $1 AND password_hash = $2 AND password_salt = $3 FOR UPDATE',
+      [user.id, user.password_hash, user.password_salt]
+    );
+    if (!current.rows.length) throw new ApiError(401, 'Napačen e-poštni naslov ali geslo.');
+    token = await createSession(user.id, client);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
   const topped = await getUserWithTokens(user.id);
+  if (!topped) throw new ApiError(401, 'Napačen e-poštni naslov ali geslo.');
   return {
     token,
     user: {

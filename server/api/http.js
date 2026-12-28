@@ -175,26 +175,29 @@ export function requestIsSecure(req) {
   return req.headers['x-forwarded-proto'] === 'https' || req.socket?.encrypted === true;
 }
 
-// Osnovni naslov spletne aplikacije za povezave v e-pošti (npr. ponastavitev gesla).
-// Prednost ima APP_URL. V razvoju (http) glava Origin pravilno pokaže na Vite dev
-// strežnik (localhost:5173), ker glava Host kaže na API strežnik (localhost:8787).
-// V produkciji (https) posrednik nastavi pravi gostitelj, zato uporabimo to glavo.
-export function appBaseUrl(req) {
-  const configured = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
-  if (configured) return configured;
-
-  if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+// Email links must never be based on request headers supplied by a client.
+export function appBaseUrl() {
+  const configured = String(process.env.APP_URL || '').trim();
+  if (configured) {
+    let url;
+    try {
+      url = new URL(configured);
+    } catch {
+      throw new Error('APP_URL must be a valid application origin.');
+    }
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (
+      (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) ||
+      url.username || url.password || url.pathname !== '/' || url.search || url.hash
+    ) {
+      throw new Error('APP_URL must be an HTTPS origin or a loopback HTTP origin.');
+    }
+    return url.origin;
+  }
+  if (process.env.VERCEL || process.env.VERCEL_ENV || process.env.NODE_ENV === 'production') {
     return 'https://znam.kizat.si';
   }
-
-  const secure = requestIsSecure(req);
-  if (!secure) {
-    const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
-    if (origin) return origin;
-  }
-
-  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
-  return `${secure ? 'https' : 'http'}://${host}`;
+  return 'http://localhost:5173';
 }
 
 export function assertSameOrigin(req) {

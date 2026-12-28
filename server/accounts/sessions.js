@@ -9,10 +9,10 @@ import {
   normalizeEmail,
 } from './core.js';
 
-export async function createSession(userId) {
+export async function createSession(userId, db = getPool()) {
   const token = makeToken();
   const now = Date.now();
-  await getPool().query(
+  await db.query(
     'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
     [hashToken(token), userId, now, now + SESSION_TTL_MS]
   );

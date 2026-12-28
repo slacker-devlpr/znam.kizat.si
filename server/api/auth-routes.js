@@ -107,7 +107,7 @@ export async function handlePublicAuthRoutes({ req, res, seg, method }) {
     const result = await requestPasswordReset(body.email);
     if (result) {
       try {
-        const resetUrl = `${appBaseUrl(req)}/?reset=${encodeURIComponent(result.token)}`;
+        const resetUrl = `${appBaseUrl()}/?reset=${encodeURIComponent(result.token)}`;
         await sendPasswordResetEmail(result.email, resetUrl);
       } catch (err) {
         console.error('E-pošte za ponastavitev gesla ni bilo mogoče poslati:', err);

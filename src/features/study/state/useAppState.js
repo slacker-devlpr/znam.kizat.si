@@ -377,16 +377,11 @@ export function useAppState({ user, onSignOut, initialDecksRequest } = {}) {
     void run(() => api('DELETE', `/decks/${id}`)).then((deleted) => {
       if (!deleted) return;
       showToast('Komplet izbrisan.', () => {
-        setDecks((ds) => [...ds, { ...deck, updatedAt: Date.now() }]);
-        run(() =>
-          api('POST', '/decks', {
-            id: deck.id,
-            name: deck.name,
-            practised: deck.practised,
-            cards: deck.cards,
-            color: deck.color,
-          })
-        );
+        void run(async () => {
+          const { deck: restored } = await api('POST', `/decks/${encodeURIComponent(id)}/restore`);
+          setDecks((ds) => [restored, ...ds.filter((d) => d.id !== id)]);
+          showToast('Komplet obnovljen.');
+        });
       });
     });
   };

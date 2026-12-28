@@ -15,7 +15,7 @@ export async function createShareRequest(fromUserId, deckId, toUserId) {
   try {
     await client.query('BEGIN');
     const owned = await client.query(
-      'SELECT id FROM decks WHERE id = $1 AND user_id = $2',
+      'SELECT id FROM decks WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR SHARE',
       [deckId, fromUserId]
     );
     if (owned.rows.length === 0) {
@@ -54,7 +54,7 @@ export async function listPendingShares(toUserId) {
        FROM share_requests r
        JOIN decks d ON d.id = r.deck_id
        JOIN users u ON u.id = r.from_user_id
-      WHERE r.to_user_id = $1 AND r.status = 'pending'
+      WHERE r.to_user_id = $1 AND r.status = 'pending' AND d.deleted_at IS NULL
       ORDER BY r.created_at, r.id`,
     [toUserId]
   );
@@ -73,6 +73,29 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
   const client = await p.connect();
   try {
     await client.query('BEGIN');
+    // Lock the deck before the request when accepting. Expired deck cleanup
+    // deletes the deck and cascades to its requests in that same order.
+    let src;
+    if (accept) {
+      const target = await client.query(
+        'SELECT deck_id, status FROM share_requests WHERE id = $1 AND to_user_id = $2',
+        [requestId, toUserId]
+      );
+      if (!target.rows.length) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      if (target.rows[0].status === 'pending') {
+        src = await client.query(
+          'SELECT id, name, color FROM decks WHERE id = $1 AND deleted_at IS NULL FOR SHARE',
+          [target.rows[0].deck_id]
+        );
+        if (!src.rows.length) {
+          await client.query('COMMIT');
+          return { status: 'gone' };
+        }
+      }
+    }
     const req = await client.query(
       `SELECT id, deck_id, from_user_id, status
          FROM share_requests WHERE id = $1 AND to_user_id = $2 FOR UPDATE`,
@@ -93,12 +116,7 @@ export async function resolveShareRequest(requestId, toUserId, accept) {
       return { status: 'declined' };
     }
 
-    const src = await client.query('SELECT id, name, color FROM decks WHERE id = $1', [r.deck_id]);
-    if (src.rows.length === 0) {
-      await client.query(`UPDATE share_requests SET status = 'declined' WHERE id = $1`, [requestId]);
-      await client.query('COMMIT');
-      return { status: 'gone' };
-    }
+    if (!src) throw new ApiError(409, 'Zahteva se je medtem spremenila.');
     await lockDeckSlot(client, toUserId);
     const cards = await client.query(
       'SELECT front, back, type FROM cards WHERE deck_id = $1 ORDER BY position, id LIMIT $2',

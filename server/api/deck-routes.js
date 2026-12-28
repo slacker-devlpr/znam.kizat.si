@@ -4,6 +4,7 @@ import {
   renameDeck,
   setDeckColor,
   deleteDeck,
+  restoreDeck,
   addCards,
   getCard,
   updateCard,
@@ -100,8 +101,25 @@ export async function handleDeckRoutes({ req, res, seg, method, user }) {
         sendError(res, 401, 'Prijavi se.');
         return true;
       }
-      await deleteDeck(user.id, seg[1]);
+      if (!await deleteDeck(user.id, seg[1])) {
+        sendError(res, 404, 'Komplet ne obstaja.');
+        return true;
+      }
       sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    if (seg.length === 3 && seg[2] === 'restore' && method === 'POST') {
+      if (!user) {
+        sendError(res, 401, 'Prijavi se.');
+        return true;
+      }
+      const deck = await restoreDeck(user.id, seg[1]);
+      if (!deck) {
+        sendError(res, 404, 'Kompleta ni več mogoče obnoviti.');
+        return true;
+      }
+      sendJson(res, 200, { deck });
       return true;
     }
 
